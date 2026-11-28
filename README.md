@@ -1,10 +1,8 @@
-# strata-local-llm
+# Strata Local LLM
 
-**GPU 한 장(RTX 5070 Ti 16GB)에서 돌리는 35B 로컬 코딩 워커 — 하네스 · 엔진 · 양자화를 30회 짝 비교로 고르고, 튜닝과 분리한 30과제로 최종 평가**
+16GB GPU 한 장에서 35B 로컬 코딩 워커에 어떤 일을 맡길 수 있는지 평가했습니다. 튜닝과 분리한 30개 과제를 각각 세 번 실행해 68/90회 통과했습니다.
 
-> 상세 설명은 [위키](https://github.com/jinsan02/strata-local-llm/wiki)에 있다. 현재 상태와 결정 기록은 [`STATE.md`](STATE.md), 최종 보고서는 [위키 · 최종 보고서](https://github.com/jinsan02/strata-local-llm/wiki/최종-보고서).
-
----
+[최종 보고서](https://github.com/jinsan02/strata-local-llm/wiki/최종-보고서) · [평가 설계](https://github.com/jinsan02/strata-local-llm/wiki/평가-설계) · [현재 상태](https://github.com/jinsan02/strata-local-llm/blob/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/STATE.md)
 
 ## 1. 팀 소개
 
@@ -73,39 +71,39 @@
 
 ## 6. 실험 데이터 모델 (ERD)
 
-<img src="reports/figures/diagrams/03_data_model.png" width="900">
+<img src="https://raw.githubusercontent.com/jinsan02/strata-local-llm/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/diagrams/03_data_model.png" width="900">
 
 원장 한 행 = 한 과제 × 한 회차 × 한 설정. 설명은 [위키 · 실험 데이터 모델](https://github.com/jinsan02/strata-local-llm/wiki/실험-데이터-모델).
 
 ## 7. 주요 프로시저
 
-<img src="reports/figures/diagrams/01_architecture.png" width="900">
+<img src="https://raw.githubusercontent.com/jinsan02/strata-local-llm/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/diagrams/01_architecture.png" width="900">
 
-측정 한 회가 과제에서 원장 · 판정까지 가는 데이터 흐름은 [위키 · 데이터 흐름](https://github.com/jinsan02/strata-local-llm/wiki/데이터-흐름), 최종 평가의 분리 구조는 [위키 · 평가 설계](https://github.com/jinsan02/strata-local-llm/wiki/평가-설계). 그림 원본(`.excalidraw`)은 [`reports/figures/diagrams/`](reports/figures/diagrams/)에 있어 [excalidraw.com](https://excalidraw.com) 에서 열어 고칠 수 있다.
+측정 한 회가 과제에서 원장 · 판정까지 가는 데이터 흐름은 [위키 · 데이터 흐름](https://github.com/jinsan02/strata-local-llm/wiki/데이터-흐름), 최종 평가의 분리 구조는 [위키 · 평가 설계](https://github.com/jinsan02/strata-local-llm/wiki/평가-설계). 그림 원본(`.excalidraw`)은 [`reports/figures/diagrams/`](https://github.com/jinsan02/strata-local-llm/tree/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/diagrams/)에 있어 [excalidraw.com](https://excalidraw.com) 에서 열어 고칠 수 있다.
 
 ## 8. 수행 결과
 
 ### 8-1. 같은 모델로 16/30 → 24/30
 
-![기준 조합의 변화](reports/figures/06_baseline_progress.png)
+![기준 조합의 변화](https://raw.githubusercontent.com/jinsan02/strata-local-llm/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/06_baseline_progress.png)
 
 모델 파일은 처음부터 끝까지 그대로다. 실패 로그를 유형별로 세어 원인을 좁히고(편집 적용 실패 · 도구 호출 수 부족), 원래 실패할 경우에만 동작하는 보정을 넣었다. 점선은 튜닝에 쓰지 않은 저장소로 잰 최종 평가(68/90)다.
 
 ### 8-2. 30회 짝 비교로 판정한 변경 19개
 
-![채택 · 보류 · 기각](reports/figures/09_decisions.png)
+![채택 · 보류 · 기각](https://raw.githubusercontent.com/jinsan02/strata-local-llm/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/09_decisions.png)
 
 빈 원 = 같은 seed 의 대조군, 색 점 = 후보. 15회 · 9회 탐색에서 좋아 보였던 후보가 30회에서 뒤집힌 일이 세 번 있어서, 판정은 30회 짝 비교와 미리 정한 문턱으로만 했다. 속도 이득이 확실한 엔진 변경(E1 · E3)도 품질 관문을 못 넘어 쓰지 않았다.
 
 ### 8-3. 최종 평가 F1: 68/90 (75.6%)
 
-![F1 유형별](reports/figures/07_f1_by_type.png)
+![F1 유형별](https://raw.githubusercontent.com/jinsan02/strata-local-llm/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/07_f1_by_type.png)
 
 튜닝에 쓰지 않은 저장소 4개(attrs · click · dateutil · pluggy)에서 Codex 가 30과제를 만들고, 검증기(기준 실패 · 참조 통과 · 두 번 같은 결과 등)를 통과한 것만 3회씩 돌렸다. 버그 보고 · 실패 테스트 고치기는 34/36, 테스트 작성은 5/12. 이 결과로 워커에 넘길 일과 넘기지 않을 일을 나눴다. 상세는 [위키 · F1 최종 평가](https://github.com/jinsan02/strata-local-llm/wiki/F1-최종-평가).
 
 ### 8-4. 엔진 변경 E2: 긴 문맥 생성 속도 최대 2배
 
-![E2 디코드 속도](reports/figures/08_e2_decode_speed.png)
+![E2 디코드 속도](https://raw.githubusercontent.com/jinsan02/strata-local-llm/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/08_e2_decode_speed.png)
 
 디코드 어텐션을 GQA 커널로 바꾼 변경. 출력이 원본 엔진과 비트 단위로 같음을 확인(parity 10/10, 긴 프롬프트 3/3)한 뒤 품질 재측정 없이 채택했다.
 
@@ -120,15 +118,15 @@ F1 뒤에 이 저장소의 실제 할 일로 지휘자(Claude Code) + 로컬 워
 | 읽기 요약을 1질문씩 위임 (6쌍) | 1.34 (+34%) | 11배 | 맞음 4 · 부분 1 · 틀림 1 (직접 6/6) |
 | **티켓 6개를 묶어 한 번에 위임** | **0.55 (−45%)** | 3.8배 (대기 포함) | 직접과 같음 |
 
-클라우드 비용의 약 80% 는 요청마다 대화 전체를 다시 읽는 캐시 읽기였다. 그래서 비용을 정하는 것은 쓰는 양이 아니라 **요청 횟수**다. 몇 줄짜리 일을 하나씩 맡기면 요청 수가 직접과 같아 아낄 게 없고, 독립된 티켓을 묶어 맡기고 한 번에 검토할 때 비로소 줄었다(`scripts/worker/batch.py`). 상세: [`docs/route-demo-20261126.md`](docs/route-demo-20261126.md) · [`docs/usage-measure-20261126.md`](docs/usage-measure-20261126.md) · [`docs/read-batch-measure-20261126.md`](docs/read-batch-measure-20261126.md).
+클라우드 비용의 약 80% 는 요청마다 대화 전체를 다시 읽는 캐시 읽기였다. 그래서 비용을 정하는 것은 쓰는 양이 아니라 **요청 횟수**다. 몇 줄짜리 일을 하나씩 맡기면 요청 수가 직접과 같아 아낄 게 없고, 독립된 티켓을 묶어 맡기고 한 번에 검토할 때 비로소 줄었다(`scripts/worker/batch.py`). 상세: [`docs/route-demo-20261126.md`](https://github.com/jinsan02/strata-local-llm/blob/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/docs/route-demo-20261126.md) · [`docs/usage-measure-20261126.md`](https://github.com/jinsan02/strata-local-llm/blob/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/docs/usage-measure-20261126.md) · [`docs/read-batch-measure-20261126.md`](https://github.com/jinsan02/strata-local-llm/blob/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/docs/read-batch-measure-20261126.md).
 
 ### 8-6. 측정 운영 화면
 
-![원장 누적](reports/figures/10_ledger_growth.png)
+![원장 누적](https://raw.githubusercontent.com/jinsan02/strata-local-llm/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/10_ledger_growth.png)
 
 8일 동안 원장에 쌓인 측정 1,554회. 회색 띠(밤)에도 WMI 로 띄운 체인이 계속 돌았다. 측정 중에는 추적 경로를 건드리지 않고, 끝나면 측정 모드에서 사용자 모드로 자동 전환한다.
 
-![F1 체인 타임라인](reports/figures/11_f1_timeline.png)
+![F1 체인 타임라인](https://raw.githubusercontent.com/jinsan02/strata-local-llm/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/reports/figures/11_f1_timeline.png)
 
 F1 체인 하루(09:01~17:29)의 실행 90회. 막대 하나가 실행 한 번이고 색은 통과(파랑) · 실패(주황)다. 저장소 사이 빈칸은 서버 재기동이다. 마지막 click 1회는 채점기가 UTF-8 이 아닌 출력에서 죽어 기록이 빠진 것을 고친 뒤 같은 seed 로 다시 돌린 것이다.
 
@@ -147,9 +145,11 @@ F1 체인 하루(09:01~17:29)의 실행 90회. 막대 하나가 실행 한 번�
 [g3] M0 loaded=True load_s=62 slots=42 vram_mib=15071 free_ram_gb=0.95
 ```
 
-## 9. 한 줄 회고
+## 9. 회고
 
-> 모델을 바꾸지 않아도 하네스와 판정 규칙만으로 통과율이 16/30 → 24/30 이 됐다. 가장 많이 배운 것은 '좋아 보인다'를 믿지 않는 법 — 15회에서 좋던 후보가 30회에서 세 번 뒤집혔고, 그래서 규칙을 측정 전에 정했다.
+15회 비교에서 앞서던 후보가 30회까지 측정하자 뒤집힌 일이 세 번 있었다.  
+이후에는 몇 번 실행하고 어떤 차이를 채택할지 먼저 정했다.  
+같은 모델도 하네스를 조정하자 튜닝 과제 통과가 16/30에서 24/30으로 달라져, 최종 판단에는 따로 남겨 둔 과제를 썼다.
 
 ---
 
@@ -158,12 +158,12 @@ F1 체인 하루(09:01~17:29)의 실행 90회. 막대 하나가 실행 한 번�
 
 | 경로 | 내용 |
 | --- | --- |
-| [`STATE.md`](STATE.md) | 현재 위치 · 결정 기록 |
-| [`experiments/LEDGER.tsv`](experiments/LEDGER.tsv) | 원장 (append-only, 스키마 [`docs/LEDGER_SCHEMA.md`](docs/LEDGER_SCHEMA.md)) |
-| [`scripts/bench/`](scripts/bench/) | 하네스 `run_x3.py` · 체인 · 자체 점검 |
-| [`scripts/worker/`](scripts/worker/) | MCP 워커 |
-| [`docs/`](docs/) | 실험별 설계 · 결과, [`TROUBLESHOOTING.md`](docs/TROUBLESHOOTING.md) |
-| [`reports/`](reports/) | 요약 · 그림 (`figures/plots.py` · `plots2.py` 로 다시 그림) |
+| [`STATE.md`](https://github.com/jinsan02/strata-local-llm/blob/main/STATE.md) | 현재 위치 · 결정 기록 |
+| [`experiments/LEDGER.tsv`](https://github.com/jinsan02/strata-local-llm/blob/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/experiments/LEDGER.tsv) | 원장 (append-only, 스키마 [`docs/LEDGER_SCHEMA.md`](https://github.com/jinsan02/strata-local-llm/blob/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/docs/LEDGER_SCHEMA.md)) |
+| [`scripts/bench/`](https://github.com/jinsan02/strata-local-llm/tree/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/scripts/bench/) | 하네스 `run_x3.py` · 체인 · 자체 점검 |
+| [`scripts/worker/`](https://github.com/jinsan02/strata-local-llm/tree/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/scripts/worker/) | MCP 워커 |
+| [`docs/`](https://github.com/jinsan02/strata-local-llm/tree/main/docs/) | 실험별 설계 · 결과, [`TROUBLESHOOTING.md`](https://github.com/jinsan02/strata-local-llm/blob/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/docs/TROUBLESHOOTING.md) |
+| [`reports/`](https://github.com/jinsan02/strata-local-llm/tree/main/reports/) | 요약 · 그림 (`figures/plots.py` · `plots2.py` 로 다시 그림) |
 
-규칙 본문은 [`docs/RULES.md`](docs/RULES.md) 한 곳에만 있다. 측정 기준 · 채점기 · 기준선을 바꿔서 수치를 올리지 않는다. 결과는 원장에 코드가 쓰고 `record` 커밋에 코드를 섞지 않는다. 비밀값과 최종 평가 과제는 커밋하지 않는다.
+규칙 본문은 [`docs/RULES.md`](https://github.com/jinsan02/strata-local-llm/blob/fed5bd76cb9cfe2dee39d3af6f2eececca5d3b40/docs/RULES.md) 한 곳에만 있다. 측정 기준 · 채점기 · 기준선을 바꿔서 수치를 올리지 않는다. 결과는 원장에 코드가 쓰고 `record` 커밋에 코드를 섞지 않는다. 비밀값과 최종 평가 과제는 커밋하지 않는다.
 </details>
