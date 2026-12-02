@@ -447,35 +447,58 @@ HANDOFF_NEXT = {
 
 
 def precheck(task: str, repo: str, ref: str | None, files: list[str], test_cmd: str | None, cfg: dict) -> dict:
-    """{'blocks': [...], 'warnings': [...]}. blocks 가 있으면 delegate 가 rejected 로 돌려준다(force 로 무시 가능)."""
-    blocks, warns = [], []
+    """{'blocks': [...], 'warnings': [...], 'unchecked': [...]}. blocks 가 있으면 delegate 가 rejected 로 돌려준다(force 로 무시 가능).
+    unchecked = 검사하지 못한 것(첫 줄 없음 · 원격 저장소 등). 경고와 따로 둔다 — 통과가 아니라 '모름'이다.
+    12-03: files(먼저 읽을 파일)와 첫 줄(변경 의도)을 si.parse_ticket 으로 함께 읽는다. files 가 비어도 첫 줄의 기존 대상은
+    같은 기준 커밋에서 존재 · 크기를 본다('새 파일:' 칸은 예외). 대상 함수는 파일 안에서 후보가 하나일 때만 확정한다."""
+    blocks, warns, unchecked = [], [], []
     t = (task or "").strip()
-    targets = si.parse_targets(t)                       # 12-02: 티켓 첫 줄 '대상: …'
+    tk = si.parse_ticket(t, files)
+    targets = tk["targets"]                             # 12-02: 티켓 첫 줄 '대상: …'
     new_files = set(targets["new_files"]) if targets else set()
+    if tk["first_line"] == "none":
+        unchecked.append("첫 줄(대상:)이 없어 대상 파일 · 함수 · 변경 범위를 검사하지 않는다")
+    if tk["issues"]:
+        warns.append("첫 줄을 다 읽지 못했다: " + "; ".join(tk["issues"]))
+    warns += tk["relation"]
     if len(files) > PRE_MAX_FILES:
         blocks.append(f"먼저 볼 파일이 {len(files)}개다(기준 {PRE_MAX_FILES}개 이하). 티켓을 나눈다")
     src = Path(repo)
     local = not re.match(r"^(https?://|git@|ssh://)", repo) and (src / ".git").exists()
-    if files and local:
+    read_set = set(tk["read_files"])
+    target_ids: list[str] = []                         # 첫 줄 함수 중 기준 커밋에서 하나로 정해진 것
+    if tk["check_files"] and not local:
+        unchecked.append("로컬 git 저장소가 아니라(원격 URL 등) 파일 존재 · 크기 · 대상 함수를 검사하지 않았다")
+    if tk["check_files"] and local:
         rf = ref or "HEAD"
         total, narrowed = 0, []
-        for f in files:
-            fp = f.replace(chr(92), "/")
-            if fp in new_files:
-                continue                                # 첫 줄 '새 파일:' 칸에 적힌 파일은 아직 없어도 된다
+        for fp in tk["check_files"]:
+            orig = next((f for f in files if si.norm_path(f) == fp), fp)
             body = si.read_src(src, fp, rf)
             if body is None:
-                blocks.append(f"기준 커밋({rf})에 없는 파일: {f}")
+                blocks.append(f"기준 커밋({rf})에 없는 파일: {orig}" if fp in read_set else
+                              f"기준 커밋({rf})에 없는 대상 파일(첫 줄): {fp}. 새로 만들 파일이면 '새 파일:' 칸에 적는다")
                 continue
             whole = len(body.encode("utf-8"))
             syms = [n for p, n in (targets["symbols"] if targets else []) if p == fp]
             if syms:                                    # 대상 함수가 적혀 있으면 그 범위만 센다(파일 전체 대신)
                 nodes = {"nodes": si.index_source(fp, body)[0]}
-                found = [si.find_symbol(nodes, fp, n) for n in syms]
-                miss = [n for n, x in zip(syms, found) if x is None]
+                if nodes["nodes"][0].get("error"):
+                    warns.append(f"{fp} 를 파싱하지 못해 대상 함수를 확인하지 못했다({nodes['nodes'][0]['error']})")
+                    total += whole
+                    continue
+                res = [si.resolve_in_file(nodes, fp, n) for n in syms]
+                target_ids += [r["id"] for r in res if r["status"] == "resolved"]
+                miss = [n for n, r in zip(syms, res) if r["status"] == "missing"]
+                amb = [(n, r["candidates"]) for n, r in zip(syms, res) if r["status"] == "ambiguous"]
                 if miss:
                     warns.append(f"첫 줄의 함수가 기준 커밋의 {fp} 에 없다: {', '.join(miss)} (새로 만드는 거면 무시)")
-                if found and not miss:
+                for n, c in amb:
+                    warns.append(f"첫 줄의 함수 '{n}' 가 {fp} 에서 여럿이다: {', '.join(x.split('::', 1)[1] for x in c)}. "
+                                 "클래스.함수로 적는다(크기는 파일 전체로 셈)")
+                byid = {x["id"]: x for x in nodes["nodes"]}
+                found = [byid[r["id"]] for r in res if r["status"] == "resolved"]
+                if found and not miss and not amb:
                     part = int(si.span_tokens(body, [(x["start"], x["end"]) for x in found]) * 3)
                     if part < whole:
                         narrowed.append((fp, whole // 3, part // 3))
@@ -494,9 +517,13 @@ def precheck(task: str, repo: str, ref: str | None, files: list[str], test_cmd: 
         hint = ""
         if targets and targets["symbols"] and local:
             try:
-                tests = sorted({x for _, n in targets["symbols"] for x in si.query(src, ref or "HEAD", "tests", n.split(".")[-1])
-                                if x != "(없음)"})
-                hint = f". 대상 함수를 부르는 테스트: {', '.join(tests[:5])}" if tests else ""
+                rows = [x for i in target_ids for x in si.query(src, ref or "HEAD", "tests", i)
+                        if x != "(없음)" and not x.startswith("(판정 보류)")]
+                sure = sorted({x for x in rows if not x.startswith("후보 ")})
+                maybe = sorted({x[3:] for x in rows if x.startswith("후보 ")} - set(sure))
+                if sure or maybe:   # 호출 관계일 뿐 검증 · 커버리지가 아니다
+                    hint = (f". 대상 함수를 부르는 테스트(호출 관계): {', '.join(sure[:5]) or '없음'}"
+                            + (f" · 이름만 같은 후보: {', '.join(maybe[:3])}" if maybe else ""))
             except Exception:  # noqa: BLE001
                 hint = ""
         warns.append("test_cmd 가 없어 결과를 자동 확인하지 못한다. 지휘자가 diff 를 직접 검토한다" + hint)
@@ -507,7 +534,7 @@ def precheck(task: str, repo: str, ref: str | None, files: list[str], test_cmd: 
     hit = [k for k in CONDUCTOR_WORDS if k.lower() in t.lower()]
     if hit:
         warns.append(f"지휘자 쪽 일로 보이는 말이 있다({', '.join(hit)}). 설계 · 조사 · 큰 리팩터링은 맡기지 않는다")
-    return {"blocks": blocks, "warnings": warns}
+    return {"blocks": blocks, "warnings": warns, "unchecked": unchecked}
 
 
 def handoff(status: str) -> dict | None:
@@ -541,11 +568,13 @@ def delegate(task: str, repo: str, ref: str | None = None, files: list[str] | No
             r["forced_past"] = pre["blocks"]
     if pre["warnings"]:
         r["warnings"] = pre["warnings"]
+    if pre["unchecked"]:
+        r["unchecked"] = pre["unchecked"]   # 12-03: 검사하지 못한 것(통과 아님)
     h = handoff(r["status"])
     if h:
         r["handoff"] = h
     _log_route({"status": r["status"], "worker_id": r.get("worker_id"), "repo": repo, "files": len(files or []),
-                "test_cmd": bool(test_cmd), "blocks": pre["blocks"], "warnings": pre["warnings"], "force": force,
+                "test_cmd": bool(test_cmd), "blocks": pre["blocks"], "warnings": pre["warnings"], "unchecked": pre["unchecked"], "force": force,
                 "fake": chat is not None})
     return r
 
