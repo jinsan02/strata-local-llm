@@ -612,6 +612,42 @@ def build_preload(root: Path, task_cfg: dict, pad_chars: int) -> str:
     return head + "".join(pad) + req + "### 과제\n" + task + "\n" + FORMAT
 
 
+# ── 대상 미리 넣기 (12-02, docs/ontology-index-20261202.md) ─────────────────────
+# 워커의 티켓 첫 줄 '대상: 파일 · 함수()' 를 X3 에 옮긴 것. 지휘자가 아는 정보만 쓴다:
+# 파일 = 과제의 필수 파일(지휘자가 files 로 주는 것), 함수 = 지시문에 이름이 나오는 그 파일의 함수 · 메서드.
+# 숨은 테스트 · 정답 패치는 보지 않는다. 클래스 전체는 넣지 않는다(크다).
+PRELOAD_MAX_TOKENS = 6000
+
+
+def preload_targets(root: Path, required: list[str], task_txt: str, max_tokens: int) -> tuple[str, list[str], int]:
+    """(블록 텍스트, 넣은 심볼 id, 추정 토큰). 찾은 게 없으면 ('', [], 0)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "worker"))
+    import symbol_index as si
+    # 코드로 적힌 이름만(`…` 안 · name( 꼴). 지시문의 보통 낱말(release · dev 등)이 같은 이름의 속성을 끌어오지 않게 (12-02 사전 점검)
+    words = set(re.findall(r"([A-Za-z_][A-Za-z0-9_]{2,})\s*\(", task_txt))
+    for m in re.findall(r"`([^`]+)`", task_txt):
+        words |= set(re.findall(r"[A-Za-z_][A-Za-z0-9_]{2,}", m))
+    parts, ids, used = [], [], 0
+    for rel in required:
+        p = root / rel
+        if not rel.endswith(".py") or not p.is_file():
+            continue
+        src = p.read_text(encoding="utf-8", errors="replace")
+        for n in si.index_source(rel, src)[0]:
+            if n["kind"] not in ("function", "method") or n["name"] not in words or n["name"].startswith("__"):
+                continue
+            tok = si.span_tokens(src, [(n["start"], n["end"])])
+            if used + tok > max_tokens:
+                continue
+            used += tok
+            ids.append(n["id"])
+            parts.append(f"{rel} {n['start']}-{n['end']}줄 ({n['qual']}):\n```python\n{si.numbered(src, n['start'], n['end'])}\n```")
+    if not parts:
+        return "", [], 0
+    return ("### 대상 코드 (지시문에 나온 함수, 현재 저장소 기준 · 줄 번호 포함)\n" + "\n\n".join(parts) +
+            "\n이 범위는 다시 읽지 않아도 된다. 다른 부분이 필요하면 read_file 로 본다."), ids, used
+
+
 def count_tokens(base_url: str, api_key: str, prompt: str, timeout: float) -> int | None:
     return (rb.stream_chat(base_url, api_key, prompt, 1, timeout).get("usage") or {}).get("prompt_tokens")
 
@@ -1463,6 +1499,8 @@ def main() -> int:
     ap.add_argument("--mask", choices=["off", "on"], default="off",
                     help="L2 (25-4): 입력이 MASK_AT 를 넘으면 오래된 큰 도구 결과를 자리표시로 바꿈 (H0 = off)")
     ap.add_argument("--run-tests", choices=["off", "on"], default="off", help="Q15: 공개 테스트 도구 run_tests 를 줌 (H0 = off)")
+    ap.add_argument("--preload-targets", choices=["off", "on"], default="off",
+                    help="12-02 (docs/ontology-index-20261202.md): 과제 지시문에 이름이 나오는 함수를 필수 파일에서 찾아 본문(줄 번호)을 첫 메시지에 넣음. 숨은 테스트 · 정답 패치는 쓰지 않음")
     ap.add_argument("--sampling", choices=sorted(SAMPLING_SETS), default="card-general",
                     help="샘플링 세트 (S1): card-general = 1.0/0.95/20/presence 1.5 (기본, 지금) · card-coding = 0.6/0.95/20/presence 0")
     ap.add_argument("--seed-per-rep", action="store_true",
@@ -1635,11 +1673,13 @@ def main() -> int:
                     sys_txt = ("너는 pypa/packaging 저장소(고정 커밋)에서 작업하는 코딩 에이전트다. 파일은 미리 주어지지 않는다. "
                                "list_files · grep · read_file 도구로 필요한 코드를 찾아 읽고, edit_file 도구로 직접 고쳐라.")
                     sys_txt = sys_txt.replace("pypa/packaging", REPO_LABEL, 1)   # Y 세트: 과제 저장소 이름
-                    msgs = [{"role": "system", "content": sys_txt}, {"role": "user", "content": "### 과제\n" + task_txt + "\n\n" + NAV_FORMAT + ("\n" + CODE_TOOLS_NOTE if a.code_tools == "on" else "") + ("\n" + RUN_TESTS_NOTE if a.run_tests == "on" else "")}]
+                    pre_txt, pre_syms, pre_tok = (preload_targets(root, tcfg["required_files"], task_txt, PRELOAD_MAX_TOKENS)
+                                                  if a.preload_targets == "on" else ("", [], 0))
+                    msgs = [{"role": "system", "content": sys_txt}, {"role": "user", "content": "### 과제\n" + task_txt + "\n\n" + (pre_txt + "\n\n" if pre_txt else "") + NAV_FORMAT + ("\n" + CODE_TOOLS_NOTE if a.code_tools == "on" else "") + ("\n" + RUN_TESTS_NOTE if a.run_tests == "on" else "")}]
                     cfg = {"task": task, "mode": "navigate", "harness": a.harness, "commit": COMMIT, "tool_out_limit": TOOL_OUT_LIMIT,
                            "tool_out": a.tool_out, "reasoning_echo": a.reasoning_echo, "reasoning_budget": a.reasoning_budget or "answer_room", "final_turn": a.final_turn, "force_edit_turns": FORCE_EDIT_TURNS, **({"page_tokens": PAGE_TOKENS, "chars_per_token": CHARS_PER_TOKEN, "grep_hits": GREP_HITS,
                                                        "list_files": LIST_FILES} if a.tool_out == "paged" else {}),
-                           "tools": NAV_TOOLS + (CODE_TOOLS if a.code_tools == "on" else []) + ([RUN_TESTS_TOOL] if a.run_tests == "on" else []), "max_steps": a.max_steps, "budget": a.budget, "sampling": rb.SAMPLING, **({"seed_policy": SEED_POLICY} if a.seed_per_rep else {}), "server_config": server_cfg, **({"run_tests": "on", "run_tests_timeout": RUN_TESTS_TIMEOUT} if a.run_tests == "on" else {}), **({"edit_hint": "on", "edit_hint_lines": EDIT_HINT_LINES} if a.edit_hint == "on" else {}), **({"edit_apply": "lenient", "indent_shift_max": INDENT_SHIFT_MAX} if a.edit_apply == "lenient" else {}), **({"edit_strip": "on"} if a.edit_strip == "on" else {}), **({"h10": "on"} if a.h10 == "on" else {}), **({"h11": "on"} if a.h11 == "on" else {}), **({"mask": "on", "mask_at": MASK_AT, "mask_to": MASK_TO, "mask_keep": MASK_KEEP, "mask_min_chars": MASK_MIN_CHARS} if a.mask == "on" else {}),**force_note, **({"reread_guard": "on"} if a.reread_guard == "on" else {}), **({"syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.syntax_check == "on" else {}), **({"code_tools": "on", "code_tools_note": CODE_TOOLS_NOTE, "outline_max": OUTLINE_MAX, "symbol_max_lines": SYMBOL_MAX_LINES} if a.code_tools == "on" else {}), **({"h8": "on", "h8_extra": H8G.H8_EXTRA, "h8_notice_left": H8G.H8_NOTICE_LEFT, "h8_test_timeout": H8G.TEST_TIMEOUT, "syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.h8 == "on" else {})}
+                           "tools": NAV_TOOLS + (CODE_TOOLS if a.code_tools == "on" else []) + ([RUN_TESTS_TOOL] if a.run_tests == "on" else []), "max_steps": a.max_steps, "budget": a.budget, "sampling": rb.SAMPLING, **({"seed_policy": SEED_POLICY} if a.seed_per_rep else {}), "server_config": server_cfg, **({"run_tests": "on", "run_tests_timeout": RUN_TESTS_TIMEOUT} if a.run_tests == "on" else {}), **({"edit_hint": "on", "edit_hint_lines": EDIT_HINT_LINES} if a.edit_hint == "on" else {}), **({"edit_apply": "lenient", "indent_shift_max": INDENT_SHIFT_MAX} if a.edit_apply == "lenient" else {}), **({"edit_strip": "on"} if a.edit_strip == "on" else {}), **({"h10": "on"} if a.h10 == "on" else {}), **({"h11": "on"} if a.h11 == "on" else {}), **({"mask": "on", "mask_at": MASK_AT, "mask_to": MASK_TO, "mask_keep": MASK_KEEP, "mask_min_chars": MASK_MIN_CHARS} if a.mask == "on" else {}),**force_note, **({"reread_guard": "on"} if a.reread_guard == "on" else {}), **({"syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.syntax_check == "on" else {}), **({"code_tools": "on", "code_tools_note": CODE_TOOLS_NOTE, "outline_max": OUTLINE_MAX, "symbol_max_lines": SYMBOL_MAX_LINES} if a.code_tools == "on" else {}), **({"preload_targets": "on", "preload_max_tokens": PRELOAD_MAX_TOKENS, "preload_symbols": pre_syms} if a.preload_targets == "on" else {}), **({"h8": "on", "h8_extra": H8G.H8_EXTRA, "h8_notice_left": H8G.H8_NOTICE_LEFT, "h8_test_timeout": H8G.TEST_TIMEOUT, "syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.h8 == "on" else {})}
                     if a.task_set != "x3":
                         cfg.update({"task_set": a.task_set, "repo": tcfg.get("repo", "packaging"), "setup_patch": tcfg.get("setup_patch"),
                                     "grade": tcfg.get("grade", "hidden"), "write_allow": sorted(WRITE_ALLOW)})
@@ -1671,6 +1711,7 @@ def main() -> int:
                                 f"text_tool_calls {nr['fake_calls']}; edits {applied} ({'; '.join(errs) or 'ok'}); "
                                 f"regress {gr['regress'] if gr else 'NA'}; error_type {et}; {fmtn}; model_ms {nr['model_ms']:.0f}; "
                                 f"tool_exec_ms {nr['tool_ms']:.0f}; tests_ms {gr['tools_ms'] if gr else 0:.0f}; harness {a.harness}; "
+                                + (f"preload {len(pre_syms)} syms ~{pre_tok} tok; " if a.preload_targets == "on" else "")
                                 + nav_summary(nr, wall_ms, gr["tools_ms"] if gr else 0) + "; total_ms = model calls only")})
                     for col in rb.load_columns() if hasattr(rb, "load_columns") else []:
                         row.setdefault(col, "NA")
