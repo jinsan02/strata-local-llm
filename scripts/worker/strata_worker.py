@@ -36,7 +36,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 LAB = HERE.parents[1]
 sys.path.insert(0, str(LAB / "scripts" / "bench"))
+sys.path.insert(0, str(HERE))
 import run_x3 as x3  # noqa: E402
+import symbol_index as si  # noqa: E402  (12-02 경량 색인: 위임 전 확인 · 범위 검사 · 대상 미리 넣기)
 
 CFG_PATH = LAB / "configs" / "worker.json"
 WORK = LAB / "work" / "worker"
@@ -50,7 +52,10 @@ DEFAULTS = {"harness": "H0", "tool_out": "chars", "reasoning_echo": "none", "fin
             "ctx": 32768, "budget": 8192, "timeout": 1800, "test_timeout": 600, "repair": 1,
             # 11-22: 채택 하네스 · 노력치(docs/effort-20261122.md). 파일에 없으면 예전과 같은 값
             "sampling": "card-general", "edit_apply": "strict", "effort": None, "max_effort": "xhigh", "retry": "repair",
-            "syntax_check": "off", "code_tools": "off", "edit_strip": "off", "h10": "off", "h11": "off"}
+            "syntax_check": "off", "code_tools": "off", "edit_strip": "off", "h10": "off", "h11": "off",
+            # 12-02 경량 색인(docs/ontology-index-20261202.md). scope_check 는 모델 입력을 바꾸지 않는 사후 경고라 켜 둔다.
+            # preload_targets 는 모델 입력을 바꾸므로 30회 짝 비교 전까지 끈다.
+            "scope_check": "on", "preload_targets": "off", "preload_max_tokens": 6000}
 
 
 def load_cfg(override: dict | None = None) -> dict:
@@ -192,6 +197,20 @@ def diff_of(root: Path) -> tuple[str, str]:
     return git(root, "diff", "--no-color", *spec), git(root, "diff", "--stat", "--no-color", *spec).strip()
 
 
+def scope_of(root: Path, base: str, targets: dict | None) -> dict:
+    """위임 뒤 범위 검사(12-02). diff_of 뒤에 부른다(새 파일도 A 로 보임). 실패해도 위임 결과는 그대로 돌려준다."""
+    try:
+        changed = []
+        git(root, "add", "-A", "-N", "--", ".")   # 새 파일도 A 로 (스테이징은 하지 않음)
+        for line in git(root, "diff", "--name-status", "--no-color").splitlines():
+            st, _, path = line.partition("\t")
+            if path and "__pycache__" not in path and not path.endswith(".pyc"):
+                changed.append((st[:1], path.split("\t")[-1]))
+        return si.scope_check(root, base, root, changed, targets)
+    except Exception as ex:  # noqa: BLE001
+        return {"warnings": [], "error": repr(ex)[:300]}
+
+
 def run_tests(root: Path, cmd: str, timeout: int) -> dict:
     t0 = time.perf_counter()
     try:
@@ -206,7 +225,32 @@ def run_tests(root: Path, cmd: str, timeout: int) -> dict:
 
 
 # ── 프롬프트 ──────────────────────────────────────────────────────────────
-def build_msgs(repo_name: str, task: str, files: list[str], test_cmd: str | None, extra: str = "", code_tools: bool = False) -> list:
+def preload_block(repo: str, ref: str, targets: dict | None, max_tokens: int) -> str:
+    """티켓 첫 줄의 대상 함수 본문(줄 번호 포함)을 기준 커밋에서 꺼낸다. 큰 파일을 넘겨 읽다 문맥 한도에 닿는 일을 줄이려는 것.
+    합계가 max_tokens 를 넘으면 그 함수부터 뺀다. 대상이 없으면 빈 문자열."""
+    if not targets or not targets["symbols"]:
+        return ""
+    parts, used = [], 0
+    for path, name in targets["symbols"]:
+        src = si.read_src(repo, path, ref)
+        if src is None:
+            continue
+        n = si.find_symbol({"nodes": si.index_source(path, src)[0]}, path, name)
+        if not n:
+            continue
+        tok = si.span_tokens(src, [(n["start"], n["end"])])
+        if used + tok > max_tokens:
+            break
+        used += tok
+        parts.append(f"{path} {n['start']}-{n['end']}줄 ({n['qual']}):\n```python\n{si.numbered(src, n['start'], n['end'])}\n```")
+    if not parts:
+        return ""
+    return ("### 대상 코드 (기준 커밋, 줄 번호 포함)\n" + "\n\n".join(parts) +
+            "\n이 범위는 다시 읽지 않아도 된다. 다른 부분이 필요하면 read_file 로 본다.")
+
+
+def build_msgs(repo_name: str, task: str, files: list[str], test_cmd: str | None, extra: str = "", code_tools: bool = False,
+               preload: str = "") -> list:
     read_tools = "list_files · grep · read_file" + (" · outline · read_symbol" if code_tools else "")
     sys_txt = (f"너는 로컬 코딩 워커다. 저장소 {repo_name} 의 작업 트리에서 주어진 작업 하나만 한다. 파일은 미리 주어지지 않는다. "
                f"{read_tools} 도구로 필요한 코드를 찾아 읽고, edit_file 도구로 직접 고쳐라. "
@@ -214,6 +258,8 @@ def build_msgs(repo_name: str, task: str, files: list[str], test_cmd: str | None
     parts = ["### 작업\n" + task.strip()]
     if files:
         parts.append("### 먼저 볼 파일\n" + "\n".join(f"- {f}" for f in files))
+    if preload:
+        parts.append(preload)
     if test_cmd:
         parts.append(f"### 확인\n수정이 끝나면 하네스가 `{test_cmd}` 를 돌려 확인한다. 너는 명령을 실행할 수 없다.")
     if extra:
@@ -320,7 +366,11 @@ def _delegate(task: str, repo: str, ref: str | None = None, files: list[str] | N
         rec.update(base_commit=base_commit, tree_kind=kind)
         name = Path(repo.rstrip("/\\")).name.removesuffix(".git")
         code_tools = cfg["code_tools"] == "on"
-        msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools)
+        targets = si.parse_targets(task)
+        preload = (preload_block(str(root), base_commit, targets, int(cfg["preload_max_tokens"]))
+                   if cfg["preload_targets"] == "on" else "")
+        rec.update(targets=targets, preload_chars=len(preload))
+        msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload)
         ladder = effort_ladder(effort, cfg, test_cmd, repair)
         escalate = cfg["retry"] == "escalate" and effort is not None
         rec.update(effort=effort, ladder=ladder, server_ctx=ctx)
@@ -328,7 +378,7 @@ def _delegate(task: str, repo: str, ref: str | None = None, files: list[str] | N
         for n, lvl in enumerate(ladder):
             if n and escalate:   # 자동 올리기: 실패한 시도는 버리고 한 단계 높은 노력치로 처음부터
                 reset_tree(root)
-                msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools)
+                msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload)
             a = loop_args(cfg, base, max_steps, ctx, lvl)
             x3.CREATED_FILES.clear()   # H10 c: 시도마다
             nr = x3.navigate_loop(root, msgs, a, key, deny=(), chat=chat, counter=counter)
@@ -345,7 +395,7 @@ def _delegate(task: str, repo: str, ref: str | None = None, files: list[str] | N
                 break
             if not escalate:
                 cur, _ = diff_of(root)
-                msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, extra=(
+                msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload, extra=(
                     "### 이전 시도\n이미 아래 변경이 작업 트리에 적용돼 있다. 테스트가 실패했다. 한 번만 더 고칠 기회가 있다.\n\n"
                     f"```diff\n{cur[-6000:]}\n```\n\n테스트 출력 끝부분:\n```\n{test['tail']}\n```"))
         diff, stat = diff_of(root)
@@ -359,6 +409,11 @@ def _delegate(task: str, repo: str, ref: str | None = None, files: list[str] | N
                "stats": {"wall_s": round(time.perf_counter() - t_wall), **last["stats"]},
                "worktree": str(root), "log": str(LOGS / f"{wid}.json"),
                "apply_hint": "지휘자 쪽에서 diff 를 검토한 뒤 `git apply` 로 반영한다 (base_commit 기준)."}
+        if cfg["scope_check"] == "on" and diff.strip():
+            sc = scope_of(root, base_commit, targets)
+            rec["scope"] = sc
+            if sc["warnings"]:
+                out["scope_warnings"] = sc["warnings"]   # 지휘자가 diff 에서 먼저 볼 곳
         rec.update(result={k: v for k, v in out.items() if k != "diff"}, diff=diff)
         if not keep_worktree:
             out["worktree"] = drop_tree(wid)
@@ -395,26 +450,59 @@ def precheck(task: str, repo: str, ref: str | None, files: list[str], test_cmd: 
     """{'blocks': [...], 'warnings': [...]}. blocks 가 있으면 delegate 가 rejected 로 돌려준다(force 로 무시 가능)."""
     blocks, warns = [], []
     t = (task or "").strip()
+    targets = si.parse_targets(t)                       # 12-02: 티켓 첫 줄 '대상: …'
+    new_files = set(targets["new_files"]) if targets else set()
     if len(files) > PRE_MAX_FILES:
         blocks.append(f"먼저 볼 파일이 {len(files)}개다(기준 {PRE_MAX_FILES}개 이하). 티켓을 나눈다")
     src = Path(repo)
-    if files and not re.match(r"^(https?://|git@|ssh://)", repo) and (src / ".git").exists():
-        total = 0
+    local = not re.match(r"^(https?://|git@|ssh://)", repo) and (src / ".git").exists()
+    if files and local:
+        rf = ref or "HEAD"
+        total, narrowed = 0, []
         for f in files:
-            r = subprocess.run(["git", "-C", str(src), "cat-file", "-s", f"{ref or 'HEAD'}:{f.replace(chr(92), '/')}"],
-                               capture_output=True, text=True)
-            if r.returncode:
-                blocks.append(f"기준 커밋({ref or 'HEAD'})에 없는 파일: {f}")
-            else:
-                total += int(r.stdout.strip() or 0)
+            fp = f.replace(chr(92), "/")
+            if fp in new_files:
+                continue                                # 첫 줄 '새 파일:' 칸에 적힌 파일은 아직 없어도 된다
+            body = si.read_src(src, fp, rf)
+            if body is None:
+                blocks.append(f"기준 커밋({rf})에 없는 파일: {f}")
+                continue
+            whole = len(body.encode("utf-8"))
+            syms = [n for p, n in (targets["symbols"] if targets else []) if p == fp]
+            if syms:                                    # 대상 함수가 적혀 있으면 그 범위만 센다(파일 전체 대신)
+                nodes = {"nodes": si.index_source(fp, body)[0]}
+                found = [si.find_symbol(nodes, fp, n) for n in syms]
+                miss = [n for n, x in zip(syms, found) if x is None]
+                if miss:
+                    warns.append(f"첫 줄의 함수가 기준 커밋의 {fp} 에 없다: {', '.join(miss)} (새로 만드는 거면 무시)")
+                if found and not miss:
+                    part = int(si.span_tokens(body, [(x["start"], x["end"]) for x in found]) * 3)
+                    if part < whole:
+                        narrowed.append((fp, whole // 3, part // 3))
+                        whole = part
+            total += whole
         est = total // 3
         if est > cfg["ctx"] * PRE_CTX_SHARE:
             blocks.append(f"먼저 볼 파일 합계 약 {est:,} 토큰 - 문맥 {cfg['ctx']:,} 의 {PRE_CTX_SHARE:.0%} 를 넘는다. 범위를 줄인다")
+        for fp, w_tok, p_tok in narrowed:
+            if w_tok > cfg["ctx"] * PRE_CTX_SHARE:
+                warns.append(f"{fp} 는 약 {w_tok:,} 토큰이라 크다. 대상 함수 범위(약 {p_tok:,} 토큰)로 통과시켰다. "
+                             "파일을 넘겨 읽다 문맥 한도에 닿을 수 있으니 결과를 본다")
     if len(t) < PRE_SHORT_TASK:
         warns.append(f"작업 설명이 짧다({len(t)}자). 바꿀 함수 · 기대 동작 · 경계 조건을 적으면 통과율이 오른다")
     if not test_cmd:
-        warns.append("test_cmd 가 없어 결과를 자동 확인하지 못한다. 지휘자가 diff 를 직접 검토한다")
-    if TESTWRITE_RE.search(t) or (files and all(Path(f).parts[0] in ("tests", "test") for f in files)):
+        hint = ""
+        if targets and targets["symbols"] and local:
+            try:
+                tests = sorted({x for _, n in targets["symbols"] for x in si.query(src, ref or "HEAD", "tests", n.split(".")[-1])
+                                if x != "(없음)"})
+                hint = f". 대상 함수를 부르는 테스트: {', '.join(tests[:5])}" if tests else ""
+            except Exception:  # noqa: BLE001
+                hint = ""
+        warns.append("test_cmd 가 없어 결과를 자동 확인하지 못한다. 지휘자가 diff 를 직접 검토한다" + hint)
+    is_test_path = lambda f: Path(f).parts[0] in ("tests", "test")  # noqa: E731
+    impl_new = any(not is_test_path(f) for f in new_files)       # R1: 구현 새 파일이 첫 줄에 있으면 테스트 작성 일이 아니다
+    if TESTWRITE_RE.search(t) or (files and all(is_test_path(f) for f in files) and not impl_new):
         warns.append("테스트 작성 작업은 측정상 약하다(y9 의 y3 0/5, import 오류). 지휘자가 하거나 결과를 꼼꼼히 본다")
     hit = [k for k in CONDUCTOR_WORDS if k.lower() in t.lower()]
     if hit:
