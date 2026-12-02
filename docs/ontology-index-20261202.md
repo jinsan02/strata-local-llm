@@ -91,3 +91,40 @@ python scripts/worker/symbol_index.py --repo C:\strata-lab tests precheck
 - metadata 는 통과 1 → 3, 숨은 78 → 84 로 좋아졌지만 읽기를 더 해(11 → 16) 시간이 늘었다. 전체 시간 +9.4% 는 거의 이 과제 몫이다.
 - tags 의 1회 하락(5 → 4)은 미리 넣은 과제에서 나온 유일한 손실이다. T2 처럼 '조각만 믿고 나머지를 안 봄' 인지는 그 회차 기록으로 따로 볼 일이다.
 - 워커(`configs/worker.json` 의 `preload_targets`)에 켤지는 사용자 결정으로 남긴다. 켜면 첫 줄에 `대상:` 을 쓴 위임에만 적용된다.
+
+## 7. 12-03 보강: 함수 ID 와 범위 판단 통일 (브랜치 `exp/symbol-id`, P1)
+
+목표는 그래프를 키우는 게 아니라, 지휘자가 정확한 함수와 관련 테스트를 찾고 워커가 맡은 범위를 믿을 수 있게 하는 것이다. 모델 입력(프롬프트 · 미리 넣기)은 바꾸지 않았다.
+
+### 7.1 바뀐 점
+
+| 영역 | 전 | 지금 |
+| --- | --- | --- |
+| 입력 | 첫 줄은 `parse_targets`, files 는 따로 봤다. files 가 비면 첫 줄 대상은 존재 · 크기를 보지 않았다 | `si.parse_ticket(task, files)` 가 한 구조로 읽는다. files = 먼저 읽을 파일, 첫 줄 = 변경 의도. `check_files` = files ∪ 첫 줄 기존 대상('새 파일:' 칸 제외)을 같은 기준 커밋에서 존재 · 크기 검사. 첫 줄 대상이 files 에 없거나 둘이 겹치지 않으면 `relation` 경고, 첫 줄을 다 못 읽으면 `issues` 경고(`first_line: partial`) |
+| 미검사 | 검사 못 한 것도 경고 없음 = 통과처럼 보였다 | `precheck` · `delegate` 결과에 `unchecked`(첫 줄 없음 · 원격 URL). 경고와 따로 둔다. 첫 줄 없는 티켓 · URL 티켓은 막힘 · 경고가 예전과 같다 |
+| 함수 ID | 이름 문자열로 맞췄다(`find_symbol` 은 첫 일치) | 기준 ID = `경로::클래스.함수`. `resolve`(조회용, `경로::함수` 는 그 ID 그대로) · `resolve_in_file`(티켓 첫 줄용, 짧은 이름은 그 파일에 같은 이름이 하나일 때만 확정, 여럿이면 보류) |
+| 호출 관계 | `calls` 의 to = 이름. 테스트가 같은 이름을 부르면 그 이름의 모든 함수를 `verifies` | `calls` · `test_calls` 의 to = ID, `how` = `resolved`(같은 파일 정의 · import · `self` · 생성자로 만든 변수 · `A().f()` · `모듈.f`) 또는 `candidate`(수신 객체를 특정 못 함, 같은 이름 후보). 저장소 밖 모듈(`json.load`)은 버린다. `verifies` 는 `test_calls` 로 바꿨다 — 호출 관계일 뿐 검증 · 커버리지가 아니다 |
+| 조회 | `find` · `callers` · `tests` 가 이름만 받음, 결과 줄에 클래스가 없었다 | 이름 · ID 모두 받고 같은 결과. 결과 줄 앞에 ID(`calc.py::Box.size  13-14  def size(self)`). 대상이 여럿이면 `(판정 보류)`, 후보 줄은 `후보 ` 로 시작. `resolve` 조회 추가(CLI · MCP) |
+| 범위 검사 | 파일 목록 · 새 정의 · 중복 이름 | + 변경 전후 원본을 줄 단위로 맞춰(지운 줄 → 이전 AST, 더한 줄 → 새 AST) 바뀐 기존 함수(`touched`), 함수 밖 변경(`outside`: import · 모듈 전역 · 클래스 본문), 파싱 실패(`parse_errors`). 첫 줄에 함수까지 적은 파일에서만 '첫 줄에 없는 기존 함수를 고쳤다/지웠다' · '첫 줄의 대상이 바뀌지 않았다' · '함수 밖 변경' 을 경고. 대상 이름이 모호하면 '판정 보류'. 편집 차단은 켜지 않았다(경고만) |
+
+### 7.2 검증 (GPU · 서버 · 모델 없이)
+
+| 검사 | 결과 |
+| --- | --- |
+| `tests/` 전체 (P1 작업 트리) | 65 passed. 새 테스트 20개 — A.work() 를 부르는 테스트가 B.work() 확정 목록에 없음, A.work() 만 위임했는데 B.work() 만 바꾸면 경고, files 없이 없는 기존 대상 지정 → 막힘, 모호한 대상 → 판정 보류, 지운 줄 · 파싱 실패 · import · 모듈 전역 변경, CLI 로 ID · 짧은 이름 같은 결과 |
+| 같은 테스트를 main(bfa1123) 코드로 | 15 failed / 28 passed (새 동작을 실제로 잡는지 확인) |
+| 기존 테스트 기대값 변경 | `verifies` → `test_calls`, `find` · `callers` 줄 형식(ID 앞), clean edit 결과 키 추가, `test_worker_precheck` 의 정확 비교에 `unchecked` |
+| 지난 워커 기록 86건 재현(`work/worker/logs`) | 첫 줄을 쓴 기록 0건. 위임 전 확인 비교 가능 27건 — 막힘 · 경고 변화 0건(`unchecked` 만 27건에 붙음). 범위 검사 비교 16건 — 경고 변화 0건(첫 줄이 없어 중복 이름 검사만) |
+| 실제 저장소 조회 | `callers load`: 예전엔 `plots.py::load` 와 `route_summary.py::load` 의 호출자를 섞어 냈다 → 지금 `(판정 보류)`. `callers scripts/worker/route_summary.py::load` = `main` 확정 + 테스트 2개 후보. `tests parse_targets` 는 ID · 이름 같은 결과(MCP 로도 확인) |
+| `selftest_worker.py` (가짜 모델) | P1 9/9 · 기준 bfa1123 9/9, 각 2번 더 돌려 모두 9/9. 리뷰에서 본 잠금(4번) 실패는 이 환경에서 재현되지 않았다 |
+| 색인 크기(bfa1123, 추적 파일 77개) | calls 확정 492 · 후보 192, test_calls 확정 88 · 후보 64 |
+
+### 7.3 한계
+
+| 항목 | 내용 |
+| --- | --- |
+| 모듈을 import 문 밖에서 읽는 테스트 | `tests/test_symbol_index.py` 처럼 `importlib` 로 워커를 읽어 `w.precheck()` 를 부르면 수신 객체를 특정하지 못해 `후보` 로만 나온다(`tests precheck` 는 전부 후보). 확정으로 올리려면 그 테스트가 일반 import 를 써야 한다 |
+| 상속 · 동적 호출 | 부모 클래스 메서드, `getattr`, 콜백 인자는 해석하지 않는다(후보 또는 버림) |
+| 줄 대조 | `difflib` 줄 맞춤이라 같은 줄이 여러 번 나오는 곳에서는 git diff 와 덩어리 경계가 다를 수 있다. 빈 줄 · 주석 줄은 함수 밖 변경으로 세지 않는다 |
+| 미리 넣기 | `preload_block` 은 예전처럼 `find_symbol`(첫 일치)을 쓴다. 모델 입력을 바꾸는 일이라 이번에 손대지 않았다 |
+| 실사용 수치 | 첫 줄을 쓴 실제 위임이 아직 없어 경고의 정확도(오탐 · 놓침)는 모른다. 그래서 편집 차단은 기본으로 켜지 않는다 |

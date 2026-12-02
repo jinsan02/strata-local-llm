@@ -36,7 +36,8 @@ def repo(tmp_path):
 
 def test_clean_ticket_has_no_blocks_or_warnings(repo):
     r = w.precheck(TASK, str(repo), None, ["calc.py"], "python -m pytest -q", CFG)
-    assert r == {"blocks": [], "warnings": []}
+    assert r["blocks"] == [] and r["warnings"] == []
+    assert r["unchecked"] == ["첫 줄(대상:)이 없어 대상 파일 · 함수 · 변경 범위를 검사하지 않는다"]   # 12-03: 통과가 아니라 미검사
 
 
 def test_more_than_three_files_is_blocked(repo):

@@ -111,17 +111,19 @@ def main() -> int:
             {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "worker_status", "arguments": {}}},
             {"jsonrpc": "2.0", "id": 4, "method": "nope"},
             {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "discard_worktree", "arguments": {"worker_id": "..\\x"}}},
-            {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "code_index", "arguments": {"repo": str(src), "query": "find", "arg": "sub"}}}]
+            {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "code_index", "arguments": {"repo": str(src), "query": "find", "arg": "sub"}}},
+            {"jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": {"name": "code_index", "arguments": {"repo": str(src), "query": "find", "arg": "calc.py::sub"}}}]
     pr = subprocess.run([PY, str(HERE / "mcp_server.py")], input="\n".join(json.dumps(q, ensure_ascii=False) for q in reqs) + "\n",
                         capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60)
     resp = [json.loads(ln) for ln in pr.stdout.splitlines() if ln.strip()]
     by = {x["id"]: x for x in resp}
     st = json.loads(by[3]["result"]["content"][0]["text"]) if 3 in by else {}
     ci = json.loads(by[6]["result"]["content"][0]["text"]) if 6 in by else {}
-    ok5 = (len(resp) == 6 and by[1]["result"]["serverInfo"]["name"] == "strata-worker"
+    ci7 = json.loads(by[7]["result"]["content"][0]["text"]) if 7 in by else {}
+    ok5 = (len(resp) == 7 and by[1]["result"]["serverInfo"]["name"] == "strata-worker"
            and [t["name"] for t in by[2]["result"]["tools"]] == ["delegate_code_task", "code_index", "worker_status", "discard_worktree"]
            and "cfg" in st and by[4]["error"]["code"] == -32601 and by[5]["result"]["isError"] is True
-           and ci.get("lines") == ["calc.py:5-6  def sub(a, b)"])   # 12-02 code_index
+           and ci.get("lines") == ["calc.py::sub  5-6  def sub(a, b)"] == ci7.get("lines"))   # 12-02 code_index, 12-03 이름 = 기준 ID
     print("5 MCP 프로토콜:", ok5, "server:", st.get("server"))
     fails += [] if ok5 else ["5"]
     if not ok5:
