@@ -80,16 +80,21 @@ def run(tickets: list, bid: str) -> int:
         rows.append({"n": n, "id": tid, "status": r["status"], "wall_s": wall, "attempts": r.get("attempts"),
                      "model_calls": st.get("model_calls"), "out_tok": st.get("out_tok"), "max_in": st.get("max_in"),
                      "tests": tests.get("passed"), "diff_stat": (r.get("diff_stat") or "").strip().splitlines()[-1:],
-                     "worker_id": wid})
+                     "worker_id": wid, "scope": len(r.get("scope_warnings") or [])})
         say(f"[{stem}] {r['status']} {wall}s")
     total = round(time.time() - t0)
     ok = sum(x["status"] == "done" for x in rows)
     lines = [f"# 배치 {bid}", "", f"티켓 {len(rows)} · done {ok} · 전체 {total}초", "",
-             "| # | id | 상태 | 초 | 시도 | 모델 호출 | 출력 토큰 | 최대 입력 | 테스트 | diff |",
-             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+             "| # | id | 상태 | 초 | 시도 | 모델 호출 | 출력 토큰 | 최대 입력 | 테스트 | 범위 경고 | diff |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for x in rows:
         lines.append(f"| {x['n']} | {x['id']} | {x['status']} | {x['wall_s']} | {x['attempts']} | {x['model_calls']} | "
-                     f"{x['out_tok']} | {x['max_in']} | {x['tests']} | {' '.join(x['diff_stat'])} |")
+                     f"{x['out_tok']} | {x['max_in']} | {x['tests']} | {x['scope']} | {' '.join(x['diff_stat'])} |")
+    flagged = [(x, json.loads((out / f"{x['n']:02d}-{x['id']}.json").read_text(encoding="utf-8")).get("scope_warnings"))
+               for x in rows if x["scope"]]
+    if flagged:   # 12-02: 지휘자가 묶음 검토에서 먼저 볼 곳 (범위 밖 파일 · 첫 줄에 없는 새 정의 · 중복 이름)
+        lines += ["", "## 범위 경고", ""]
+        lines += [f"- {x['n']:02d}-{x['id']}: {w}" for x, ws in flagged for w in ws]
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     (out / "summary.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1), encoding="utf-8")
     say(f"done {ok}/{len(rows)} {total}s")

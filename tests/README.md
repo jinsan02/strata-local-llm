@@ -12,5 +12,6 @@ C:\ProgramData\anaconda3\envs\strata_local_llm\python.exe -m pytest tests -q -p 
 | `test_repo_error_type.py` | 원장 note 의 `error_type` 읽기 · '통과' 판정(`tools/repo.py`) |
 | `test_route_summary.py` | 워커 위임 기록 `route.jsonl` 집계(`scripts/worker/route_summary.py`) |
 | `test_worker_precheck.py` | 워커 위임 전 확인 · 지휘자 넘기기 규칙(`scripts/worker/strata_worker.py`, git 만 필요) |
+| `test_symbol_index.py` | 경량 코드 색인 · 티켓 첫 줄 읽기 · 함수 범위 크기 · 위임 뒤 범위 검사 · 대상 미리 넣기(`scripts/worker/symbol_index.py`, git 만 필요) |
 
 테스트를 통과시키려고 테스트를 약하게 고치지 않는다.

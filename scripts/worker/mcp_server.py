@@ -1,7 +1,8 @@
 """strata-worker MCP 서버 (stdio, 줄 단위 JSON-RPC 2.0). 외부 패키지 없이 표준 라이브러리만 쓴다.
 
-지휘자(Claude Code · Codex)가 이 서버를 MCP 로 붙이면 도구 3개가 생긴다:
+지휘자(Claude Code · Codex)가 이 서버를 MCP 로 붙이면 도구 4개가 생긴다:
   delegate_code_task  작은 코딩 작업 하나를 로컬 LLM(STRATA)에 맡기고 diff · 테스트 결과를 받는다
+  code_index          코드 색인 조회(개요 · 위치 · 호출하는 곳 · 테스트). 지휘자가 파일 전체를 읽지 않게 (12-02)
   worker_status       서버 연결 · 잠금 · 설정 · 남은 작업 트리
   discard_worktree    끝난 작업 트리 삭제
 
@@ -26,7 +27,8 @@ TOOLS = [
                      "결과를 검토한 뒤 직접 git apply 한다. 한 번에 한 작업만 돌고 수 분이 걸릴 수 있다. "
                      "맡기기 전에 파일 수(3개 이하) · 존재 · 크기를 확인해 안 맞으면 status=rejected 와 reasons 를 돌려준다. "
                      "done 이 아니면 handoff 안내를 따른다(같은 작업은 티켓을 고쳐 1번만 다시 맡기고, 그래도 실패하면 직접 한다). "
-                     "테스트 작성 작업은 약하다. 위임 기준: docs/delegation-20261124.md"),
+                     "테스트 작성 작업은 약하다. task 첫 줄은 '대상: 파일 · 함수()[, 새 파일: 경로]' — 그러면 함수 범위로 크기를 재고, "
+                     "끝난 뒤 첫 줄 밖의 파일 · 새 정의 · 이미 있는 이름을 scope_warnings 로 알려 준다. 위임 기준: docs/delegation-20261124.md"),
      "inputSchema": {"type": "object", "properties": {
          "task": {"type": "string", "description": "할 일. 바꿀 함수 · 기대 동작 · 예외 · 경계 조건까지 구체적으로"},
          "repo": {"type": "string", "description": "본체(desktop-5070)의 git 저장소 경로(예: C:\\strata-lab) 또는 clone 할 git URL"},
@@ -42,6 +44,16 @@ TOOLS = [
          "keep_worktree": {"type": "boolean", "description": "끝난 뒤 작업 트리를 남길지 (기본 true)"},
          "force": {"type": "boolean", "description": "위임 전 확인에서 막혀도 진행 (기본 false, 기록에 남음)"}},
          "required": ["task", "repo"]}},
+    {"name": "code_index",
+     "description": ("본체 저장소의 Python 코드 색인 조회(GPU · 서버 불필요). 파일 전체를 읽기 전에 쓴다. "
+                     "outline=파일의 함수 · 클래스와 줄 범위, find=이름의 위치 · 시그니처, callers=그 이름을 부르는 함수, "
+                     "tests=그 함수를 부르는 테스트(pytest 노드 id, test_cmd 고를 때). 티켓 첫 줄 '대상: 파일 · 함수()' 를 쓸 때 쓴다"),
+     "inputSchema": {"type": "object", "properties": {
+         "repo": {"type": "string", "description": "본체 git 저장소 경로 (예: C:\\strata-lab)"},
+         "ref": {"type": "string", "description": "기준 커밋 · 브랜치 (기본 HEAD)"},
+         "query": {"type": "string", "enum": ["outline", "find", "callers", "tests", "stats"]},
+         "arg": {"type": "string", "description": "outline 이면 파일 경로, 나머지는 함수 · 클래스 이름"}},
+         "required": ["repo", "query"]}},
     {"name": "worker_status", "description": "STRATA 서버 연결 · 작업 중 여부 · 워커 설정 · 남은 작업 트리",
      "inputSchema": {"type": "object", "properties": {}}},
     {"name": "discard_worktree", "description": "delegate_code_task 가 남긴 작업 트리를 지운다",
@@ -59,6 +71,13 @@ def call_tool(name: str, args: dict) -> tuple[dict, bool]:
         allowed = {"task", "repo", "ref", "files", "test_cmd", "max_steps", "repair", "keep_worktree", "effort", "force"}
         r = w.delegate(**{k: v for k, v in args.items() if k in allowed})
         return r, r.get("status") not in ("done", "no_change", "tests_failed", "rejected")
+    if name == "code_index":
+        import symbol_index as si
+        try:
+            lines = si.query(str(args.get("repo", "")), args.get("ref") or "HEAD", str(args.get("query", "")), args.get("arg"))
+        except Exception as ex:  # noqa: BLE001
+            return {"error": str(ex)[:400]}, True
+        return {"lines": lines}, False
     if name == "worker_status":
         return w.status(), False
     if name == "discard_worktree":
