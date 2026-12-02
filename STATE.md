@@ -105,6 +105,7 @@
 
 | 날짜 | 결정 | 근거 |
 | --- | --- | --- |
+| 12-02 | **배치 묶음 점검 (실험 브랜치 `exp/batch-plan`)**: `batch.py` 가 시작 전 티켓 겹침(같은 함수 = high)을 보고 `--plan` · `--strict` 를 받는다. 끝난 뒤 done diff 를 기준 커밋에 차례로 적용해 충돌 티켓을 적고, 모두 들어가면 `all.diff`. 워커 입력은 그대로. 실사용 수치는 첫 줄 배치 측정 때 | `docs/batch-plan-20261202.md` |
 | 12-02 | **워커 대상 미리 넣기 켬 (사용자)**: `configs/worker.json` preload_targets on. 근거 x3h12p(정확도 규칙 통과, 짧은 과제 입력 −38~59%). 첫 줄 '대상:' 을 쓴 위임에만 적용. exp/ontology-index 를 main 에 합침 | `docs/ontology-index-20261202.md` 6절 |
 | 12-02 | **X3 대상 미리 넣기 측정 (x3h12p)**: 23/30 vs x3h12 23/30(짝 4:4), 숨은 512 vs 500, 누적 입력 −8.5%, 모델 시간 +9.4%(metadata 1→3 이 더 읽음). 정확도 규칙은 통과. 워커에서 켤지는 사용자 결정 대기 | `docs/ontology-index-20261202.md` 6절 |
 | 12-02 | **경량 코드 색인 (실험 브랜치 `exp/ontology-index`)**: 색인은 모델 도구로 주지 않고(T2 · L2 기각 근거) 위임 전 확인(함수 범위 크기 · 새 파일 칸) · 위임 뒤 범위 경고 · 지휘자 조회(MCP `code_index`)에만 쓴다. 대상 미리 넣기는 모델 입력을 바꾸므로 `preload_targets: off`, GPU 가 빌 때 30회 짝 비교 | `docs/ontology-index-20261202.md` |

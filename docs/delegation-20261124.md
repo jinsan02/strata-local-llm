@@ -51,6 +51,8 @@
 
 워커 문맥(64K)을 아끼려고 체크리스트를 티켓에 붙이지 않는다. 첫 줄만 고정한다. `delegate_code_task` 의 `task` 와 `scripts/worker/batch.py` 티켓 JSON 의 `"task"` 모두 같다.
 
+배치에서는 이 첫 줄이 티켓끼리 겹침 점검에도 쓰인다(`batch.py --plan`, `docs/batch-plan-20261202.md`). 같은 함수를 두 티켓에 나눠 맡기지 않는다.
+
 ```text
 대상: scripts/bench/run_bench.py · git_info()[, 새 파일: scripts/worker/route_summary.py]
 여기 적지 않은 파일 · 도우미 함수는 새로 만들지 않는다.
