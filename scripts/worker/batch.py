@@ -20,6 +20,8 @@ TICKETS.json = [{"id": "q1", "task": "...", "files": [...], "test_cmd": "...", "
 12-02 묶음 점검(docs/batch-plan-20261202.md):
   시작 전 — 티켓의 files · 첫 줄(대상:)로 겹침을 본다. 같은 함수(또는 함수를 안 적은 같은 파일)는 'high',
             같은 파일의 다른 함수는 'file'. --strict 면 'high' 가 하나라도 있을 때 돌리지 않는다(종료 코드 2).
+  12-03 함수 ID — 이름을 기준 커밋 색인에서 '경로::클래스.함수' 로 바꿔 비교한다(A.work() 와 work() 가 같은 함수면 high).
+            동명 후보 때문에 정할 수 없으면 'hold'(판정 보류, 겹침 없음이 아님). 첫 줄이 있으면 files 의 나머지는 읽기 전용이라 겹침이 아니다.
   끝난 뒤 — done 티켓의 diff 를 기준 커밋의 임시 작업 트리에 번호 순서대로 `git apply --check` → `git apply`.
             모두 들어가면 all.diff 를 쓰고, 막히면 어느 티켓에서 막혔는지 적는다. 결과는 바꾸지 않는다(점검만).
   12-03 무결성 — 점검을 시작하면 지난 all.diff 를 먼저 지운다. done 인데 diff 파일이 없거나 비면 실패,
@@ -44,27 +46,106 @@ OUT_BASE = ROOT / "work" / "worker" / "batch"
 
 
 def _norm(p: str) -> str:
-    p = p.replace("\\", "/").strip()
-    return p[2:] if p.startswith("./") else p
+    return si.norm_path(p)
 
 
 # ── 시작 전: 겹침 점검 ───────────────────────────────────────────────────────
+# 12-03: 함수 ID 규칙을 워커와 같이 쓴다(si.parse_ticket · si.resolve_in_file). 첫 줄이 있으면 그것이 변경 범위이고
+# files 의 나머지는 읽기만 하는 참고 파일이라 겹침으로 치지 않는다. 첫 줄이 없으면 files 전체를 변경 범위(파일 단위)로 본다.
+LEVELS = ("high", "hold", "file")
+
+
 def ticket_scope(t: dict) -> dict:
-    """티켓이 손댈 파일 · 함수. files 칸과 첫 줄(대상: …)을 합친다."""
-    pt = si.parse_targets(t.get("task", ""))
-    files = {_norm(f) for f in (t.get("files") or [])}
+    """티켓이 바꿀 파일 · 함수 이름. {'files', 'symbols': {파일: {이름}}, 'first_line', 'read_only', 'repo', 'ref', 'issues'}"""
+    tk = si.parse_ticket(t.get("task", ""), t.get("files"))
+    pt = tk["targets"]
     syms: dict[str, set] = {}
     if pt:
-        files |= {_norm(f) for f in pt["files"] + pt["new_files"]}
+        files = set(pt["files"]) | set(pt["new_files"])
         for path, name in pt["symbols"]:
-            syms.setdefault(_norm(path), set()).add(name)
-    return {"files": files, "symbols": syms, "first_line": pt is not None,
-            "repo": str(Path(t.get("repo", str(ROOT))).resolve()), "ref": t.get("ref") or "HEAD"}
+            syms.setdefault(path, set()).add(name)
+    else:
+        files = set(tk["read_files"])
+    return {"files": files, "symbols": syms, "first_line": tk["first_line"] != "none", "read_only": tk["read_only"],
+            "issues": tk["issues"], "repo": str(Path(t.get("repo", str(ROOT))).resolve()), "ref": t.get("ref") or "HEAD"}
+
+
+class _Ids:
+    """(repo, ref) 별 기준 커밋 색인. 로컬 git 저장소가 아니면 None(이름만 비교, '미검사')."""
+
+    def __init__(self):
+        self.idx, self.commit = {}, {}
+
+    def head(self, repo: str, ref: str) -> str | None:
+        k = (repo, ref)
+        if k not in self.commit:
+            r = _git(repo, "rev-parse", "--verify", f"{ref}^{{commit}}") if (Path(repo) / ".git").exists() else None
+            self.commit[k] = r.stdout.decode().strip() if r is not None and r.returncode == 0 else None
+        return self.commit[k]
+
+    def index(self, repo: str, ref: str, paths: set) -> dict | None:
+        c = self.head(repo, ref)
+        if not c:
+            return None
+        k = (repo, c)
+        have = self.idx.get(k)
+        if have is None or not paths <= have[1]:
+            want = sorted(paths | (have[1] if have else set()))
+            self.idx[k] = (si.build(repo, c, [p for p in want if p.endswith(".py")]), set(want))
+        return self.idx[k][0]
+
+    def ids(self, s: dict, path: str, names: set) -> tuple[set, dict, bool]:
+        """(확정 · 새 함수 ID, 보류 {이름: 후보 ID}, 색인 여부)."""
+        idx = self.index(s["repo"], s["ref"], {path})
+        if idx is None:
+            return {f"{path}::{n}" for n in names}, {}, False
+        sure, hold = set(), {}
+        for n in names:
+            r = si.resolve_in_file(idx, path, n)
+            if r["status"] == "resolved":
+                sure.add(r["id"])
+            elif r["status"] == "ambiguous":
+                hold[n] = set(r["candidates"])
+            else:
+                sure.add(f"{path}::{n}")       # 기준 커밋에 없음 — 새로 만들 함수
+        return sure, hold, True
+
+
+def _short(i: str) -> str:
+    return i.split("::", 1)[-1]
+
+
+def _pair_file(ids: _Ids, a: dict, b: dict, f: str) -> tuple[str, list[str], list[str]]:
+    """한 파일에서 두 티켓의 겹침 수준과 (같은 함수, 보류 이유)."""
+    sa, sb = a["symbols"].get(f), b["symbols"].get(f)
+    if not sa or not sb:   # 한쪽이라도 함수를 안 적었으면 파일 전체가 범위다
+        return "high", [], []
+    ia, ha, ka = ids.ids(a, f, sa)
+    ib, hb, kb = ids.ids(b, f, sb)
+    same = sorted(_short(x) for x in ia & ib)
+    if same:
+        return "high", same, []
+    why = []
+    reach_a = ia.union(*ha.values()) if ha else set(ia)     # 각 티켓이 가리킬 수 있는 함수(확정 + 후보)
+    reach_b = ib.union(*hb.values()) if hb else set(ib)
+    for n, c in list(ha.items()) + list(hb.items()):
+        other = reach_b if n in ha and c is ha.get(n) else reach_a
+        msg = f"'{n}' 후보가 여럿({', '.join(sorted(_short(x) for x in c))})"
+        if c & other and msg not in why:
+            why.append(msg)
+    if not (ka and kb):
+        short = lambda s: {x.split(".")[-1] for x in s}  # noqa: E731
+        if short(sa) & short(sb):
+            why.append("색인 못 함(로컬 git 아님) — 같은 짧은 이름")
+    elif ids.head(a["repo"], a["ref"]) != ids.head(b["repo"], b["ref"]):
+        why.append("기준 커밋이 달라 같은 함수인지 확인 못 함")
+    return ("hold" if why else "file"), [], why
 
 
 def plan(tickets: list) -> dict:
-    ids = [t.get("id") or f"t{n}" for n, t in enumerate(tickets, 1)]
+    ids_ = [t.get("id") or f"t{n}" for n, t in enumerate(tickets, 1)]
     sc = [ticket_scope(t) for t in tickets]
+    ids = _Ids()
     pairs = []
     for (i, a), (j, b) in combinations(enumerate(sc), 2):
         if a["repo"] != b["repo"]:
@@ -72,33 +153,40 @@ def plan(tickets: list) -> dict:
         shared = sorted(a["files"] & b["files"])
         if not shared:
             continue
-        same_sym, level = {}, "file"
+        same_sym, held, level = {}, {}, "file"
         for f in shared:
-            sa, sb = a["symbols"].get(f), b["symbols"].get(f)
-            if not sa or not sb:   # 한쪽이라도 함수를 안 적었으면 파일 전체가 범위다
-                level = "high"
-            elif sa & sb:
-                same_sym[f] = sorted(sa & sb)
-                level = "high"
-        pairs.append({"a": ids[i], "b": ids[j], "files": shared, "same_symbols": same_sym, "level": level})
-    return {"tickets": [{"id": ids[n], "files": sorted(s["files"]),
-                         "symbols": {f: sorted(v) for f, v in s["symbols"].items()}, "first_line": s["first_line"]}
+            lv, same, why = _pair_file(ids, a, b, f)
+            if same:
+                same_sym[f] = same
+            if why:
+                held[f] = why
+            if LEVELS.index(lv) < LEVELS.index(level):
+                level = lv
+        pairs.append({"a": ids_[i], "b": ids_[j], "files": shared, "same_symbols": same_sym, "held": held, "level": level})
+    return {"tickets": [{"id": ids_[n], "files": sorted(s["files"]),
+                         "symbols": {f: sorted(v) for f, v in s["symbols"].items()}, "first_line": s["first_line"],
+                         "read_only": s["read_only"], **({"issues": s["issues"]} if s["issues"] else {})}
                         for n, s in enumerate(sc)],
             "overlaps": pairs,
             "high": sum(p["level"] == "high" for p in pairs),
-            "no_scope": [ids[n] for n, s in enumerate(sc) if not s["files"]],
-            "no_first_line": [ids[n] for n, s in enumerate(sc) if not s["first_line"]]}
+            "hold": sum(p["level"] == "hold" for p in pairs),
+            "no_scope": [ids_[n] for n, s in enumerate(sc) if not s["files"]],
+            "no_first_line": [ids_[n] for n, s in enumerate(sc) if not s["first_line"]]}
 
 
 def plan_lines(p: dict) -> list[str]:
-    out = [f"겹침 {len(p['overlaps'])}쌍(high {p['high']}) · 범위 모름 {len(p['no_scope'])} · "
+    out = [f"겹침 {len(p['overlaps'])}쌍(high {p['high']} · 판정 보류 {p.get('hold', 0)}) · 범위 모름 {len(p['no_scope'])} · "
            f"첫 줄 없음 {len(p['no_first_line'])}"]
     for x in p["overlaps"]:
         what = "; ".join(f"{f}" + (f" · {', '.join(x['same_symbols'][f])}()" if f in x["same_symbols"] else "")
+                         + (f" ({' / '.join(x['held'][f])})" if f in x.get("held", {}) else "")
                          for f in x["files"])
         out.append(f"- [{x['level']}] {x['a']} ↔ {x['b']}: {what}")
     if p["no_scope"]:
         out.append(f"- 범위 모름(files · 첫 줄 둘 다 없음): {', '.join(p['no_scope'])}")
+    bad = [f"{t['id']}: {'; '.join(t['issues'])}" for t in p["tickets"] if t.get("issues")]
+    if bad:
+        out.append(f"- 첫 줄을 다 읽지 못함: {' | '.join(bad)}")
     return out
 
 

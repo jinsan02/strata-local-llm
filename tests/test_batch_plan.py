@@ -35,7 +35,7 @@ def test_plan_levels():
     assert ("b", "c") in lv and lv[("b", "c")] == "file"
     assert p["no_scope"] == ["e"] and p["no_first_line"] == ["d", "e"]
     assert p["tickets"][2]["files"] == ["calc.py", "x.py"]
-    assert batch.plan_lines(p)[0].startswith("겹침 6쌍(high 4)")
+    assert batch.plan_lines(p)[0].startswith("겹침 6쌍(high 4 · 판정 보류 0)")
 
 
 def test_plan_no_overlap_and_backslash():
@@ -213,3 +213,72 @@ def test_cli_missing_dir(tmp_path):
     p = subprocess.run([sys.executable, "-I", str(BATCH), "--check-dir", str(tmp_path / "nope")],
                        capture_output=True, text=True, encoding="utf-8")
     assert p.returncode == 1 and "배치 폴더 없음" in p.stdout
+
+
+# ── 12-03 배치 겹침도 함수 ID 로 (docs/batch-plan-20261202.md 6절) ──
+S_ONE = "class A:\n    def work(self):\n        return 1\n\n\ndef helper():\n    return 0\n"
+S_TWO = S_ONE + "\n\nclass B:\n    def work(self):\n        return 2\n"
+
+
+def _commit(r, name, src):
+    (r / name).write_bytes(src.encode())
+    subprocess.run(["git", "add", name], cwd=r, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", name], cwd=r, check=True)
+    return subprocess.run(["git", "rev-parse", "HEAD"], cwd=r, capture_output=True, text=True).stdout.strip()
+
+
+def _t(r, tid, first, **kw):
+    return {"id": tid, "repo": str(r), "task": first + "\n고친다.", **kw}
+
+
+def test_qualified_and_short_name_same_function_is_high(repo):
+    r, _ = repo
+    _commit(r, "s.py", S_ONE)
+    p = batch.plan([_t(r, "q", "대상: s.py · A.work()"), _t(r, "u", "대상: s.py · work()")])
+    x = p["overlaps"][0]
+    assert x["level"] == "high" and x["same_symbols"] == {"s.py": ["A.work"]} and p["high"] == 1
+
+
+def test_ambiguous_short_name_is_hold_not_clear(repo):
+    r, _ = repo
+    _commit(r, "s.py", S_TWO)
+    p = batch.plan([_t(r, "q", "대상: s.py · A.work()"), _t(r, "u", "대상: s.py · work()"),
+                    _t(r, "b", "대상: s.py · B.work()"), _t(r, "h", "대상: s.py · helper()")])
+    lv = {(x["a"], x["b"]): x["level"] for x in p["overlaps"]}
+    assert lv[("q", "u")] == "hold" and lv[("u", "b")] == "hold"      # 'work' 는 A.work · B.work 둘 다일 수 있다
+    assert lv[("q", "b")] == "file" and lv[("q", "h")] == "file"      # 같은 기준 커밋에서 확인된 다른 함수
+    assert lv[("u", "h")] == "file"                                    # 후보 어디에도 helper 는 없다
+    assert p["high"] == 0 and p["hold"] == 2
+    assert any("[hold] q ↔ u" in ln and "후보가 여럿" in ln for ln in batch.plan_lines(p))
+
+
+def test_read_only_files_do_not_overlap(repo):
+    r, _ = repo
+    p = batch.plan([_t(r, "a", "대상: calc.py · add()", files=["calc.py", "common.py"]),
+                    _t(r, "b", "대상: x.py · f()", files=["x.py", "common.py"])])
+    assert p["overlaps"] == [] and p["tickets"][0]["read_only"] == ["common.py"]
+
+
+def test_different_base_commits_hold(repo):
+    r, base = repo
+    head = _commit(r, "s.py", S_TWO)
+    p = batch.plan([_t(r, "a", "대상: s.py · A.work()", ref=head), _t(r, "b", "대상: s.py · B.work()", ref=head),
+                    _t(r, "c", "대상: calc.py · add()", ref=base), _t(r, "d", "대상: calc.py · sub()", ref=head)])
+    lv = {(x["a"], x["b"]): x["level"] for x in p["overlaps"]}
+    assert lv[("a", "b")] == "file" and lv[("c", "d")] == "hold"
+    assert "기준 커밋이 달라" in p["overlaps"][1]["held"]["calc.py"][0]
+
+
+def test_cli_plan_strict_exit_codes(repo, tmp_path):
+    r, _ = repo
+    _commit(r, "s.py", S_TWO)
+    tk = tmp_path / "t.json"
+    tk.write_text(json.dumps([_t(r, "q", "대상: s.py · A.work()"), _t(r, "u", "대상: s.py · work()")]), encoding="utf-8")
+    p = subprocess.run([sys.executable, "-I", str(BATCH), str(tk), "--plan", "--strict"], capture_output=True, text=True,
+                       encoding="utf-8")
+    assert p.returncode == 0 and json.loads(p.stdout)["hold"] == 1          # 보류는 --strict 로 막지 않는다
+    tk.write_text(json.dumps([_t(r, "q", "대상: s.py · A.work()"), _t(r, "q2", "대상: s.py · A.work(), helper()")]),
+                  encoding="utf-8")
+    p = subprocess.run([sys.executable, "-I", str(BATCH), str(tk), "--plan", "--strict"], capture_output=True, text=True,
+                       encoding="utf-8")
+    assert p.returncode == 2 and json.loads(p.stdout)["high"] == 1

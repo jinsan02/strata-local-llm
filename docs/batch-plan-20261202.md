@@ -65,3 +65,21 @@ python scripts/worker/batch.py --check-dir work/worker/batch/rb1
 | 같은 테스트를 5d6d2d7 의 batch.py 로 | 10 failed (반환 모양이 바뀐 탓도 섞여 있어, 아래 실데이터 재현으로 따로 확인) |
 | rb1 복사본에서 03 diff 를 지우고 재검사 | 예전: 종료 코드 0, `all.diff` 있음(03 이 빠진 합본). 지금: 종료 코드 1, `all.diff` 없음, 이유 `03-h8_gate: missing` |
 | 원래 작업 트리 | 점검 뒤 `git status` 깨끗함(테스트로 확인). 패치는 임시 작업 트리에만 적용 |
+
+## 6. 12-03 보강: 배치 겹침도 함수 ID 로 (브랜치 `exp/batch-scope-ids`, P1 연결)
+
+`exp/batch-integrity`(P0) 위에 `exp/symbol-id`(P1)를 합친 뒤, 배치의 `ticket_scope` · `plan` 이 워커와 같은 규칙(`si.parse_ticket` · `si.resolve_in_file`)을 쓰게 했다.
+
+| 바뀐 점 | 내용 |
+| --- | --- |
+| 변경 범위 | 첫 줄이 있으면 첫 줄(대상 · 새 파일)이 변경 범위다. files 의 나머지는 읽기만 하는 참고 파일이라 겹침으로 치지 않는다(`read_only`). 첫 줄이 없으면 files 전체를 파일 단위로 본다(예전과 같음) |
+| 함수 비교 | 이름을 각 티켓 기준 커밋의 색인에서 `경로::클래스.함수` 로 바꿔 비교한다. `A.work()` 와 `work()` 가 같은 함수로 유일하게 풀리면 **high** |
+| 판정 보류 | 짧은 이름의 후보가 여럿이고 그 후보가 상대 티켓이 가리킬 수 있는 함수와 겹치면 **hold**(겹침 없음이 아니다). 기준 커밋이 다르면 다른 함수여도 hold, 로컬 git 이 아니라 색인을 못 하면 같은 짧은 이름을 hold |
+| file | 같은 기준 커밋에서 서로 다른 함수로 확인된 것만 |
+| --strict | 예전처럼 high 만 막는다(종료 코드 2). hold 는 `plan.json` · `summary.md` 에 이유와 함께 적는다 |
+
+| 검사 | 결과 |
+| --- | --- |
+| `tests/` 전체 (이 브랜치) | 82 passed. 새 배치 테스트 5개 — 짧은 이름 · 클래스 이름이 같은 함수면 high, 동명 후보면 hold, 확인된 다른 함수는 file, 읽기 전용 files 는 겹침 아님, 기준 커밋이 다르면 hold, `--plan --strict` 종료 코드(hold 0 · high 2) |
+| 같은 테스트를 P0 의 batch.py(5ce4b7d)로 | 6 failed / 11 passed |
+| 예시 티켓 5개 `--plan`(실제 저장소) | `run_x3.py` 의 `safe_grade()` 짝 high 1, 다른 함수 file 2. `tools/repo.py` 를 읽기만 하는 티켓과 고치는 티켓은 겹침 없음(예전 규칙이면 high) |
