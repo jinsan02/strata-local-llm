@@ -81,34 +81,135 @@ def _write(out, n, tid, d, base, status="done"):
     (out / f"{n:02d}-{tid}.json").write_text(json.dumps({"status": status, "base_commit": base}), encoding="utf-8")
 
 
-def test_apply_clean_writes_all_diff(repo, tmp_path):
-    r, base = repo
-    out = tmp_path / "out"
+SUB_MINUS = CALC.replace("def sub(a, b):\n    return a + b", "def sub(a, b):\n    return a - b")
+SUB_SWAP = CALC.replace("def sub(a, b):\n    return a + b", "def sub(a, b):\n    return b - a")
+BATCH = ROOT / "scripts" / "worker" / "batch.py"
+
+
+def _clean(r):
+    return subprocess.run(["git", "status", "--porcelain"], cwd=r, capture_output=True, text=True).stdout == ""
+
+
+def _good_batch(r, base, out):
     out.mkdir()
-    _write(out, 1, "sub", _diff(r, CALC.replace("return a + b\n", "return a - b\n").replace(
-        "def add(a, b):\n    return a - b", "def add(a, b):\n    return a + b")), base)
+    _write(out, 1, "sub", _diff(r, SUB_MINUS), base)
     _write(out, 2, "new", _diff(r, "X = 1\n", "x.py"), base)
     _write(out, 3, "fail", b"garbage", base, status="tests_failed")   # done 이 아니면 보지 않는다
+    return out
+
+
+def _cli(out, r):
+    """--check-dir 진입점. repo 는 json 의 repo 칸으로 넘긴다(기본은 이 저장소라)."""
+    for j in out.glob("[0-9][0-9]-*.json"):
+        d = json.loads(j.read_text(encoding="utf-8"))
+        d["repo"] = str(r)
+        j.write_text(json.dumps(d), encoding="utf-8")
+    return subprocess.run([sys.executable, "-I", str(BATCH), "--check-dir", str(out)], capture_output=True,
+                          text=True, encoding="utf-8")
+
+
+def test_apply_clean_writes_all_diff(repo, tmp_path):
+    r, base = repo
+    out = _good_batch(r, base, tmp_path / "out")
     chk = batch.check_dir(out, r)
-    g = chk["groups"][0]
-    assert [x["status"] for x in g["results"]] == ["ok", "ok"]
+    assert chk["ok"] and chk["tickets"] == 2 and chk["reasons"] == []
+    assert [x["status"] for x in chk["groups"][0]["results"]] == ["ok", "ok"]
     alld = (out / "all.diff").read_bytes()
-    assert b"return a - b" in alld and b"x.py" in alld and b"\r\n" not in alld
+    assert b"return a - b" in alld and b"x.py" in alld and b"\r\n" not in alld   # LF 그대로
     assert subprocess.run(["git", "apply", "--check", "-"], cwd=r, input=alld).returncode == 0
-    assert not (out / "_apply").exists()
+    assert not (out / "_apply").exists() and not list(out.glob("all.diff.part-*"))
     assert len(subprocess.run(["git", "worktree", "list"], cwd=r, capture_output=True, text=True).stdout.splitlines()) == 1
-    assert json.loads((out / "apply.json").read_text(encoding="utf-8"))[0]["all_diff"]
+    assert json.loads((out / "apply.json").read_text(encoding="utf-8"))["all_diff"]
+    assert _clean(r)   # 점검은 원래 작업 트리에 패치를 적용하지 않는다
 
 
 def test_apply_conflict_named(repo, tmp_path):
     r, base = repo
     out = tmp_path / "out"
     out.mkdir()
-    _write(out, 1, "a", _diff(r, CALC.replace("def sub(a, b):\n    return a + b", "def sub(a, b):\n    return a - b")), base)
-    _write(out, 2, "b", _diff(r, CALC.replace("def sub(a, b):\n    return a + b", "def sub(a, b):\n    return b - a")), base)
+    _write(out, 1, "a", _diff(r, SUB_MINUS), base)
+    _write(out, 2, "b", _diff(r, SUB_SWAP), base)
     _write(out, 3, "c", _diff(r, "Y = 2\n", "y.py"), base)
-    g = batch.check_dir(out, r)["groups"][0]
+    chk = batch.check_dir(out, r)
+    g = chk["groups"][0]
     assert [x["status"] for x in g["results"]] == ["ok", "conflict", "ok"]
     assert g["results"][1]["ticket"] == "02-b" and g["results"][1]["error"]
-    assert g["all_diff"] is None and not (out / "all.diff").exists()
-    assert any("충돌 02-b" in ln for ln in batch.apply_lines({"groups": [g]}))
+    assert not chk["ok"] and chk["all_diff"] is None and not (out / "all.diff").exists()
+    assert any("conflict 02-b" in ln for ln in batch.apply_lines(chk))
+
+
+@pytest.mark.parametrize("breakage", ["delete", "empty", "conflict"])
+def test_recheck_invalidates_previous_all_diff(repo, tmp_path, breakage):
+    """정상 합본 → 원본 diff 삭제 · 비움 · 충돌로 바꿈 → 재검사: 실패 코드 · 티켓 원인 · 합본 없음."""
+    r, base = repo
+    out = _good_batch(r, base, tmp_path / "out")
+    assert batch.check_dir(out, r)["ok"] and (out / "all.diff").exists()
+    d1 = out / "01-sub.diff"
+    if breakage == "delete":
+        d1.unlink()
+    elif breakage == "empty":
+        d1.write_bytes(b"")
+    else:   # 02 가 01 과 같은 줄을 다르게 고친 것으로 바뀜
+        (out / "02-new.diff").write_bytes(_diff(r, SUB_SWAP))
+    p = _cli(out, r)
+    assert p.returncode == 1, p.stdout + p.stderr
+    chk = json.loads(p.stdout)
+    want = {"delete": ("01-sub", "missing"), "empty": ("01-sub", "empty"), "conflict": ("02-new", "conflict")}[breakage]
+    assert any(x["ticket"] == want[0] and x["status"] == want[1] for g in chk["groups"] for x in g["results"])
+    assert any(r_.startswith(f"{want[0]}: {want[1]}") for r_ in chk["reasons"])
+    assert chk["invalidated_previous"] and not chk["ok"] and chk["all_diff"] is None
+    assert not (out / "all.diff").exists() and not list(out.glob("all.diff.part-*"))
+    assert json.loads((out / "apply.json").read_text(encoding="utf-8"))["ok"] is False
+    assert _clean(r)
+
+
+def test_cli_ok_exit_zero(repo, tmp_path):
+    r, base = repo
+    out = _good_batch(r, base, tmp_path / "out")
+    p = _cli(out, r)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert json.loads(p.stdout)["ok"] and (out / "all.diff").exists()
+
+
+def test_different_bases_no_all_diff(repo, tmp_path):
+    r, base = repo
+    (r / "z.py").write_text("Z = 0\n", encoding="utf-8")
+    subprocess.run(["git", "add", "z.py"], cwd=r, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "z"], cwd=r, check=True)
+    base2 = subprocess.run(["git", "rev-parse", "HEAD"], cwd=r, capture_output=True, text=True).stdout.strip()
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "all.diff").write_bytes(b"stale")          # 지난 합본이 남아 있던 상황
+    _write(out, 1, "a", _diff(r, SUB_MINUS), base)
+    _write(out, 2, "b", _diff(r, "Y = 2\n", "y.py"), base2)
+    chk = batch.check_dir(out, r)
+    assert all(x["status"] == "ok" for g in chk["groups"] for x in g["results"])   # 각각은 들어간다
+    assert not chk["ok"] and any("2개" in x for x in chk["reasons"])
+    assert chk["invalidated_previous"] and not (out / "all.diff").exists()
+
+
+def test_git_failure_unknown_base(repo, tmp_path):
+    r, _ = repo
+    out = tmp_path / "out"
+    out.mkdir()
+    _write(out, 1, "a", _diff(r, SUB_MINUS), "0" * 40)
+    chk = batch.check_dir(out, r)
+    assert not chk["ok"] and chk["groups"][0].get("error", "").startswith("worktree add")
+    assert not (out / "all.diff").exists()
+
+
+def test_done_zero(repo, tmp_path):
+    r, base = repo
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "all.diff").write_bytes(b"stale")
+    _write(out, 1, "x", b"", base, status="no_change")
+    chk = batch.check_dir(out, r)
+    assert chk["ok"] and chk["tickets"] == 0 and chk["all_diff"] is None and chk["note"]
+    assert not (out / "all.diff").exists()
+
+
+def test_cli_missing_dir(tmp_path):
+    p = subprocess.run([sys.executable, "-I", str(BATCH), "--check-dir", str(tmp_path / "nope")],
+                       capture_output=True, text=True, encoding="utf-8")
+    assert p.returncode == 1 and "배치 폴더 없음" in p.stdout

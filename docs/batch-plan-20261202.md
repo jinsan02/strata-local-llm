@@ -46,3 +46,22 @@ python scripts/worker/batch.py --check-dir work/worker/batch/rb1
 | 실사용 수치 | 지난 배치는 티켓끼리 파일이 겹친 적이 없어 충돌 · high 를 실제 기록으로는 아직 못 봤다(단위 테스트로만 확인) | 첫 줄 배치 측정 때 같이(GPU 시간, critconn 과 맞춘 뒤) |
 | 몇 티켓부터 이득인가 | 티켓 2 · 3 · 5개 배치에서 지휘자 요청 수 · 대화 크기를 직접 위임과 비교 | 같은 측정 |
 | 충돌 뒤 자동 재위임 | 막힌 티켓을 앞 티켓 반영본 기준으로 다시 맡기기 — 워커 시간을 더 쓰므로 수치를 본 뒤 정한다 | 측정 뒤 |
+
+## 5. 12-03 보강: 합본 무결성 (브랜치 `exp/batch-integrity`, P0)
+
+리뷰에서 나온 문제: done 티켓의 diff 파일이 없거나 비면 `empty` 로 넘어가 성공처럼 합본이 나왔고, 재검사가 실패해도 지난 `all.diff` 가 그대로 남았다.
+
+| 바뀐 점 | 내용 |
+| --- | --- |
+| 지난 합본 무효화 | 점검을 시작하면 `all.diff` 를 먼저 지운다(`invalidated_previous`) |
+| 실패로 치는 것 | done 인데 diff 파일 없음(`missing`) · 비어 있음(`empty`) · base_commit 없음(`no_base`) · 충돌(`conflict`) · `git apply` · `worktree add` · `add -N` · `diff` 실패, 기준(repo · base) 여럿 |
+| 발행 | 모두 통과하고 기준이 하나일 때만 `all.diff.part-<pid>` 에 쓴 뒤 `os.replace` 로 교체. `git add -N` · `git diff` 종료 코드를 확인한다 |
+| 결과 | `apply.json` = `{ok, reasons, groups, tickets, all_diff, invalidated_previous}`. `--check-dir` 는 `ok` 가 아니면 종료 코드 1, 폴더가 없어도 1 |
+| done 0건 | 실패가 아니다(`ok`, 종료 코드 0). 합본은 없고 지난 합본도 지운다 |
+
+| 검사 | 결과 |
+| --- | --- |
+| `tests/` 전체 | 65 passed (배치 테스트 12개: 정상 LF 합본 · 충돌 · 재검사 삭제/비움/충돌 3가지 · CLI 0/1 · 기준 둘 · 없는 base · done 0 · 없는 폴더) |
+| 같은 테스트를 5d6d2d7 의 batch.py 로 | 10 failed (반환 모양이 바뀐 탓도 섞여 있어, 아래 실데이터 재현으로 따로 확인) |
+| rb1 복사본에서 03 diff 를 지우고 재검사 | 예전: 종료 코드 0, `all.diff` 있음(03 이 빠진 합본). 지금: 종료 코드 1, `all.diff` 없음, 이유 `03-h8_gate: missing` |
+| 원래 작업 트리 | 점검 뒤 `git status` 깨끗함(테스트로 확인). 패치는 임시 작업 트리에만 적용 |

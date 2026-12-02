@@ -13,7 +13,7 @@ TICKETS.json = [{"id": "q1", "task": "...", "files": [...], "test_cmd": "...", "
   <n>-<id>.json   delegate 결과(diff 뺀 것)        <n>-<id>.diff   전체 diff(로그 기준, 잘리지 않음)
   batch.log       진행 기록                         summary.md      티켓별 상태 · 시간 · 로컬 토큰 표
   plan.json       시작 전 겹침 점검                 apply.json      끝난 diff 를 차례로 적용해 본 결과
-  all.diff        done 티켓 diff 를 모두 적용한 합본(충돌이 하나도 없을 때만)
+  all.diff        done 티켓 diff 를 모두 적용한 합본(누락 · 충돌이 하나도 없고 기준이 하나일 때만)
   DONE            끝나면 생기는 표시(내용 = 요약 한 줄)
 작업 트리는 diff 를 저장한 뒤 지운다. 반영(git apply)은 지휘자가 검토한 뒤 직접 한다.
 
@@ -22,9 +22,12 @@ TICKETS.json = [{"id": "q1", "task": "...", "files": [...], "test_cmd": "...", "
             같은 파일의 다른 함수는 'file'. --strict 면 'high' 가 하나라도 있을 때 돌리지 않는다(종료 코드 2).
   끝난 뒤 — done 티켓의 diff 를 기준 커밋의 임시 작업 트리에 번호 순서대로 `git apply --check` → `git apply`.
             모두 들어가면 all.diff 를 쓰고, 막히면 어느 티켓에서 막혔는지 적는다. 결과는 바꾸지 않는다(점검만).
+  12-03 무결성 — 점검을 시작하면 지난 all.diff 를 먼저 지운다. done 인데 diff 파일이 없거나 비면 실패,
+            git 실패 · 기준(repo · base) 여럿도 실패. 전부 통과할 때만 임시 파일에 쓴 뒤 교체한다. --check-dir 는 실패면 1.
 """
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -109,73 +112,118 @@ def _err(r: subprocess.CompletedProcess) -> str:
     return lines[0][:300] if lines else f"rc={r.returncode}"
 
 
-def apply_check(repo: str | Path, base: str, diffs: list[tuple[str, Path]], out: Path) -> dict:
-    """base 커밋의 임시 작업 트리에 diffs 를 차례로 적용해 본다. 모두 들어가면 out/all.diff 를 쓴다."""
-    tmp = out / "_apply"
+# 12-03 P0: done 인데 diff 가 없거나 비면 실패다. 점검을 시작하면 지난 합본부터 지우고(무효화),
+# 모든 done 티켓이 한 기준(repo · base)에서 차례로 들어갈 때만 새 합본을 임시 파일 → 교체로 낸다.
+FAIL = ("missing", "empty", "conflict", "git_error", "no_base")
+
+
+def apply_check(repo: str | Path, base: str, diffs: list[tuple[str, Path]], work: Path) -> tuple[dict, bytes | None]:
+    """base 커밋의 임시 작업 트리에 diffs 를 차례로 적용해 본다. (결과, 모두 들어갔을 때의 합본 바이트)."""
+    tmp = work / "_apply"
     if tmp.exists():
         _git(repo, "worktree", "remove", "--force", str(tmp))
         shutil.rmtree(tmp, ignore_errors=True)
     _git(repo, "worktree", "prune")
+    g = {"repo": str(repo), "base": base, "results": []}
     r = _git(repo, "worktree", "add", "--detach", str(tmp), base)
     if r.returncode:
-        return {"base": base, "error": "worktree add: " + _err(r), "results": [], "all_diff": None}
-    results = []
+        g["error"] = "worktree add: " + _err(r)
+        return g, None
+    combined = None
     try:
         for stem, path in diffs:
-            data = path.read_bytes() if path.exists() else b""
+            if not path.exists():
+                g["results"].append({"ticket": stem, "status": "missing", "error": f"diff 파일 없음: {path.name}"})
+                continue
+            data = path.read_bytes()
             if not data.strip():
-                results.append({"ticket": stem, "status": "empty"})
+                g["results"].append({"ticket": stem, "status": "empty", "error": "done 인데 diff 가 비어 있음"})
                 continue
             chk = _git(tmp, "apply", "--check", "-", inp=data)
             if chk.returncode:
-                results.append({"ticket": stem, "status": "conflict", "error": _err(chk)})
+                g["results"].append({"ticket": stem, "status": "conflict", "error": _err(chk)})
                 continue   # 막힌 티켓은 건너뛰고 다음 티켓을 계속 본다(뒤 티켓끼리의 충돌도 알 수 있게)
             ap = _git(tmp, "apply", "-", inp=data)
-            results.append({"ticket": stem, "status": "ok" if ap.returncode == 0 else "conflict",
-                            **({"error": _err(ap)} if ap.returncode else {})})
-        clean = all(x["status"] in ("ok", "empty") for x in results) and any(x["status"] == "ok" for x in results)
-        all_diff = None
-        if clean:
-            _git(tmp, "add", "-A", "-N")
-            d = _git(tmp, "diff", "--binary")
-            all_diff = out / "all.diff"
-            all_diff.write_bytes(d.stdout)   # 바이트 그대로: CRLF 로 바뀌면 LF 원본에 안 들어간다(T-031)
+            g["results"].append({"ticket": stem, "status": "ok" if ap.returncode == 0 else "git_error",
+                                 **({"error": "apply: " + _err(ap)} if ap.returncode else {})})
+        if g["results"] and all(x["status"] == "ok" for x in g["results"]):
+            a = _git(tmp, "add", "-A", "-N")
+            d = _git(tmp, "diff", "--binary") if a.returncode == 0 else a
+            if a.returncode or d.returncode:
+                g["error"] = ("add -N: " if a.returncode else "diff: ") + _err(d)
+            elif not d.stdout.strip():
+                g["error"] = "합본 diff 가 비어 있음"
+            else:
+                combined = d.stdout
     finally:
         _git(repo, "worktree", "remove", "--force", str(tmp))
         shutil.rmtree(tmp, ignore_errors=True)
         _git(repo, "worktree", "prune")
-    return {"base": base, "results": results, "all_diff": str(all_diff) if all_diff else None}
+    return g, combined
 
 
 def check_dir(out: Path, repo: str | Path = ROOT) -> dict:
-    """지난 배치 폴더의 done 티켓 diff 를 기준 커밋별로 다시 적용해 본다(apply.json · all.diff 갱신)."""
+    """배치 폴더의 done 티켓 diff 를 기준(repo · base)별로 차례 적용해 본다. apply.json 을 쓰고,
+    모두 통과하고 기준이 하나일 때만 all.diff 를 낸다. 반환 'ok' 가 False 면 합본은 없다."""
+    final = out / "all.diff"
+    invalidated = final.exists()
+    if invalidated:                 # 지난 합본은 이번 점검이 통과하기 전까지 유효하지 않다
+        final.unlink()
+    res = {"ok": False, "reasons": [], "groups": [], "tickets": 0, "all_diff": None, "invalidated_previous": invalidated}
     groups: dict[tuple, list] = {}
-    for j in sorted(out.glob("[0-9][0-9]-*.json")):
-        r = json.loads(j.read_text(encoding="utf-8"))
-        if r.get("status") == "done" and r.get("base_commit"):
-            groups.setdefault((r.get("repo") or str(repo), r["base_commit"]), []).append((j.stem, j.with_suffix(".diff")))
-    res = [apply_check(rp, base, ds, out) for (rp, base), ds in groups.items()]
-    if len(res) > 1:   # 기준 커밋이 여럿이면 합본을 만들지 않는다
-        for x in res:
-            if x.get("all_diff"):
-                Path(x["all_diff"]).unlink(missing_ok=True)
-                x["all_diff"] = None
-                x["note"] = "기준 커밋이 여럿이라 합본을 만들지 않음"
+    try:
+        for j in sorted(out.glob("[0-9][0-9]-*.json")):
+            r = json.loads(j.read_text(encoding="utf-8"))
+            if r.get("status") != "done":
+                continue
+            res["tickets"] += 1
+            if not r.get("base_commit"):
+                res["groups"].append({"repo": r.get("repo") or str(repo), "base": None,
+                                      "results": [{"ticket": j.stem, "status": "no_base", "error": "base_commit 없음"}]})
+                continue
+            key = (str(Path(r.get("repo") or str(repo)).resolve()), r["base_commit"])
+            groups.setdefault(key, []).append((j.stem, j.with_suffix(".diff")))
+        combined = {}
+        for (rp, base), ds in groups.items():
+            g, c = apply_check(rp, base, ds, out)
+            res["groups"].append(g)
+            if c is not None:
+                combined[(rp, base)] = c
+    except Exception as ex:  # noqa: BLE001 - 점검이 깨져도 합본은 내지 않고 이유를 남긴다
+        res["reasons"].append(f"점검 오류: {ex!r}"[:300])
+    bad = [f"{x['ticket']}: {x['status']} — {x.get('error', '')}" for g in res["groups"] for x in g["results"]
+           if x["status"] in FAIL]
+    res["reasons"] += bad + [f"기준 {str(g['base'])[:10]}: {g['error']}" for g in res["groups"] if g.get("error")]
+    keys = {(g["repo"], g["base"]) for g in res["groups"]}
+    if len(keys) > 1:
+        res["reasons"].append(f"기준(repo · base)이 {len(keys)}개라 합본을 만들 수 없음")
+    if res["tickets"] == 0:
+        res["note"] = "done 티켓 없음 — 합본 없음"
+    res["ok"] = not res["reasons"]
+    if res["ok"] and res["tickets"] and len(combined) == 1:
+        part = out / f"all.diff.part-{os.getpid()}"
+        part.write_bytes(next(iter(combined.values())))   # 바이트 그대로(T-031)
+        os.replace(part, final)
+        res["all_diff"] = str(final)
     (out / "apply.json").write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
-    return {"groups": res}
+    return res
 
 
 def apply_lines(chk: dict) -> list[str]:
     out = []
-    for g in chk["groups"]:
+    if chk.get("invalidated_previous"):
+        out.append("- 지난 all.diff 를 지우고 다시 점검함")
+    for g in chk.get("groups", []):
+        n_ok = sum(x["status"] == "ok" for x in g["results"])
+        out.append(f"- 기준 {str(g['base'])[:10]}: done diff {len(g['results'])}개 중 차례 적용 {n_ok}개")
+        out += [f"  - {x['status']} {x['ticket']}: {x.get('error', '')}" for x in g["results"] if x["status"] in FAIL]
         if g.get("error"):
-            out.append(f"- 기준 {g['base'][:10]}: 점검 못 함 — {g['error']}")
-            continue
-        ok = sum(x["status"] == "ok" for x in g["results"])
-        out.append(f"- 기준 {g['base'][:10]}: done diff {len(g['results'])}개 중 차례 적용 {ok}개"
-                   + (" · all.diff 씀" if g.get("all_diff") else "") + (f" · {g['note']}" if g.get("note") else ""))
-        out += [f"  - 충돌 {x['ticket']}: {x.get('error', '')}" for x in g["results"] if x["status"] == "conflict"]
-    return out or ["- done 티켓 없음"]
+            out.append(f"  - 점검 실패: {g['error']}")
+    if chk.get("note"):
+        out.append(f"- {chk['note']}")
+    out.append("- all.diff 씀" if chk.get("all_diff") else
+               "- all.diff 없음" + ("" if chk.get("ok") else f" (실패 {len(chk.get('reasons', []))}건)"))
+    return out
 
 
 # ── 실행 ─────────────────────────────────────────────────────────────────────
@@ -250,7 +298,8 @@ def run(tickets: list, bid: str, strict: bool = False) -> int:
     try:
         chk = check_dir(out)
     except Exception as ex:  # noqa: BLE001 - 점검이 실패해도 배치 결과는 남긴다
-        chk = {"groups": [{"base": "?", "error": repr(ex)[:300], "results": []}]}
+        (out / "all.diff").unlink(missing_ok=True)
+        chk = {"ok": False, "groups": [], "reasons": [f"점검 오류: {ex!r}"[:300]]}
     for ln in apply_lines(chk):
         say(f"apply {ln.strip()}")
     ok = sum(x["status"] == "done" for x in rows)
@@ -285,10 +334,13 @@ def main() -> int:
     a = ap.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
     if a.check_dir:
-        chk = check_dir(Path(a.check_dir).resolve())
+        d = Path(a.check_dir).resolve()
+        if not d.is_dir():
+            print(json.dumps({"ok": False, "reasons": [f"배치 폴더 없음: {d}"]}, ensure_ascii=False))
+            return 1
+        chk = check_dir(d)
         print(json.dumps(chk, ensure_ascii=False, indent=1))
-        return 0 if all(not g.get("error") and all(x["status"] != "conflict" for x in g["results"])
-                        for g in chk["groups"]) else 1
+        return 0 if chk["ok"] else 1   # 12-03: 누락 · 빈 diff · 충돌 · git 실패 · 기준 여럿이면 1
     if not a.tickets:
         ap.error("tickets 가 필요하다(--check-dir 가 아니면)")
     bid = a.id or datetime.now().strftime("%Y%m%d-%H%M%S")
