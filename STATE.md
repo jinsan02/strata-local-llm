@@ -4,7 +4,7 @@
 
 ## 지금
 
-- 마지막 갱신: 2026-11-26
+- 마지막 갱신: 2026-12-04
 - 단계: **X4(실사용 흐름) 진행 중.** 하네스 · 샘플링 · 양자화(Q1 종료) · 엔진(E2 채택, E1 보류, E3 미채택 11-24) · 문맥 길이(64K) 탐색은 끝났다. **F1 최종 평가 끝(11-25): 68/90 (75.6%)** — [`docs/f1-results-20261125.md`](docs/f1-results-20261125.md). **라우팅 실사용 시연 끝(11-26)**: 요청 5건 중 2건을 티켓 5개로 나눠 위임 → done 5/5, 1건은 위임 전 확인이 거절해 직접 — [`docs/route-demo-20261126.md`](docs/route-demo-20261126.md). 남은 것 = 최종 보고 정리. 이전 '지금' 문단 원문은 [`docs/state-archive-20261124.md`](docs/state-archive-20261124.md)
 - **운영 설정**: M0(Qwen3.6-35B-A3B UD-Q4_K_XL) · E2(E2a 켬) · 서버 64K · 노력치 high(강제 턴 55,296 · 호출 20) · 하네스 **H12**(H9 + H10 + H11, 11-25 채택 — [`docs/h12-results-20261125.md`](docs/h12-results-20261125.md)) · card-coding. 워커 `configs/worker.json` 도 H12 (9b2e80d)
 - **기준선**: X3 `x3h12` 23/30 · Y `y12` 24/30 (이전 H9: `x3h9` 24/30 · `y9` 21/30). 약점은 Y 의 테스트 쓰기 0/5 · flask 여러 곳 1/5, X3 metadata 2/5
@@ -197,6 +197,8 @@
 
 ## 최근 변경
 
+- 2026-12-04 · Claude Code · 지휘자 A/B 36회(브랜치 exp/conductor-ab, docs/conductor-index-ab-20261203.md 6절): 설계를 사용자 결정으로 '직접(D0) vs 워커 위임(D1)' 으로 바꿈. X3 packaging 6과제 x 3회, 지휘자 claude-sonnet-5-5. D0 18/18 · D1 17/18, 가중 입력 D1 +38%(18쌍 중 16쌍), 시간 32초 vs 466초, code_index 0회 → 이 과제 크기에서 위임은 채택하지 않음. GPU 는 critconn 과 합의 뒤 09:42~12:18.
+- 2026-12-04 · Claude Code · 첫 줄 배치 실사용 평가 42건 · 이전 코드 비교(docs/batch-plan-20261202.md 7 · 8절, exp/batch-scope-ids · exp/batch-near): 범위 경고 42/42 일치, 괜한 high 39 → 9, 인접 함수 near 추가.
 - 2026-12-02 · Claude Code · x3h12p 측정(critconn Gate 1 뒤 11:58~16:01, GPU 반납 알림).
 - 2026-12-02 · Claude Code · 브랜치 exp/ontology-index: 경량 코드 색인 · 범위 검사 · code_index (GPU 없이 테스트 53 · 셀프테스트 9/9 · 지난 기록 62건 재현).
 - 2026-11-30 · Claude Code · 위임 문서에 티켓 첫 줄 규칙 추가(velog 6화 댓글 제안을 새 파일 칸을 더해 다듬음).
