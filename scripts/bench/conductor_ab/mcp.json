@@ -1,0 +1,1 @@
+{"mcpServers": {"strata-worker": {"type": "stdio", "command": "ssh", "args": ["-o", "BatchMode=yes", "desktop-5070", "C:/strata-ab/mcp.cmd"], "env": {}}}}
