@@ -26,6 +26,8 @@ TICKETS.json = [{"id": "q1", "task": "...", "files": [...], "test_cmd": "...", "
             모두 들어가면 all.diff 를 쓰고, 막히면 어느 티켓에서 막혔는지 적는다. 결과는 바꾸지 않는다(점검만).
   12-03 무결성 — 점검을 시작하면 지난 all.diff 를 먼저 지운다. done 인데 diff 파일이 없거나 비면 실패,
             git 실패 · 기준(repo · base) 여럿도 실패. 전부 통과할 때만 임시 파일에 쓴 뒤 교체한다. --check-dir 는 실패면 1.
+  12-04 인접 — 같은 기준 커밋에서 서로 다른 함수로 확인됐어도 두 함수 사이가 NEAR_GAP(=git diff 기본 문맥 3)줄 이하면
+            'near'. 한쪽 diff 의 문맥 줄을 다른 쪽이 고치면 git apply 가 막히기 때문이다. 막지 않는다(--strict 는 high 만).
 """
 import argparse
 import json
@@ -52,7 +54,8 @@ def _norm(p: str) -> str:
 # ── 시작 전: 겹침 점검 ───────────────────────────────────────────────────────
 # 12-03: 함수 ID 규칙을 워커와 같이 쓴다(si.parse_ticket · si.resolve_in_file). 첫 줄이 있으면 그것이 변경 범위이고
 # files 의 나머지는 읽기만 하는 참고 파일이라 겹침으로 치지 않는다. 첫 줄이 없으면 files 전체를 변경 범위(파일 단위)로 본다.
-LEVELS = ("high", "hold", "file")
+LEVELS = ("high", "hold", "near", "file")
+NEAR_GAP = 3        # git diff 기본 문맥 줄 수. 데이터로 고른 값이 아니다(docs/batch-plan-20261202.md 8절)
 
 
 def ticket_scope(t: dict) -> dict:
@@ -139,7 +142,26 @@ def _pair_file(ids: _Ids, a: dict, b: dict, f: str) -> tuple[str, list[str], lis
             why.append("색인 못 함(로컬 git 아님) — 같은 짧은 이름")
     elif ids.head(a["repo"], a["ref"]) != ids.head(b["repo"], b["ref"]):
         why.append("기준 커밋이 달라 같은 함수인지 확인 못 함")
-    return ("hold" if why else "file"), [], why
+    if why:
+        return "hold", [], why
+    near = _near(ids.index(a["repo"], a["ref"], {f}), reach_a, reach_b)
+    return ("near", [], near) if near else ("file", [], [])
+
+
+def _near(idx: dict | None, ia: set, ib: set) -> list[str]:
+    """두 티켓이 가리킬 수 있는 기존 함수(확정 + 보류 후보) 사이가 NEAR_GAP 줄 이하인 짝. 새 함수는 위치를 몰라 뺀다."""
+    if idx is None:
+        return []
+    span = {n["id"]: (n["start"], n["end"]) for n in idx["nodes"] if n.get("kind") != "module"}
+    out = []
+    for x in sorted(ia):
+        for y in sorted(ib):
+            if x in span and y in span:
+                (s1, e1), (s2, e2) = span[x], span[y]
+                gap = max(s2 - e1, s1 - e2) - 1          # 두 범위 사이의 줄 수(겹치거나 안에 들면 음수)
+                if gap <= NEAR_GAP:
+                    out.append(f"{_short(x)} ↔ {_short(y)} 사이 {max(gap, 0)}줄")
+    return out
 
 
 def plan(tickets: list) -> dict:
@@ -153,16 +175,17 @@ def plan(tickets: list) -> dict:
         shared = sorted(a["files"] & b["files"])
         if not shared:
             continue
-        same_sym, held, level = {}, {}, "file"
+        same_sym, held, near, level = {}, {}, {}, "file"
         for f in shared:
             lv, same, why = _pair_file(ids, a, b, f)
             if same:
                 same_sym[f] = same
             if why:
-                held[f] = why
+                (near if lv == "near" else held)[f] = why
             if LEVELS.index(lv) < LEVELS.index(level):
                 level = lv
-        pairs.append({"a": ids_[i], "b": ids_[j], "files": shared, "same_symbols": same_sym, "held": held, "level": level})
+        pairs.append({"a": ids_[i], "b": ids_[j], "files": shared, "same_symbols": same_sym, "held": held,
+                      **({"near": near} if near else {}), "level": level})
     return {"tickets": [{"id": ids_[n], "files": sorted(s["files"]),
                          "symbols": {f: sorted(v) for f, v in s["symbols"].items()}, "first_line": s["first_line"],
                          "read_only": s["read_only"], **({"issues": s["issues"]} if s["issues"] else {})}
@@ -170,16 +193,18 @@ def plan(tickets: list) -> dict:
             "overlaps": pairs,
             "high": sum(p["level"] == "high" for p in pairs),
             "hold": sum(p["level"] == "hold" for p in pairs),
+            "near": sum(p["level"] == "near" for p in pairs),
             "no_scope": [ids_[n] for n, s in enumerate(sc) if not s["files"]],
             "no_first_line": [ids_[n] for n, s in enumerate(sc) if not s["first_line"]]}
 
 
 def plan_lines(p: dict) -> list[str]:
-    out = [f"겹침 {len(p['overlaps'])}쌍(high {p['high']} · 판정 보류 {p.get('hold', 0)}) · 범위 모름 {len(p['no_scope'])} · "
+    out = [f"겹침 {len(p['overlaps'])}쌍(high {p['high']} · 판정 보류 {p.get('hold', 0)} · 인접 {p.get('near', 0)}) · 범위 모름 {len(p['no_scope'])} · "
            f"첫 줄 없음 {len(p['no_first_line'])}"]
     for x in p["overlaps"]:
         what = "; ".join(f"{f}" + (f" · {', '.join(x['same_symbols'][f])}()" if f in x["same_symbols"] else "")
                          + (f" ({' / '.join(x['held'][f])})" if f in x.get("held", {}) else "")
+                         + (f" (인접: {' / '.join(x['near'][f])})" if f in x.get("near", {}) else "")
                          for f in x["files"])
         out.append(f"- [{x['level']}] {x['a']} ↔ {x['b']}: {what}")
     if p["no_scope"]:

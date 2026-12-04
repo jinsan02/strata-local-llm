@@ -35,7 +35,7 @@ def test_plan_levels():
     assert ("b", "c") in lv and lv[("b", "c")] == "file"
     assert p["no_scope"] == ["e"] and p["no_first_line"] == ["d", "e"]
     assert p["tickets"][2]["files"] == ["calc.py", "x.py"]
-    assert batch.plan_lines(p)[0].startswith("겹침 6쌍(high 4 · 판정 보류 0)")
+    assert batch.plan_lines(p)[0].startswith("겹침 6쌍(high 4 · 판정 보류 0 · 인접 0)")
 
 
 def test_plan_no_overlap_and_backslash():
@@ -246,8 +246,8 @@ def test_ambiguous_short_name_is_hold_not_clear(repo):
                     _t(r, "b", "대상: s.py · B.work()"), _t(r, "h", "대상: s.py · helper()")])
     lv = {(x["a"], x["b"]): x["level"] for x in p["overlaps"]}
     assert lv[("q", "u")] == "hold" and lv[("u", "b")] == "hold"      # 'work' 는 A.work · B.work 둘 다일 수 있다
-    assert lv[("q", "b")] == "file" and lv[("q", "h")] == "file"      # 같은 기준 커밋에서 확인된 다른 함수
-    assert lv[("u", "h")] == "file"                                    # 후보 어디에도 helper 는 없다
+    assert lv[("q", "b")] == "file"                                    # 같은 기준 커밋에서 확인된, 떨어진 다른 함수
+    assert lv[("q", "h")] == "near" and lv[("u", "h")] == "near"      # 12-04: A.work 와 helper 사이 2줄(후보도 본다)
     assert p["high"] == 0 and p["hold"] == 2
     assert any("[hold] q ↔ u" in ln and "후보가 여럿" in ln for ln in batch.plan_lines(p))
 
@@ -282,3 +282,36 @@ def test_cli_plan_strict_exit_codes(repo, tmp_path):
     p = subprocess.run([sys.executable, "-I", str(BATCH), str(tk), "--plan", "--strict"], capture_output=True, text=True,
                        encoding="utf-8")
     assert p.returncode == 2 and json.loads(p.stdout)["high"] == 1
+
+
+# ── 12-04 인접 함수 (docs/batch-plan-20261202.md 8절) ──
+S_NEAR = ("class Item:\n    def total(self):\n        return 1\n\n    def label(self):\n        return 'x'\n\n\n"
+          "def a():\n    return 1\n\n\n\n\n\ndef far():\n    return 2\n")
+
+
+def test_adjacent_functions_are_near_not_file(repo):
+    r, _ = repo
+    _commit(r, "n.py", S_NEAR)
+    p = batch.plan([_t(r, "t", "대상: n.py · Item.total()"), _t(r, "l", "대상: n.py · Item.label()"),
+                    _t(r, "f", "대상: n.py · far()"), _t(r, "a", "대상: n.py · a()"), _t(r, "new", "대상: n.py · fresh()")])
+    lv = {(x["a"], x["b"]): x for x in p["overlaps"]}
+    assert lv[("t", "l")]["level"] == "near" and lv[("t", "l")]["near"] == {"n.py": ["Item.total ↔ Item.label 사이 1줄"]}
+    assert lv[("l", "a")]["level"] == "near"                       # 메서드 끝과 다음 함수 사이 2줄
+    assert lv[("f", "a")]["level"] == "file"                       # 사이 5줄 > NEAR_GAP(3)
+    assert lv[("t", "f")]["level"] == "file" and "near" not in lv[("t", "f")]
+    assert lv[("a", "new")]["level"] == "file"                     # 새 함수는 위치를 몰라 인접으로 치지 않는다
+    assert p["near"] == 2 and p["high"] == 0
+    lines = batch.plan_lines(p)
+    assert lines[0].startswith("겹침 10쌍(high 0 · 판정 보류 0 · 인접 2)")
+    assert any("[near] t ↔ l" in ln and "인접: Item.total ↔ Item.label 사이 1줄" in ln for ln in lines)
+
+
+def test_cli_strict_does_not_block_near(repo, tmp_path):
+    r, _ = repo
+    _commit(r, "n.py", S_NEAR)
+    tk = tmp_path / "t.json"
+    tk.write_text(json.dumps([_t(r, "t", "대상: n.py · Item.total()"), _t(r, "l", "대상: n.py · Item.label()")]),
+                  encoding="utf-8")
+    p = subprocess.run([sys.executable, "-I", str(BATCH), str(tk), "--plan", "--strict"], capture_output=True, text=True,
+                       encoding="utf-8")
+    assert p.returncode == 0 and json.loads(p.stdout)["near"] == 1
