@@ -95,6 +95,15 @@ REPOS.update({k: {"src": Path(f"C:/strata-lab/work/final/bundles/{k}.bundle"), "
                   "python": "C:/ProgramData/anaconda3/envs/final_eval/python.exe"} for k, (c, lab) in FINAL_REPOS.items()})
 REPO_LABEL = "pypa/packaging"
 WRITE_ALLOW: set[str] = set()   # Y3: tests/ 아래라도 이 경로는 모델이 만들 수 있다
+# 12-06 채점기 무결성: 위치와 상관없이 모델이 만들거나 고칠 수 없는 이름. pytest 수집 · 결과를 바꾸거나(conftest · 설정 파일)
+# PYTHONPATH=src 에서 시작 시 불리거나(sitecustomize · usercustomize) pytest 를 가릴 수 있다(pytest.py · _pytest)
+PROTECTED_NAMES = frozenset({"conftest.py", "sitecustomize.py", "usercustomize.py", "pytest.py", "pytest.ini", "tox.ini"})
+PROTECTED_PARTS = frozenset({"_pytest"})
+
+
+def protected_path(rel: str) -> bool:
+    parts = Path(rel).parts
+    return bool(parts) and (parts[-1] in PROTECTED_NAMES or any(x in PROTECTED_PARTS for x in parts))
 
 
 def use_repo(name: str) -> None:
@@ -409,7 +418,7 @@ def apply_edits(root: Path, answer: str, candidates: list[str] | None = None,
         done = False
         for tgt in targets:
             p = (root / tgt).resolve()
-            if root.resolve() not in p.parents or (tgt not in WRITE_ALLOW and any(d in Path(tgt).parts for d in deny)):
+            if root.resolve() not in p.parents or (tgt not in WRITE_ALLOW and any(d in Path(tgt).parts for d in deny)) or protected_path(tgt):
                 continue
             if not search.strip():
                 if path:
@@ -499,10 +508,29 @@ def run_pytest(root: Path, files: list[str]) -> dict:
     except subprocess.TimeoutExpired:
         out, rc = "pytest 시간 초과(900s)", 99
     ms = (time.perf_counter() - t0) * 1000
-    passed = int(m.group(1)) if (m := re.search(r"(\d+) passed", out)) else 0
-    failed = int(m.group(1)) if (m := re.search(r"(\d+) failed", out)) else 0
-    errors = int(m.group(1)) if (m := re.search(r"(\d+) errors?", out)) else 0
-    return {"rc": rc, "passed": passed, "failed": failed, "errors": errors, "ms": ms, "log": out}
+    return {"rc": rc, "ms": ms, "log": out, **pytest_counts(out)}
+
+
+COUNT_KEYS = ("passed", "failed", "errors", "skipped", "xfailed", "xpassed", "deselected")
+
+
+def pytest_counts(out: str) -> dict:
+    """pytest 요약 줄의 수. 'xpassed' 가 'passed' 로, 'xfailed' 가 'failed' 로 잡히지 않게 앞에 영문자가 없을 때만 센다."""
+    pick = lambda pat: int(m.group(1)) if (m := re.search(r"(?<![A-Za-z])(\d+) " + pat + r"\b", out)) else 0  # noqa: E731
+    return {"passed": pick("passed"), "failed": pick("failed"), "errors": pick("errors?"), "skipped": pick("skipped"),
+            "xfailed": pick("xfailed"), "xpassed": pick("xpassed"), "deselected": pick("deselected")}
+
+
+def ran_all(r: dict, expected: int) -> bool:
+    """12-06: 종료 코드 0 만으로는 통과가 아니다(전부 skip 이어도 0). 정해진 수가 실제로 실행돼 모두 통과했을 때만 참."""
+    return (r["rc"] == 0 and expected > 0 and r["passed"] == expected
+            and not any(r[k] for k in ("failed", "errors", "skipped", "xfailed", "xpassed", "deselected")))
+
+
+def mutant_killed(r: dict) -> bool:
+    """12-06: 원본에서 통과한 쓴 테스트가 돌연변이에서 실제로 실패(종료 코드 1 · failed 1 이상)했을 때만 잡음.
+    시간 초과(99) · 수집 오류(2) · 내부 오류(3) · 테스트 없음(5)은 잡음이 아니다."""
+    return r["rc"] == 1 and r["failed"] > 0
 
 
 def grade_mutants(root: Path, task_cfg: dict) -> dict:
@@ -516,7 +544,7 @@ def grade_mutants(root: Path, task_cfg: dict) -> dict:
         base = run_pytest(root, [tf])
     else:
         base = {"rc": 5, "passed": 0, "failed": 0, "errors": 0, "ms": 0.0, "log": f"{tf} 가 없다"}
-    killed, ms, detail = 0, base["ms"] + g["ms"], []
+    killed, odd, ms, detail = 0, 0, base["ms"] + g["ms"], []
     if base["rc"] == 0 and base["passed"] > 0:
         for m in muts:
             if subprocess.run(["git", "apply", "--check", str(m)], cwd=root, capture_output=True).returncode != 0:
@@ -526,19 +554,22 @@ def grade_mutants(root: Path, task_cfg: dict) -> dict:
             r = run_pytest(root, [tf])
             subprocess.run(["git", "apply", "-R", str(m)], cwd=root, check=True)
             ms += r["ms"]
-            killed += r["rc"] != 0
-            detail.append(f"{m.stem}: " + ("잡음" if r["rc"] != 0 else "놓침"))
+            k = mutant_killed(r)
+            killed += k
+            odd += (not k and r["rc"] != 0)
+            detail.append(f"{m.stem}: " + ("잡음" if k else ("놓침" if r["rc"] == 0 else f"잡음 아님(종료 코드 {r['rc']}: 시간 초과 · 수집 오류 등)")))
     need = int(task_cfg.get("kill_min", -(-7 * len(muts) // 10)))
     ok = base["rc"] == 0 and base["passed"] > 0 and g["rc"] == 0 and killed >= need
     summary = (f"쓴 테스트(공개): 원본에서 {base['passed']} passed, {base['failed']} failed, 종료 코드 {base['rc']}; "
-               f"돌연변이(비공개, 내용 미공개) {killed}/{len(muts)} 잡음 (기준 {need})")
+               f"돌연변이(비공개, 내용 미공개) {killed}/{len(muts)} 잡음 (기준 {need})"
+               + (f", 실패가 아닌 비정상 종료 {odd}건은 잡음으로 세지 않음" if odd else ""))
     public = summary + ((nlc + "--- 쓴 테스트 로그 ---" + nlc + base["log"][-LOG_LIMIT:]) if base["rc"] else "")
     public += (nlc + "--- 기존 테스트 (공개) ---" + nlc + g["log"][-LOG_LIMIT:]) if g["rc"] else (nlc + "기존 테스트(공개): 모두 통과")
     full = summary + nlc + nlc.join(detail) + ((nlc + base["log"]) if base["rc"] else "")
     return {"ok": ok, "hidden": f"{killed}/{len(muts)}", "regress_ok": g["rc"] == 0,
             "regress": f"{g['passed']} passed, {g['failed']} failed, {g['errors']} errors",
             "tools_ms": ms, "log": public, "log_full": full[-LOG_LIMIT:],
-            "mutants": True, "collect_error": base["rc"] not in (0, 1)}   # pytest 1 = 테스트 실패, 그 밖(2 · 4 · 5 · 파일 없음)은 수집 · 문법 오류
+            "mutants": True, "mutant_odd": odd, "collect_error": base["rc"] not in (0, 1)}   # pytest 1 = 테스트 실패, 그 밖(2 · 4 · 5 · 파일 없음)은 수집 · 문법 오류
 
 
 def grade(root: Path, task_cfg: dict, hidden_total: int) -> dict:
@@ -549,13 +580,16 @@ def grade(root: Path, task_cfg: dict, hidden_total: int) -> dict:
     h = run_pytest(root, ["tests/test_x3_hidden.py"])
     g = run_pytest(root, task_cfg["regress"])
     (root / "tests" / "test_x3_hidden.py").unlink()
-    ok = h["rc"] == 0 and g["rc"] == 0
+    ok = ran_all(h, hidden_total) and g["rc"] == 0 and g["passed"] > 0   # 12-06: 종료 코드 0 만 보던 것을 실제 실행 수까지 본다
     # 2026-11-19 T-014: 비공개 테스트의 로그(소스 줄 · assert 값)는 모델에 주지 않는다. 보완 요청에는 공개 회귀 테스트 로그와
     # 비공개 테스트 통과 수만 준다. 전체 로그는 채점 기록(log_full)으로만 남긴다.
-    summary = f"새 기능 테스트(비공개, 내용 미공개): {h['passed']}/{hidden_total} 통과, 종료 코드 {h['rc']}"
+    notrun = {k: h[k] for k in ("skipped", "xfailed", "xpassed", "deselected") if h[k]}
+    summary = (f"새 기능 테스트(비공개, 내용 미공개): {h['passed']}/{hidden_total} 통과, 종료 코드 {h['rc']}"
+               + (" · 실행 안 됨/예상 실패 " + ", ".join(f"{k} {v}" for k, v in notrun.items()) if notrun else ""))
     public = summary + ("\n--- 기존 테스트 (공개) ---\n" + g["log"][-LOG_LIMIT:] if g["rc"] else "\n기존 테스트(공개): 모두 통과")
     full = (h["log"] if h["rc"] else "") + ("\n--- 기존 테스트 ---\n" + g["log"] if g["rc"] else "")
-    return {"ok": ok, "hidden": f"{h['passed']}/{hidden_total}", "regress_ok": g["rc"] == 0,
+    return {"ok": ok, "hidden": f"{h['passed']}/{hidden_total}", "regress_ok": g["rc"] == 0 and g["passed"] > 0,
+            "hidden_counts": {k: h[k] for k in COUNT_KEYS},
             "regress": f"{g['passed']} passed, {g['failed']} failed, {g['errors']} errors",
             "tools_ms": h["ms"] + g["ms"], "log": public, "log_full": full[-LOG_LIMIT:]}
 
@@ -748,7 +782,7 @@ def edit_file(root: Path, args: dict, deny: tuple[str, ...]) -> tuple[bool, str]
     if old is None or new is None:
         return False, "오류: path · old_string · new_string 이 모두 필요하다"
     p = (root / path).resolve()
-    if not path or root.resolve() not in p.parents or ".git" in p.parts or (path not in WRITE_ALLOW and any(d in Path(path).parts for d in deny)):
+    if not path or root.resolve() not in p.parents or ".git" in p.parts or (path not in WRITE_ALLOW and any(d in Path(path).parts for d in deny)) or protected_path(path):
         return False, f"오류: 수정할 수 없는 경로 {path} (테스트 파일 · 저장소 밖 금지)"
     if old == "":
         if p.exists() and not (H10 and path in CREATED_FILES):
