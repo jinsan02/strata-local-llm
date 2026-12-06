@@ -4,14 +4,14 @@
 
 ## 지금
 
-- 마지막 갱신: 2026-12-04
+- 마지막 갱신: 2026-12-06
 - 단계: **X4(실사용 흐름) 진행 중.** 하네스 · 샘플링 · 양자화(Q1 종료) · 엔진(E2 채택, E1 보류, E3 미채택 11-24) · 문맥 길이(64K) 탐색은 끝났다. **F1 최종 평가 끝(11-25): 68/90 (75.6%)** — [`docs/f1-results-20261125.md`](docs/f1-results-20261125.md). **라우팅 실사용 시연 끝(11-26)**: 요청 5건 중 2건을 티켓 5개로 나눠 위임 → done 5/5, 1건은 위임 전 확인이 거절해 직접 — [`docs/route-demo-20261126.md`](docs/route-demo-20261126.md). 남은 것 = 최종 보고 정리. 이전 '지금' 문단 원문은 [`docs/state-archive-20261124.md`](docs/state-archive-20261124.md)
 - **운영 설정**: M0(Qwen3.6-35B-A3B UD-Q4_K_XL) · E2(E2a 켬) · 서버 64K · 노력치 high(강제 턴 55,296 · 호출 20) · 하네스 **H12**(H9 + H10 + H11, 11-25 채택 — [`docs/h12-results-20261125.md`](docs/h12-results-20261125.md)) · card-coding. 워커 `configs/worker.json` 도 H12 (9b2e80d)
 - **기준선**: X3 `x3h12` 23/30 · Y `y12` 24/30 (이전 H9: `x3h9` 24/30 · `y9` 21/30). 약점은 Y 의 테스트 쓰기 0/5 · flask 여러 곳 1/5, X3 metadata 2/5
 - **사용 형태 (11-24)**: 본체 안에서 쓴다. 서버 127.0.0.1(`scripts/local/strata-up.ps1` · `strata-status.ps1` · `strata-down.ps1`), 주 경로 = 워커(MCP `delegate_code_task`), 대화형 = 본체 Claude Code(`scripts/local/claude-desk.ps1 -TestEnv packaging|flask`, 모델이 pytest 실행 가능 · 인터넷 차단). 노트북에서 쓰려면 `strata-up.ps1 -Tailscale`
 - **X4 (11-24)**: A 노트북 Claude Code 4/16(도구가 Read · Edit 뿐 — 비교 제외). X4b(본체 Claude Code · pytest 허용) 16건 통과 3 · 숨은 합 75%(A 58%, 하네스 기대 약 14/16) → 실사용 주 경로는 워커. 상세 [`docs/x4-results-20261124.md`](docs/x4-results-20261124.md)
 - **11-24 오후**: E3 미채택(규칙대로 E2, [`docs/e3-results-20261124.md`](docs/e3-results-20261124.md)). F1 문제 30개 Codex 출제 완료 → 검증 대기([`docs/final-eval-spec-20261124.md`](docs/final-eval-spec-20261124.md)). 라우팅 A안: 쪼개기 · 위임 판단은 지휘자, 워커는 위임 전 확인 · 실패 넘기기([`docs/delegation-20261124.md`](docs/delegation-20261124.md))
-- **대기 중인 측정 (사용자 지시 뒤)**: H11(편집 뒤 정의 안 된 이름 경고, 재현 상한 y9 +2 — [`docs/h11-lint-replay-20261124.md`](docs/h11-lint-replay-20261124.md)) · H10(이미 적용된 블록 등) · X4 B(워커) · C(Codex). 조사 [`docs/harness-survey-20261124.md`](docs/harness-survey-20261124.md)
+- **11-24 대기 측정 정리 (12-06)**: H11(편집 뒤 정의 안 된 이름 경고 — [`docs/h11-lint-replay-20261124.md`](docs/h11-lint-replay-20261124.md)) · H10(이미 적용된 블록 등)은 H12 로 채택되어 끝났다(11-25). X4 B(워커) · C(Codex)는 이 문서에 결과 기록이 없다 — 할지는 사용자 결정. 조사 [`docs/harness-survey-20261124.md`](docs/harness-survey-20261124.md)
 - 전체 계획: [`docs/plan-20261120.md`](docs/plan-20261120.md) (9단계, 11-19 확정 · 11-20 진행 표시)
 - 이전 계획 문서: v2.0 + v2.1 + **v2.2** ([`docs/plan-v2.2-amendment-20261118.md`](docs/plan-v2.2-amendment-20261118.md): 1차 실행 설정 → 2차 양자화 → 3차 서버·엔진, 기존 ID 대응표, KV 독립 변수. 9절 = 3차 P0 · HR · E1 후속 전달문)
 - 대상 PC: `desktop-5070` (Tailscale <본체 Tailscale 주소>), 저장소 `C:\strata-lab`
@@ -197,6 +197,7 @@
 
 ## 최근 변경
 
+- 2026-12-06 · Claude Code · main 합치기: 실험 브랜치 exp/batch-plan · batch-integrity · symbol-id · batch-scope-ids · batch-near · conductor-ab(모두 main 위에 쌓여 있음)를 main 에 fast-forward(3078d39, 테스트 86 통과). STATE '지금' 의 11-24 대기 측정 줄 정리.
 - 2026-12-04 · Claude Code · 지휘자 A/B 36회(브랜치 exp/conductor-ab, docs/conductor-index-ab-20261203.md 6절): 설계를 사용자 결정으로 '직접(D0) vs 워커 위임(D1)' 으로 바꿈. X3 packaging 6과제 x 3회, 지휘자 claude-sonnet-5-5. D0 18/18 · D1 17/18, 가중 입력 D1 +38%(18쌍 중 16쌍), 시간 32초 vs 466초, code_index 0회 → 이 과제 크기에서 위임은 채택하지 않음. GPU 는 critconn 과 합의 뒤 09:42~12:18.
 - 2026-12-04 · Claude Code · 첫 줄 배치 실사용 평가 42건 · 이전 코드 비교(docs/batch-plan-20261202.md 7 · 8절, exp/batch-scope-ids · exp/batch-near): 범위 경고 42/42 일치, 괜한 high 39 → 9, 인접 함수 near 추가.
 - 2026-12-02 · Claude Code · x3h12p 측정(critconn Gate 1 뒤 11:58~16:01, GPU 반납 알림).
