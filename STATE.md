@@ -197,6 +197,7 @@
 
 ## 최근 변경
 
+- 2026-12-06 · Claude Code · 공개 문서 정정(사용자 요청): README 첫 줄 · R4 · 8-3 과 docs/f1-results-20261125.md 머리에 F1 엄격 채점 65/90(72.2%) · 테스트 작성 2/12 를 적고, 처음 집계 68/90 은 함께 남겼다. 위키(Home · F1-최종-평가 · 최종-보고서 · Portfolio-Guide · WBS · 요구사항-명세 · 운영-가이드)도 같은 내용. 그림 07 은 처음 집계 기준 그대로. 검증: 문서만 바꿈, 테스트 안 돌림.
 - 2026-12-06 · Claude Code · 채점기 무결성(외부 검토 지적, 브랜치 exp/grader-strict 008c364, docs/grader-integrity-20261206.md): 숨은 테스트는 수집 수만큼 실제 실행 · 통과해야 통과, Y3 는 종료 코드 1 실패만 잡음, conftest 등 쓰기 금지. 원장 733행 중 F1 f6 3행만 통과 → 실패(F1 65/90), X3 · Y 기준선 그대로. GPU 안 씀.
 - 2026-12-06 · Claude Code · main 합치기: 실험 브랜치 exp/batch-plan · batch-integrity · symbol-id · batch-scope-ids · batch-near · conductor-ab(모두 main 위에 쌓여 있음)를 main 에 fast-forward(3078d39, 테스트 86 통과). STATE '지금' 의 11-24 대기 측정 줄 정리.
 - 2026-12-04 · Claude Code · 지휘자 A/B 36회(브랜치 exp/conductor-ab, docs/conductor-index-ab-20261203.md 6절): 설계를 사용자 결정으로 '직접(D0) vs 워커 위임(D1)' 으로 바꿈. X3 packaging 6과제 x 3회, 지휘자 claude-sonnet-5-5. D0 18/18 · D1 17/18, 가중 입력 D1 +38%(18쌍 중 16쌍), 시간 32초 vs 466초, code_index 0회 → 이 과제 크기에서 위임은 채택하지 않음. GPU 는 critconn 과 합의 뒤 09:42~12:18.
