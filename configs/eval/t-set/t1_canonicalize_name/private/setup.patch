@@ -1,0 +1,69 @@
+diff --git a/tests/test_utils.py b/tests/test_utils.py
+index 175c47b..88daffc 100644
+--- a/tests/test_utils.py
++++ b/tests/test_utils.py
+@@ -20,64 +20,10 @@ from packaging.utils import (
+ from packaging.version import Version
+ 
+ 
+-@pytest.mark.parametrize(
+-    ("name", "expected"),
+-    [
+-        ("foo", "foo"),
+-        ("Foo", "foo"),
+-        ("fOo", "foo"),
+-        ("foo.bar", "foo-bar"),
+-        ("Foo.Bar", "foo-bar"),
+-        ("Foo.....Bar", "foo-bar"),
+-        ("foo_bar", "foo-bar"),
+-        ("foo___bar", "foo-bar"),
+-        ("foo-bar", "foo-bar"),
+-        ("foo----bar", "foo-bar"),
+-    ],
+-)
+-def test_canonicalize_name(name: str, expected: str) -> None:
+-    assert canonicalize_name(name) == expected
+ 
+ 
+-@pytest.mark.parametrize(
+-    ("name", "expected"),
+-    [
+-        ("_not_legal", "-not-legal"),
+-        ("hi\n", "hi\n"),
+-        ("\nhi", "\nhi"),
+-        ("h\ni", "h\ni"),
+-        ("hi\r", "hi\r"),
+-        ("\rhi", "\rhi"),
+-        ("h\ri", "h\ri"),
+-    ],
+-)
+-def test_canonicalize_name_invalid(name: str, expected: str) -> None:
+-    with pytest.raises(InvalidName):
+-        canonicalize_name(name, validate=True)
+-    assert canonicalize_name(name) == expected
+ 
+ 
+-@pytest.mark.parametrize(
+-    ("name", "expected"),
+-    [
+-        ("foo", "foo"),
+-        ("Foo", "foo"),
+-        ("fOo", "foo"),
+-        ("foo.bar", "foo-bar"),
+-        ("Foo.Bar", "foo-bar"),
+-        ("Foo.....Bar", "foo-bar"),
+-        ("foo_bar", "foo-bar"),
+-        ("foo___bar", "foo-bar"),
+-        ("foo-bar", "foo-bar"),
+-        ("foo----bar", "foo-bar"),
+-        ("a--b", "a-b"),
+-        ("1--1", "1-1"),
+-    ],
+-)
+-def test_is_normalized_name(name: str, expected: str) -> None:
+-    assert is_normalized_name(expected)
+-    if name != expected:
+-        assert not is_normalized_name(name)
+ 
+ 
+ @pytest.mark.parametrize(

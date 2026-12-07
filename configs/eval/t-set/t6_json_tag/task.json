@@ -1,0 +1,20 @@
+{
+ "task": "t6_json_tag",
+ "type": "T 테스트 쓰기(돌연변이 채점)",
+ "repo": "flask",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_t6_json_tag.py",
+ "write_allow": [
+  "tests/test_t6_json_tag.py"
+ ],
+ "kill_min": 7,
+ "required_files": [
+  "src/flask/json/tag.py"
+ ],
+ "regress": [
+  "tests/test_session_interface.py",
+  "tests/test_reqctx.py"
+ ],
+ "ref_test": "private/ref_test.py"
+}

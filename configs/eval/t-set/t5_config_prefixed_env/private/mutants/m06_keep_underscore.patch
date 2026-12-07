@@ -1,0 +1,13 @@
+diff --git a/src/flask/config.py b/src/flask/config.py
+index 5e48be33..f8d1aef0 100644
+--- a/src/flask/config.py
++++ b/src/flask/config.py
+@@ -140,7 +140,7 @@ class Config(dict):
+                 pass
+ 
+             # Change to key.removeprefix(prefix) on Python >= 3.9.
+-            key = key[len_prefix:]
++            key = key[len_prefix - 1 :]
+ 
+             if "__" not in key:
+                 # A non-nested key, set directly.

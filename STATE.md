@@ -197,6 +197,8 @@
 
 ## 최근 변경
 
+- 2026-12-07 · Claude Code · H13 설계 확정(사용자: 추천안 — H13a 먼저 · 조건부 H13b, T 세트 Claude Code 출제, 문턱 +3, docs/h13-plan-20261207.md). 단계 0 일부 끝: T 세트 6과제(make_t.py · 참조 테스트 configs/eval/t-set-src) 검증 6/6 통과(validate_t.py, 참조 돌연변이 전부 실제 실패로 잡음 · 약한 · 빈 테스트 미달 · 회귀 통과). 남은 것: H13a · b 구현과 단위 테스트, 측정 체인, critconn GPU 동의. 브랜치 exp/h13, push 안 함.
+
 - 2026-12-07 · Claude Code · F1 정정 되돌림(사용자 승인): 12-06 의 'F1 65/90' 은 내 점검 오류였다. f6 attrs 의 9/10 · 8/10 · 9/10 은 테스트 작성 과제의 잡은 돌연변이 수로 기준을 넘은 정상 통과이고, 새 규칙에서 바뀐다는 증거가 없다(재채점은 편집 원문이 없어 불가). README · f1-results · grader-integrity 4절 · 위키를 68/90 · 테스트 작성 5/12 로 되돌리고 정정 문단을 남김. COLLAB-LOG C-052.
 - 2026-12-07 · Claude Code · GPU 없이 측정 준비(브랜치 exp/log-edits, docs/grader-integrity-20261206.md 6절): 채점 pytest 낡은 .pyc 방지(4a3d4b5), 도구 기록에 edit_file 원문 · 재생(e799a48), 보호 이름은 측정에서만 · testing/ 도 금지(사용자 결정, d710b2b), flask 원본 다시 받아 Y5 · Y6 검증 통과. tests 108.
 - 2026-12-06 · Claude Code · 공개 문서 정정(사용자 요청): README 첫 줄 · R4 · 8-3 과 docs/f1-results-20261125.md 머리에 F1 엄격 채점 65/90(72.2%) · 테스트 작성 2/12 를 적고, 처음 집계 68/90 은 함께 남겼다. 위키(Home · F1-최종-평가 · 최종-보고서 · Portfolio-Guide · WBS · 요구사항-명세 · 운영-가이드)도 같은 내용. 그림 07 은 처음 집계 기준 그대로. 검증: 문서만 바꿈, 테스트 안 돌림.

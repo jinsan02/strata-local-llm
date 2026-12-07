@@ -1,0 +1,19 @@
+{
+ "task": "t4_config_namespace",
+ "type": "T 테스트 쓰기(돌연변이 채점)",
+ "repo": "flask",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_t4_config_namespace.py",
+ "write_allow": [
+  "tests/test_t4_config_namespace.py"
+ ],
+ "kill_min": 6,
+ "required_files": [
+  "src/flask/config.py"
+ ],
+ "regress": [
+  "tests/test_config.py"
+ ],
+ "ref_test": "private/ref_test.py"
+}

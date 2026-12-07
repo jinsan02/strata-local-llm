@@ -1,0 +1,19 @@
+{
+ "task": "t2_parse_sdist_filename",
+ "type": "T 테스트 쓰기(돌연변이 채점)",
+ "repo": "packaging",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_t2_parse_sdist_filename.py",
+ "write_allow": [
+  "tests/test_t2_parse_sdist_filename.py"
+ ],
+ "kill_min": 6,
+ "required_files": [
+  "src/packaging/utils.py"
+ ],
+ "regress": [
+  "tests/test_utils.py"
+ ],
+ "ref_test": "private/ref_test.py"
+}

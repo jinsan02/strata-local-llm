@@ -1,0 +1,19 @@
+{
+ "task": "t3_version_properties",
+ "type": "T 테스트 쓰기(돌연변이 채점)",
+ "repo": "packaging",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_t3_version_properties.py",
+ "write_allow": [
+  "tests/test_t3_version_properties.py"
+ ],
+ "kill_min": 7,
+ "required_files": [
+  "src/packaging/version.py"
+ ],
+ "regress": [
+  "tests/test_version.py"
+ ],
+ "ref_test": "private/ref_test.py"
+}

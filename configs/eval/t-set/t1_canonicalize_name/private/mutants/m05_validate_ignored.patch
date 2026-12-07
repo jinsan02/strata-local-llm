@@ -1,0 +1,13 @@
+diff --git a/src/packaging/utils.py b/src/packaging/utils.py
+index bc31b32..c527f5e 100644
+--- a/src/packaging/utils.py
++++ b/src/packaging/utils.py
+@@ -114,7 +114,7 @@ def canonicalize_name(name: str, *, validate: bool = False) -> NormalizedName:
+     .. versionchanged:: 23.2
+        Added the *validate* keyword parameter.
+     """
+-    if validate and not _validate_regex.fullmatch(name):
++    if False and not _validate_regex.fullmatch(name):
+         raise InvalidName(f"name is invalid: {name!r}")
+     # Ensure all ``.`` and ``_`` are ``-``
+     # Emulates ``re.sub(r"[-_.]+", "-", name).lower()`` from PEP 503

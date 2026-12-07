@@ -1,0 +1,68 @@
+{
+ "t1_canonicalize_name": {
+  "V1_regress": true,
+  "regress": "50 passed, 0 failed, 0 errors",
+  "V2_ref": true,
+  "ref": "9/9 odd 0",
+  "V5_repeat": true,
+  "V3_weak": true,
+  "weak": "0/9",
+  "V4_empty": true,
+  "ok": true
+ },
+ "t2_parse_sdist_filename": {
+  "V1_regress": true,
+  "regress": "72 passed, 0 failed, 0 errors",
+  "V2_ref": true,
+  "ref": "8/8 odd 0",
+  "V5_repeat": true,
+  "V3_weak": true,
+  "weak": "0/8",
+  "V4_empty": true,
+  "ok": true
+ },
+ "t3_version_properties": {
+  "V1_regress": true,
+  "regress": "51378 passed, 0 failed, 0 errors",
+  "V2_ref": true,
+  "ref": "9/9 odd 0",
+  "V5_repeat": true,
+  "V3_weak": true,
+  "weak": "0/9",
+  "V4_empty": true,
+  "ok": true
+ },
+ "t4_config_namespace": {
+  "V1_regress": true,
+  "regress": "17 passed, 0 failed, 0 errors",
+  "V2_ref": true,
+  "ref": "8/8 odd 0",
+  "V5_repeat": true,
+  "V3_weak": true,
+  "weak": "0/8",
+  "V4_empty": true,
+  "ok": true
+ },
+ "t5_config_prefixed_env": {
+  "V1_regress": true,
+  "regress": "16 passed, 0 failed, 0 errors",
+  "V2_ref": true,
+  "ref": "8/8 odd 0",
+  "V5_repeat": true,
+  "V3_weak": true,
+  "weak": "0/8",
+  "V4_empty": true,
+  "ok": true
+ },
+ "t6_json_tag": {
+  "V1_regress": true,
+  "regress": "13 passed, 0 failed, 0 errors",
+  "V2_ref": true,
+  "ref": "10/10 odd 0",
+  "V5_repeat": true,
+  "V3_weak": true,
+  "weak": "0/10",
+  "V4_empty": true,
+  "ok": true
+ }
+}

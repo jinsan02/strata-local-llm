@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..7c655e32 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -138,7 +138,7 @@ class TagTuple(JSONTag):
+         return [self.serializer.tag(item) for item in value]
+ 
+     def to_python(self, value: t.Any) -> t.Any:
+-        return tuple(value)
++        return list(value)
+ 
+ 
+ class PassList(JSONTag):

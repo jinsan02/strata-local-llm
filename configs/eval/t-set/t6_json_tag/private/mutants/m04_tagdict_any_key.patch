@@ -1,0 +1,12 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..77458394 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -101,7 +101,6 @@ class TagDict(JSONTag):
+         return (
+             isinstance(value, dict)
+             and len(value) == 1
+-            and next(iter(value)) in self.serializer.tags
+         )
+ 
+     def to_json(self, value: t.Any) -> t.Any:

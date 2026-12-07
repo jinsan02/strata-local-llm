@@ -1,0 +1,13 @@
+diff --git a/src/packaging/version.py b/src/packaging/version.py
+index 1c17a9d..4b690cb 100644
+--- a/src/packaging/version.py
++++ b/src/packaging/version.py
+@@ -1010,7 +1010,7 @@ class Version(_BaseVersion):
+         >>> Version("1!1.2.3dev1+abc").public
+         '1!1.2.3.dev1'
+         """
+-        return str(self).split("+", 1)[0]
++        return str(self)
+ 
+     @property
+     def base_version(self) -> str:

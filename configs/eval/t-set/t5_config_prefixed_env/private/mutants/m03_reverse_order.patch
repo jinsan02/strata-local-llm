@@ -1,0 +1,13 @@
+diff --git a/src/flask/config.py b/src/flask/config.py
+index 5e48be33..a3f391f5 100644
+--- a/src/flask/config.py
++++ b/src/flask/config.py
+@@ -127,7 +127,7 @@ class Config(dict):
+         prefix = f"{prefix}_"
+         len_prefix = len(prefix)
+ 
+-        for key in sorted(os.environ):
++        for key in sorted(os.environ, reverse=True):
+             if not key.startswith(prefix):
+                 continue
+ 

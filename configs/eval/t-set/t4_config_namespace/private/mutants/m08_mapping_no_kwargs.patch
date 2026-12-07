@@ -1,0 +1,13 @@
+diff --git a/src/flask/config.py b/src/flask/config.py
+index 5e48be33..185a4618 100644
+--- a/src/flask/config.py
++++ b/src/flask/config.py
+@@ -290,7 +290,7 @@ class Config(dict):
+         mappings: t.Dict[str, t.Any] = {}
+         if mapping is not None:
+             mappings.update(mapping)
+-        mappings.update(kwargs)
++        mappings.update({})
+         for key, value in mappings.items():
+             if key.isupper():
+                 self[key] = value

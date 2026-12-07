@@ -1,0 +1,13 @@
+diff --git a/src/flask/config.py b/src/flask/config.py
+index 5e48be33..48341d79 100644
+--- a/src/flask/config.py
++++ b/src/flask/config.py
+@@ -99,7 +99,7 @@ class Config(dict):
+         return self.from_pyfile(rv, silent=silent)
+ 
+     def from_prefixed_env(
+-        self, prefix: str = "FLASK", *, loads: t.Callable[[str], t.Any] = json.loads
++        self, prefix: str = "APP", *, loads: t.Callable[[str], t.Any] = json.loads
+     ) -> bool:
+         """Load any environment variables that start with ``FLASK_``,
+         dropping the prefix from the env key for the config key. Values

@@ -1,0 +1,13 @@
+diff --git a/src/flask/config.py b/src/flask/config.py
+index 5e48be33..3f4d30ff 100644
+--- a/src/flask/config.py
++++ b/src/flask/config.py
+@@ -135,7 +135,7 @@ class Config(dict):
+ 
+             try:
+                 value = loads(value)
+-            except Exception:
++            except ValueError:
+                 # Keep the value as a string if loading failed.
+                 pass
+ 

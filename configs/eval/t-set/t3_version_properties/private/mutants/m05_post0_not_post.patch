@@ -1,0 +1,13 @@
+diff --git a/src/packaging/version.py b/src/packaging/version.py
+index 1c17a9d..a6d9597 100644
+--- a/src/packaging/version.py
++++ b/src/packaging/version.py
+@@ -1059,7 +1059,7 @@ class Version(_BaseVersion):
+         >>> Version("1.2.3.post1").is_postrelease
+         True
+         """
+-        return self.post is not None
++        return bool(self.post)
+ 
+     @property
+     def is_devrelease(self) -> bool:

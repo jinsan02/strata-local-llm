@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..e3a5b6e5 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -182,7 +182,7 @@ class TagMarkup(JSONTag):
+         return str(value.__html__())
+ 
+     def to_python(self, value: t.Any) -> t.Any:
+-        return Markup(value)
++        return str(value)
+ 
+ 
+ class TagUUID(JSONTag):

@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..35053980 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -273,7 +273,7 @@ class TaggedJSONSerializer:
+         key = tag.key
+ 
+         if key is not None:
+-            if not force and key in self.tags:
++            if key in self.tags:
+                 raise KeyError(f"Tag '{key}' is already registered.")
+ 
+             self.tags[key] = tag

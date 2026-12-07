@@ -1,0 +1,13 @@
+diff --git a/src/packaging/utils.py b/src/packaging/utils.py
+index bc31b32..690c9e0 100644
+--- a/src/packaging/utils.py
++++ b/src/packaging/utils.py
+@@ -340,7 +340,7 @@ def parse_sdist_filename(filename: str) -> tuple[NormalizedName, Version]:
+ 
+     .. _Source distribution format: https://packaging.python.org/specifications/source-distribution-format/#source-distribution-file-name
+     """
+-    if filename.endswith(".tar.gz"):
++    if filename.endswith(".tgz"):
+         file_stem = filename[: -len(".tar.gz")]
+     elif filename.endswith(".zip"):
+         file_stem = filename[: -len(".zip")]

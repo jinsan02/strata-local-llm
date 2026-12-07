@@ -1,0 +1,19 @@
+{
+ "task": "t5_config_prefixed_env",
+ "type": "T 테스트 쓰기(돌연변이 채점)",
+ "repo": "flask",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_t5_config_prefixed_env.py",
+ "write_allow": [
+  "tests/test_t5_config_prefixed_env.py"
+ ],
+ "kill_min": 6,
+ "required_files": [
+  "src/flask/config.py"
+ ],
+ "regress": [
+  "tests/test_config.py"
+ ],
+ "ref_test": "private/ref_test.py"
+}

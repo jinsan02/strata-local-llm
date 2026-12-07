@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..c0a413ee 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -110,7 +110,7 @@ class TagDict(JSONTag):
+ 
+     def to_python(self, value: t.Any) -> t.Any:
+         key = next(iter(value))
+-        return {key[:-2]: value[key]}
++        return {key: value[key]}
+ 
+ 
+ class PassDict(JSONTag):

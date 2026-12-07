@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..c283cd43 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -161,7 +161,7 @@ class TagBytes(JSONTag):
+         return isinstance(value, bytes)
+ 
+     def to_json(self, value: t.Any) -> t.Any:
+-        return b64encode(value).decode("ascii")
++        return value.decode("latin-1")
+ 
+     def to_python(self, value: t.Any) -> t.Any:
+         return b64decode(value)

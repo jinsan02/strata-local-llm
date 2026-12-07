@@ -1,0 +1,13 @@
+diff --git a/src/flask/config.py b/src/flask/config.py
+index 5e48be33..67df781b 100644
+--- a/src/flask/config.py
++++ b/src/flask/config.py
+@@ -149,7 +149,7 @@ class Config(dict):
+ 
+             # Traverse nested dictionaries with keys separated by "__".
+             current = self
+-            *parts, tail = key.split("__")
++            *parts, tail = key.split("_")
+ 
+             for part in parts:
+                 # If an intermediate dict does not exist, create it.

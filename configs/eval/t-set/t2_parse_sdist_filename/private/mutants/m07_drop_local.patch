@@ -1,0 +1,13 @@
+diff --git a/src/packaging/utils.py b/src/packaging/utils.py
+index bc31b32..2d70174 100644
+--- a/src/packaging/utils.py
++++ b/src/packaging/utils.py
+@@ -363,7 +363,7 @@ def parse_sdist_filename(filename: str) -> tuple[NormalizedName, Version]:
+     name = canonicalize_name(name_part)
+ 
+     try:
+-        version = Version(version_part)
++        version = Version(version_part.split("+")[0])
+     except InvalidVersion as e:
+         raise InvalidSdistFilename(
+             f"Invalid sdist filename (invalid version): {filename!r}"

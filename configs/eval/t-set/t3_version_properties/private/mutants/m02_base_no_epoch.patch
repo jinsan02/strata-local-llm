@@ -1,0 +1,13 @@
+diff --git a/src/packaging/version.py b/src/packaging/version.py
+index 1c17a9d..2905ed1 100644
+--- a/src/packaging/version.py
++++ b/src/packaging/version.py
+@@ -1031,7 +1031,7 @@ class Version(_BaseVersion):
+         release markers.
+         """
+         release_segment = ".".join(map(str, self._release))
+-        return f"{self._epoch}!{release_segment}" if self._epoch else release_segment
++        return release_segment
+ 
+     @property
+     def is_prerelease(self) -> bool:

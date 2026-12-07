@@ -1,0 +1,13 @@
+diff --git a/src/flask/config.py b/src/flask/config.py
+index 5e48be33..ee4145b4 100644
+--- a/src/flask/config.py
++++ b/src/flask/config.py
+@@ -335,7 +335,7 @@ class Config(dict):
+             else:
+                 key = k
+             if lowercase:
+-                key = key.lower()
++                key = key.upper()
+             rv[key] = v
+         return rv
+ 

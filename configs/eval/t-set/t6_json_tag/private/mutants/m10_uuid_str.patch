@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..c6715715 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -193,7 +193,7 @@ class TagUUID(JSONTag):
+         return isinstance(value, UUID)
+ 
+     def to_json(self, value: t.Any) -> t.Any:
+-        return value.hex
++        return str(value)
+ 
+     def to_python(self, value: t.Any) -> t.Any:
+         return UUID(value)

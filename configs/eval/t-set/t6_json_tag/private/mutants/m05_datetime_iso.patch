@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..bbbe7cd4 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -207,7 +207,7 @@ class TagDateTime(JSONTag):
+         return isinstance(value, datetime)
+ 
+     def to_json(self, value: t.Any) -> t.Any:
+-        return http_date(value)
++        return value.isoformat()
+ 
+     def to_python(self, value: t.Any) -> t.Any:
+         return parse_date(value)

@@ -1,0 +1,13 @@
+diff --git a/src/packaging/version.py b/src/packaging/version.py
+index 1c17a9d..d7dc025 100644
+--- a/src/packaging/version.py
++++ b/src/packaging/version.py
+@@ -1070,7 +1070,7 @@ class Version(_BaseVersion):
+         >>> Version("1.2.3.dev1").is_devrelease
+         True
+         """
+-        return self.dev is not None
++        return bool(self.dev)
+ 
+     @property
+     def major(self) -> int:

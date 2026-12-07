@@ -1,0 +1,13 @@
+diff --git a/src/flask/config.py b/src/flask/config.py
+index 5e48be33..5c33abb1 100644
+--- a/src/flask/config.py
++++ b/src/flask/config.py
+@@ -153,7 +153,7 @@ class Config(dict):
+ 
+             for part in parts:
+                 # If an intermediate dict does not exist, create it.
+-                if part not in current:
++                if True:
+                     current[part] = {}
+ 
+                 current = current[part]

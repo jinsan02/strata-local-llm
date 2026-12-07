@@ -1,0 +1,13 @@
+diff --git a/src/packaging/version.py b/src/packaging/version.py
+index 1c17a9d..88bba26 100644
+--- a/src/packaging/version.py
++++ b/src/packaging/version.py
+@@ -992,7 +992,7 @@ class Version(_BaseVersion):
+         'abc'
+         """
+         if self._local:
+-            return ".".join(str(x) for x in self._local)
++            return "-".join(str(x) for x in self._local)
+         else:
+             return None
+ 

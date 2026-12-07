@@ -1,0 +1,13 @@
+diff --git a/src/packaging/utils.py b/src/packaging/utils.py
+index bc31b32..483d0cd 100644
+--- a/src/packaging/utils.py
++++ b/src/packaging/utils.py
+@@ -81,7 +81,7 @@ _build_tag_regex = re.compile(r"(\d+)(.*)\Z", re.ASCII)
+ _wheel_name_regex = re.compile(r"^[\w._]+\Z", re.UNICODE)
+ 
+ 
+-def canonicalize_name(name: str, *, validate: bool = False) -> NormalizedName:
++def canonicalize_name(name: str, *, validate: bool = True) -> NormalizedName:
+     """
+     This function takes a valid Python package or extra name, and returns the
+     normalized form of it.

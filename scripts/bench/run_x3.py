@@ -81,7 +81,8 @@ PYX = r"C:\ProgramData\anaconda3\envs\x3_packaging\python.exe"
 COMMIT = "6a69a83d8d89c6a01d554a8ad1b420cbb45fb4bc"
 # 11-23 Y 세트(docs/new-tasks-plan-20261122.md · docs/y-set-20261123.md): 과제 세트 · 과제별 저장소 · setup_patch · 쓰기 허용 · 돌연변이 채점.
 # x3 세트는 예전과 같다(전역 SRC · COMMIT · PYX 를 그대로 쓴다).
-TASK_SETS = {"x3": TASKS, "y": rb.ROOT / "configs" / "eval" / "y-set"}
+TASK_SETS = {"x3": TASKS, "y": rb.ROOT / "configs" / "eval" / "y-set",
+             "t": rb.ROOT / "configs" / "eval" / "t-set"}   # 12-07 H13: 테스트 작성 6과제(make_t.py)
 # 11-24 F1 최종 평가(docs/final-eval-spec-20261124.md): 과제는 final_eval/<저장소>/ (git 제외, 튜닝 담당은 내용을 보지 않는다)
 FINAL_REPOS = {"attrs": ("7bfc49e9b22d5ba25b6e429524c3d49fee27cb36", "python-attrs/attrs"),
                "click": ("cf19179e8e2fd54c601378cec9e0d21bb12b6fb1", "pallets/click"),
@@ -1543,7 +1544,7 @@ def main() -> int:
     ap.add_argument("--budget", type=int, default=8192)
     ap.add_argument("--inputs", type=int, nargs="+", default=[0, 16384, 24320], help="preload 목표 입력 토큰. 0 = 필수 파일만")
     ap.add_argument("--tasks", nargs="+", default=["dg_group_names", "marker_extras", "version_bump"])
-    ap.add_argument("--task-set", choices=["x3", "y", *[f"final-{k}" for k in FINAL_REPOS]], default="x3", help="11-23: y = Y 세트(configs/eval/y-set, 과제별 저장소 · setup_patch · 돌연변이 채점)")
+    ap.add_argument("--task-set", choices=["x3", "y", "t", *[f"final-{k}" for k in FINAL_REPOS]], default="x3", help="11-23: y = Y 세트(configs/eval/y-set, 과제별 저장소 · setup_patch · 돌연변이 채점)")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--rep-start", type=int, default=1, help="반복 번호 시작 (H0 · H1 을 번갈아 돌릴 때 _r<n> 이 겹치지 않게)")
     ap.add_argument("--prefix", default="x3")

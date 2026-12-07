@@ -1,0 +1,13 @@
+diff --git a/src/packaging/version.py b/src/packaging/version.py
+index 1c17a9d..62c18f0 100644
+--- a/src/packaging/version.py
++++ b/src/packaging/version.py
+@@ -1081,7 +1081,7 @@ class Version(_BaseVersion):
+ 
+         .. versionadded:: 20.0
+         """
+-        return self.release[0] if len(self.release) >= 1 else 0
++        return self.release[-1] if len(self.release) >= 1 else 0
+ 
+     @property
+     def minor(self) -> int:

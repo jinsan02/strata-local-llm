@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..510fdfb6 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -305,7 +305,7 @@ class TaggedJSONSerializer:
+ 
+     def dumps(self, value: t.Any) -> str:
+         """Tag the value and dump it to a compact JSON string."""
+-        return dumps(self.tag(value), separators=(",", ":"))
++        return dumps(self.tag(value))
+ 
+     def loads(self, value: str) -> t.Any:
+         """Load data from a JSON string and deserialized any tagged objects."""

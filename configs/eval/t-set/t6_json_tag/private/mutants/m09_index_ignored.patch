@@ -1,0 +1,13 @@
+diff --git a/src/flask/json/tag.py b/src/flask/json/tag.py
+index 97f365a9..63d38a60 100644
+--- a/src/flask/json/tag.py
++++ b/src/flask/json/tag.py
+@@ -281,7 +281,7 @@ class TaggedJSONSerializer:
+         if index is None:
+             self.order.append(tag)
+         else:
+-            self.order.insert(index, tag)
++            self.order.append(tag)
+ 
+     def tag(self, value: t.Any) -> t.Dict[str, t.Any]:
+         """Convert a value to a tagged representation if necessary."""
