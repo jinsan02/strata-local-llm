@@ -197,6 +197,7 @@
 
 ## 최근 변경
 
+- 2026-12-07 · Claude Code · GPU 없이 측정 준비(브랜치 exp/log-edits, docs/grader-integrity-20261206.md 6절): 채점 pytest 낡은 .pyc 방지(4a3d4b5), 도구 기록에 edit_file 원문 · 재생(e799a48), 보호 이름은 측정에서만 · testing/ 도 금지(사용자 결정, d710b2b), flask 원본 다시 받아 Y5 · Y6 검증 통과. tests 108.
 - 2026-12-06 · Claude Code · 채점기 무결성(외부 검토 지적, 브랜치 exp/grader-strict 008c364, docs/grader-integrity-20261206.md): 숨은 테스트는 수집 수만큼 실제 실행 · 통과해야 통과, Y3 는 종료 코드 1 실패만 잡음, conftest 등 쓰기 금지. 원장 733행 중 F1 f6 3행만 통과 → 실패(F1 65/90), X3 · Y 기준선 그대로. GPU 안 씀.
 - 2026-12-06 · Claude Code · main 합치기: 실험 브랜치 exp/batch-plan · batch-integrity · symbol-id · batch-scope-ids · batch-near · conductor-ab(모두 main 위에 쌓여 있음)를 main 에 fast-forward(3078d39, 테스트 86 통과). STATE '지금' 의 11-24 대기 측정 줄 정리.
 - 2026-12-04 · Claude Code · 지휘자 A/B 36회(브랜치 exp/conductor-ab, docs/conductor-index-ab-20261203.md 6절): 설계를 사용자 결정으로 '직접(D0) vs 워커 위임(D1)' 으로 바꿈. X3 packaging 6과제 x 3회, 지휘자 claude-sonnet-5-5. D0 18/18 · D1 17/18, 가중 입력 D1 +38%(18쌍 중 16쌍), 시간 32초 vs 466초, code_index 0회 → 이 과제 크기에서 위임은 채택하지 않음. GPU 는 critconn 과 합의 뒤 09:42~12:18.

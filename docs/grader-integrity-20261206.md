@@ -43,5 +43,14 @@
 ## 5. 남은 것
 
 - F1 f6 의 skip 원인 확인(출제 쪽).
-- 실행 기록에 edit_file 의 new_string 을 남기지 않아 사후 재채점이 안 된다. 다음 측정부터 남길지 결정이 필요하다.
-- pluggy(F1)는 기존 테스트가 `testing/` 에 있는데 편집 금지는 `tests/` 뿐이다. 회귀 테스트를 모델이 고칠 수 있는 구멍이며, 막으면 모델에게 보이는 동작이 바뀌므로 이번에는 손대지 않았다.
+
+## 6. 12-07 후속 (GPU 없이)
+
+| 항목 | 커밋 | 내용 |
+| --- | --- | --- |
+| 낡은 .pyc | 4a3d4b5 `fix` | 전체 테스트에서 돌연변이 테스트가 0/3 으로 한 번 실패(반복 7회 중 1회). 같은 초 안에 같은 크기로 바뀐 소스는 남은 .pyc 의 mtime · 크기 검사를 통과해 옛 코드가 돈다. 채점 pytest 는 이제 `__pycache__` 를 지우고 `PYTHONDONTWRITEBYTECODE=1` 로 돈다. 고친 뒤 25회 모두 통과. 과거 영향은 돌연변이 '놓침' 쪽(통과를 부풀리지 않음)이며 회차를 특정할 수 없다 |
+| 편집 원문 기록 | e799a48 `feat` | `tools_r*.json` 의 edit_file 기록에 old_string · new_string 원문을 남기고, `replay_edits` 로 기록만으로 편집을 재생한다. 다음 측정부터 사후 재채점이 가능하다. 예전 기록은 원문이 없어 재생하지 않는다 |
+| 보호 범위 · testing/ | d710b2b `fix` | 12-06 의 conftest 등 쓰기 금지가 워커(실사용, `deny=()`)까지 막고 있었다 → 측정에서만 막는다. 사용자 결정으로 측정의 테스트 폴더를 `tests` · `testing` 둘로 둔다(pluggy 회귀 테스트 구멍 닫음) |
+| flask 원본 복원 | (저장소 밖) | 11-25 정리 때 백업 없이 지운 `work/swe/pallets__flask-5014-src` 를 사용자 승인으로 GitHub(pallets/flask)에서 다시 받아 7ee9ceb 로 고정. `selftest_y` 실패 0(Y6 숨은 14/14), `validate_y` Y5 참조 20/20 · Y6 14/14 통과 |
+
+확인: tests 108 통과, selftest tools · edit_apply · h10 · mask · reread · run_tests 실패 0. 모델이 쓰는 `run_tests` 도구는 하네스 동작이라 .pyc 처리를 바꾸지 않았다.
