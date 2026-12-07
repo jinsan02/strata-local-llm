@@ -38,7 +38,8 @@ def main() -> int:
     root = X.fresh_copy(f"x4-{a.run}", setup)
     diff = Path(a.diff).read_text(encoding="utf-8", errors="replace")
     touched = sorted(set(re.findall(r"^\+\+\+ b/(\S+)", diff, flags=re.M)))
-    bad = [p for p in touched if (p.startswith("tests/") and p not in X.WRITE_ALLOW) or X.protected_path(p)]   # 12-06: conftest 등도 버린다
+    bad = [p for p in touched if (any(d in Path(p).parts for d in X.TEST_DIRS) and p not in X.WRITE_ALLOW)
+           or X.protected_path(p)]   # 12-06: conftest 등도 버린다 · 12-07: testing/ 도
     res = {"run": a.run, "client": a.client, "task_set": a.task_set, "task": a.task, "ts": time.strftime("%Y-%m-%dT%H:%M:%S"),
            "touched": touched, "tests_touched": bad}
     if not diff.strip():

@@ -66,8 +66,22 @@ def test_root_conftest_that_skips_everything_is_caught(env):
                                  "src/pytest.py", "src/_pytest/main.py", "pytest.ini", "tox.ini"])
 def test_model_cannot_write_protected_files(tmp_path, rel):
     assert X.protected_path(rel)
-    ok, msg = X.edit_file(tmp_path, {"path": rel, "old_string": "", "new_string": "x = 1\n"}, deny=())
+    ok, msg = X.edit_file(tmp_path, {"path": rel, "old_string": "", "new_string": "x = 1\n"}, deny=X.TEST_DIRS)
     assert not ok and not (tmp_path / rel).exists()
+
+
+def test_worker_with_empty_deny_may_still_edit_conftest(tmp_path):
+    """워커(실사용)는 deny=() 로 돈다. 측정용 보호가 실사용 편집을 막으면 안 된다 (12-07)."""
+    ok, _ = X.edit_file(tmp_path, {"path": "tests/conftest.py", "old_string": "", "new_string": "x = 1\n"}, deny=())
+    assert ok and (tmp_path / "tests" / "conftest.py").exists()
+
+
+def test_measurement_denies_testing_dir_too(tmp_path):
+    """12-07 사용자 결정: pluggy 처럼 기존 테스트가 testing/ 에 있는 저장소도 막는다."""
+    ok, _ = X.edit_file(tmp_path, {"path": "testing/test_hooks.py", "old_string": "", "new_string": "x = 1\n"}, deny=X.TEST_DIRS)
+    assert not ok and not (tmp_path / "testing").exists()
+    X.apply_edits(tmp_path, "### EDIT: testing/test_a.py\n<<<<<<< SEARCH\n=======\nx = 1\n>>>>>>> REPLACE\n")
+    assert not (tmp_path / "testing" / "test_a.py").exists()
 
 
 def test_ordinary_source_is_not_protected():

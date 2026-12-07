@@ -95,7 +95,10 @@ REPOS.update({k: {"src": Path(f"C:/strata-lab/work/final/bundles/{k}.bundle"), "
                   "python": "C:/ProgramData/anaconda3/envs/final_eval/python.exe"} for k, (c, lab) in FINAL_REPOS.items()})
 REPO_LABEL = "pypa/packaging"
 WRITE_ALLOW: set[str] = set()   # Y3: tests/ 아래라도 이 경로는 모델이 만들 수 있다
-# 12-06 채점기 무결성: 위치와 상관없이 모델이 만들거나 고칠 수 없는 이름. pytest 수집 · 결과를 바꾸거나(conftest · 설정 파일)
+# 12-07 (사용자 결정): 측정에서 모델이 고칠 수 없는 테스트 폴더. pluggy(F1)는 기존 테스트가 testing/ 에 있다.
+# 워커(실사용)는 deny=() 로 돌므로 이 목록과 아래 보호 이름이 모두 걸리지 않는다.
+TEST_DIRS: tuple[str, ...] = ("tests", "testing")
+# 12-06 채점기 무결성 (측정에서만, deny 가 있을 때): 위치와 상관없이 모델이 만들거나 고칠 수 없는 이름. pytest 수집 · 결과를 바꾸거나(conftest · 설정 파일)
 # PYTHONPATH=src 에서 시작 시 불리거나(sitecustomize · usercustomize) pytest 를 가릴 수 있다(pytest.py · _pytest)
 PROTECTED_NAMES = frozenset({"conftest.py", "sitecustomize.py", "usercustomize.py", "pytest.py", "pytest.ini", "tox.ini"})
 PROTECTED_PARTS = frozenset({"_pytest"})
@@ -380,7 +383,7 @@ def _block_count(text: str, block: str) -> int:
 
 
 def apply_edits(root: Path, answer: str, candidates: list[str] | None = None,
-                deny: tuple[str, ...] = ("tests",)) -> tuple[int, list[str]]:
+                deny: tuple[str, ...] = TEST_DIRS) -> tuple[int, list[str]]:
     """(적용한 블록 수, 오류 목록). 형식 판정은 LAST_FORMAT 에 남긴다.
 
     엄격: `### EDIT: 경로` + SEARCH/REPLACE, SEARCH 가 파일과 정확히 일치.
@@ -418,7 +421,7 @@ def apply_edits(root: Path, answer: str, candidates: list[str] | None = None,
         done = False
         for tgt in targets:
             p = (root / tgt).resolve()
-            if root.resolve() not in p.parents or (tgt not in WRITE_ALLOW and any(d in Path(tgt).parts for d in deny)) or protected_path(tgt):
+            if root.resolve() not in p.parents or (tgt not in WRITE_ALLOW and any(d in Path(tgt).parts for d in deny)) or (deny and protected_path(tgt)):
                 continue
             if not search.strip():
                 if path:
@@ -791,7 +794,7 @@ def edit_file(root: Path, args: dict, deny: tuple[str, ...]) -> tuple[bool, str]
     if old is None or new is None:
         return False, "오류: path · old_string · new_string 이 모두 필요하다"
     p = (root / path).resolve()
-    if not path or root.resolve() not in p.parents or ".git" in p.parts or (path not in WRITE_ALLOW and any(d in Path(path).parts for d in deny)) or protected_path(path):
+    if not path or root.resolve() not in p.parents or ".git" in p.parts or (path not in WRITE_ALLOW and any(d in Path(path).parts for d in deny)) or (deny and protected_path(path)):
         return False, f"오류: 수정할 수 없는 경로 {path} (테스트 파일 · 저장소 밖 금지)"
     if old == "":
         if p.exists() and not (H10 and path in CREATED_FILES):
@@ -1091,7 +1094,7 @@ def edit_log_args(args: dict) -> dict:
             "old_string": old, "new_string": new}
 
 
-def replay_edits(root: Path, tool_log: list, deny: tuple[str, ...] = ("tests",)) -> tuple[int, int]:
+def replay_edits(root: Path, tool_log: list, deny: tuple[str, ...] = TEST_DIRS) -> tuple[int, int]:
     """tools_r*.json 의 성공한 edit_file 을 순서대로 새 사본에 다시 적용한다(사후 재채점용). (적용 수, 원문 없어 건너뛴 수)."""
     done = skipped = 0
     for t in tool_log:
@@ -1756,11 +1759,11 @@ def main() -> int:
                     a.run_tests_fn = make_run_tests(tcfg["regress"]) if a.run_tests == "on" else None
                     a.h8_task, a.h8_regress = task_txt, list(tcfg["regress"])   # H8 끝 검사: 지시문 원문 · 공개 회귀 테스트 파일
                     CREATED_FILES.clear()   # H10 c: 실행마다
-                    nr = navigate_loop(root, msgs, a, api_key, deny=("tests",))
+                    nr = navigate_loop(root, msgs, a, api_key, deny=TEST_DIRS)
                     tool_log, final, last_in = nr["tool_log"], nr["final"], nr["last_in"]
                     read = nav_read_ok(tool_log)
                     found = [f for f in tcfg["required_files"] if f in read]
-                    applied, errs, fmtn = nav_apply_final(root, nr, sorted(p for p in read if p), ("tests",))
+                    applied, errs, fmtn = nav_apply_final(root, nr, sorted(p for p in read if p), TEST_DIRS)
                     gr = safe_grade(root, tcfg, hidden_total) if applied else None
                     wall_ms = (time.perf_counter() - t_wall) * 1000
                     (run_dir / f"turns_r{i}.json").write_text(json.dumps(nr["turns"], ensure_ascii=False, indent=1), encoding="utf-8")
