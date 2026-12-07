@@ -497,8 +497,17 @@ def repair_feedback(errs: list[str], gr: dict | None) -> str:
     return head + "테스트 결과:\n" + gr["log"]
 
 
+def clear_pycache(root: Path) -> None:
+    """12-07: 같은 초 안에 같은 크기로 바뀐 소스(예: 돌연변이 `x + 1` → `x + 2`)는 남은 .pyc 의 mtime · 크기 검사를 통과해
+    옛 코드가 실행될 수 있다. 채점 전에 저장소 안 __pycache__ 를 지운다(.git · 숨은 폴더 제외)."""
+    for d in root.rglob("__pycache__"):
+        if ".git" not in d.parts:
+            shutil.rmtree(d, ignore_errors=True)
+
+
 def run_pytest(root: Path, files: list[str]) -> dict:
-    env = {**os.environ, "PYTHONPATH": str(root / "src")}
+    clear_pycache(root)
+    env = {**os.environ, "PYTHONPATH": str(root / "src"), "PYTHONDONTWRITEBYTECODE": "1"}   # 12-07: 낡은 .pyc 방지
     t0 = time.perf_counter()
     try:
         r = subprocess.run([PYX, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "--tb=short", *files],
