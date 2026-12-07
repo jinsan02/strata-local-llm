@@ -1082,6 +1082,30 @@ def _mask_desc(fn: str, args) -> str:
     return fn
 
 
+def edit_log_args(args: dict) -> dict:
+    """tools_r*.json 에 남길 edit_file 인자. 12-06: new_string 이 없어 y9t Y3 를 다시 채점하지 못했다
+    (docs/grader-integrity-20261206.md). 이제 old_string · new_string 원문을 모두 남겨 편집을 그대로 재생할 수 있다.
+    모델에게 가는 내용은 바뀌지 않는다(edit_file 결과는 마스킹 대상도 아니다)."""
+    old, new = args.get("old_string"), args.get("new_string")
+    return {"path": args.get("path"), "old_chars": len(old or ""), "new_chars": len(new or ""),
+            "old_string": old, "new_string": new}
+
+
+def replay_edits(root: Path, tool_log: list, deny: tuple[str, ...] = ("tests",)) -> tuple[int, int]:
+    """tools_r*.json 의 성공한 edit_file 을 순서대로 새 사본에 다시 적용한다(사후 재채점용). (적용 수, 원문 없어 건너뛴 수)."""
+    done = skipped = 0
+    for t in tool_log:
+        if t.get("tool") != "edit_file" or not t.get("ok"):
+            continue
+        a = t.get("args") or {}
+        if a.get("new_string") is None or a.get("old_string") is None:
+            skipped += 1
+            continue
+        ok, _ = edit_file(root, {"path": a.get("path"), "old_string": a["old_string"], "new_string": a["new_string"]}, deny)
+        done += ok
+    return done, skipped
+
+
 def mask_old_outputs(msgs: list, tool_meta: list, in_now: int, masked: set, mask_to: int = None, keep: int = None,
                      min_chars: int = None, cpt: float = None) -> tuple[int, int]:
     """tool_meta = [(msgs 위치, 도구 이름, 인자)] (도구 결과 순서), masked = 이미 지운 위치. 오래된 것부터 지운다. (지운 수, 지운 글자 수)."""
@@ -1317,10 +1341,9 @@ def navigate_loop(root: Path, msgs: list, a, api_key: str, deny: tuple[str, ...]
                             r_h8["edit_warnings"] += 1
                             H11_WARNS[0] += 1
                     r["edit_ok" if ok else "edit_fail"] += 1
-                    logged = {"path": args.get("path"), "old_chars": len(args.get("old_string") or ""),
-                              "new_chars": len(args.get("new_string") or "")}
-                    if EDIT_APPLY == "lenient":   # H7: 실패 원인을 나중에 볼 수 있게 방법과 old_string 원문을 남긴다
-                        logged.update({"how": LAST_EDIT_HOW[0], "old_string": args.get("old_string")})
+                    logged = edit_log_args(args)
+                    if EDIT_APPLY == "lenient":   # H7: 실패 원인을 나중에 볼 수 있게 적용 방법을 남긴다
+                        logged["how"] = LAST_EDIT_HOW[0]
                 else:
                     rkey = _reread_key(root, args) if reread_guard and fn == "read_file" else None
                     if rkey is not None and rkey in seen_reads:
