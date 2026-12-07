@@ -946,6 +946,18 @@ RUN_TESTS_TOOL = {"type": "function", "function": {"name": "run_tests",
                                  "파일 하나만. 결과: 종료 코드 · 통과/실패 수 · 첫 실패 · 재현 명령 (최대 120초)",
                   "parameters": {"type": "object", "properties": {"path": {"type": "string", "description": "예: tests/test_utils.py (선택)"}}}}}
 RUN_TESTS_NOTE = "run_tests 도구로 기존(공개) 테스트를 돌려 결과를 볼 수 있다. 새 기능을 채점하는 테스트는 비공개라 여기에 없다."
+# H13a (12-08): --run-tests tests-only 면 테스트 작성 과제(grade=mutants)에만 run_tests 를 준다. 다른 과제는 도구 목록 · 안내문 ·
+# config 가 off 와 같다. 테스트 작성 과제에선 인자 없이 부르면 쓸 테스트 파일(있으면)과 회귀 테스트를 함께 돈다.
+RUN_TESTS_NOTE_T = ("run_tests 도구로 테스트를 돌려 결과를 볼 수 있다. 인자 없이 부르면 네가 쓰는 테스트 파일(만들었으면)과 기존 테스트를, "
+                    "path 로 파일 하나만 돈다. 쓴 테스트는 지금(원본) 코드에서 모두 통과해야 한다.")
+# H13b (12-08): 테스트 작성 과제에서 모델이 일찍 끝내려 하면 하네스가 쓴 테스트 파일을 원본에서 한 번 돌려,
+# 없거나 실패면 결과를 주고 도구 턴을 최대 H13B_EXTRA 번 더 준다(한 실행에 한 번).
+H13B_EXTRA = 4
+
+
+def run_tests_mode(mode: str, task_cfg: dict) -> bool:
+    """H13a: 이 과제에 run_tests 를 줄지. on = 모든 과제, tests-only = 테스트 작성 과제(grade=mutants)만."""
+    return mode == "on" or (mode == "tests-only" and task_cfg.get("grade") == "mutants")
 
 
 def _first_failure(out: str) -> str:
@@ -969,8 +981,9 @@ def _first_failure(out: str) -> str:
     return "\n".join([block[0], "...", *tail])
 
 
-def make_run_tests(default_files: list[str]):
-    """작업 복사본(root)에서 공개 테스트를 도는 함수. (ok, 모델에 줄 문자열). ok=False 는 잘못된 경로 · 시간 초과뿐."""
+def make_run_tests(default_files: list[str], own_file: str | None = None):
+    """작업 복사본(root)에서 공개 테스트를 도는 함수. (ok, 모델에 줄 문자열). ok=False 는 잘못된 경로 · 시간 초과뿐.
+    own_file(H13a): 테스트 작성 과제에서 모델이 쓸 파일 — 인자 없이 부를 때 그 파일이 있으면 맨 앞에 넣는다."""
 
     def run_tests(root: Path, args: dict) -> tuple[bool, str]:
         path = str((args or {}).get("path") or "").strip()
@@ -981,7 +994,7 @@ def make_run_tests(default_files: list[str]):
                 return False, f"오류: tests/ 아래에 있는 테스트 파일만 돌릴 수 있다 ({path})"
             files = [target.relative_to(root.resolve()).as_posix()]
         else:
-            files = list(default_files)
+            files = ([own_file] if own_file and (root / own_file).is_file() else []) + list(default_files)
         cmd = [PYX, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "--tb=short", *files]
         env = {**os.environ, "PYTHONPATH": str(root / "src"), "PYTHONDONTWRITEBYTECODE": "1"}
         try:
@@ -1184,6 +1197,8 @@ def navigate_loop(root: Path, msgs: list, a, api_key: str, deny: tuple[str, ...]
     H11_WARNS[0] = 0
     h8_on = H8   # H8: 체크 턴은 한 번(예산 끝 또는 일찍 끝냈을 때), 그 뒤 도구 턴 최대 H8G.H8_EXTRA
     h8_state, eff_max = "none", a.max_steps
+    h13b_file = getattr(a, "h13b_file", None) if run_tests_fn is not None else None   # H13b: 테스트 작성 과제에서만 설정
+    r_h13b = {"state": "on" if h13b_file else "off", "step": None, "result": None}
     r_h8 = {"state": "on" if h8_on else "off", "trigger": None, "trigger_step": None, "gate_flags": None, "gate": None,
             "gate_ms": 0, "extra_tool_turns": 0, "edit_warnings": 0, "notice": False}
     counter = counter or (lambda m, t: count_exact(a.base_url, api_key, m, t))
@@ -1192,6 +1207,7 @@ def navigate_loop(root: Path, msgs: list, a, api_key: str, deny: tuple[str, ...]
          "edit_ok": 0, "edit_fail": 0, "fake_calls": 0, "bad_json": 0, "tool_errors": 0, "truncated_chars": 0, "budget_cuts": 0,
          "echo_chars": 0, "tests_runs": 0, "reread_skips": 0, "think_wraps": 0, "reasoning": []}
     r["h8"] = r_h8
+    r["h13b"] = r_h13b
 
     def _h8_check(step_i: int, trigger: str) -> None:
         t_g = time.perf_counter()
@@ -1221,7 +1237,7 @@ def navigate_loop(root: Path, msgs: list, a, api_key: str, deny: tuple[str, ...]
     final_turn = getattr(a, "final_turn", "none")
     forced, forced_steps = False, 0
     r["forced_turns"] = 0
-    for step in range(a.max_steps + FORCE_EDIT_TURNS + (H8G.H8_EXTRA + 2 if h8_on else 0)):
+    for step in range(a.max_steps + FORCE_EDIT_TURNS + (H8G.H8_EXTRA + 2 if h8_on else 0) + (H13B_EXTRA + 1 if h13b_file else 0)):
         if step >= eff_max and not forced:
             break
         exact = counter(msgs, [EDIT_TOOL] if forced and final_turn == "edit" else (None if forced else nav_tools))
@@ -1312,6 +1328,24 @@ def navigate_loop(root: Path, msgs: list, a, api_key: str, deny: tuple[str, ...]
                 eff_max = step + 2 + H8G.H8_EXTRA
                 _h8_check(step, "early")
                 continue
+            if h13b_file and r_h13b["state"] == "on" and not force:   # H13b: 끝내기 전 쓴 테스트를 원본에서 한 번 확인
+                r_h13b.update({"state": "checked", "step": step})
+                t_c = time.perf_counter()
+                if (root / h13b_file).is_file():
+                    _, out = run_tests_fn(root, {"path": h13b_file})
+                    m_rc = re.search(r"종료 코드 (\d+)", out)
+                    rc = int(m_rc.group(1)) if m_rc else -1
+                else:
+                    out, rc = f"{h13b_file} 이 없다.", None
+                r["tool_ms"] += (time.perf_counter() - t_c) * 1000
+                r_h13b["result"] = rc
+                if rc != 0:
+                    r_h13b["state"] = "retry"
+                    add_assistant({"role": "assistant", "content": content}, msg.get("reasoning_content") or "")
+                    msgs.append({"role": "user", "content": f"끝내기 전에 하네스가 {h13b_file} 을 지금(원본) 코드에서 돌렸다. 테스트는 원본에서 "
+                                 f"모두 통과해야 한다(원본이 맞다). 결과:\n{out}\n테스트를 고쳐라(도구 턴 최대 {H13B_EXTRA}번)."})
+                    eff_max = step + 2 + H13B_EXTRA
+                    continue
             r["final"] = content
             break
         add_assistant({"role": "assistant", "content": content, "tool_calls": calls}, msg.get("reasoning_content") or "")
@@ -1568,7 +1602,8 @@ def main() -> int:
                     help="H8 (11-23): 편집 검사 · 남은 턴 알림 · 끝 검사 + 요구사항 체크 턴(예산 밖 도구 턴 최대 2), T1 포함 (H7 = off)")
     ap.add_argument("--mask", choices=["off", "on"], default="off",
                     help="L2 (25-4): 입력이 MASK_AT 를 넘으면 오래된 큰 도구 결과를 자리표시로 바꿈 (H0 = off)")
-    ap.add_argument("--run-tests", choices=["off", "on"], default="off", help="Q15: 공개 테스트 도구 run_tests 를 줌 (H0 = off)")
+    ap.add_argument("--run-tests", choices=["off", "on", "tests-only"], default="off", help="Q15: 공개 테스트 도구 run_tests 를 줌 (H0 = off). tests-only = H13a, 테스트 작성 과제만")
+    ap.add_argument("--h13b", choices=["off", "on"], default="off", help="H13b: 테스트 작성 과제에서 끝내기 전 쓴 테스트를 원본에서 한 번 확인 (--run-tests tests-only 필요)")
     ap.add_argument("--preload-targets", choices=["off", "on"], default="off",
                     help="12-02 (docs/ontology-index-20261202.md): 과제 지시문에 이름이 나오는 함수를 필수 파일에서 찾아 본문(줄 번호)을 첫 메시지에 넣음. 숨은 테스트 · 정답 패치는 쓰지 않음")
     ap.add_argument("--sampling", choices=sorted(SAMPLING_SETS), default="card-general",
@@ -1740,16 +1775,18 @@ def main() -> int:
                 else:
                     # navigate
                     task_txt = (TASKS / task / "prompt.md").read_text(encoding="utf-8")
+                    rt_on = run_tests_mode(a.run_tests, tcfg)   # H13a: tests-only 면 테스트 작성 과제만
+                    rt_t = rt_on and tcfg.get("grade") == "mutants" and a.run_tests == "tests-only"
                     sys_txt = ("너는 pypa/packaging 저장소(고정 커밋)에서 작업하는 코딩 에이전트다. 파일은 미리 주어지지 않는다. "
                                "list_files · grep · read_file 도구로 필요한 코드를 찾아 읽고, edit_file 도구로 직접 고쳐라.")
                     sys_txt = sys_txt.replace("pypa/packaging", REPO_LABEL, 1)   # Y 세트: 과제 저장소 이름
                     pre_txt, pre_syms, pre_tok = (preload_targets(root, tcfg["required_files"], task_txt, PRELOAD_MAX_TOKENS)
                                                   if a.preload_targets == "on" else ("", [], 0))
-                    msgs = [{"role": "system", "content": sys_txt}, {"role": "user", "content": "### 과제\n" + task_txt + "\n\n" + (pre_txt + "\n\n" if pre_txt else "") + NAV_FORMAT + ("\n" + CODE_TOOLS_NOTE if a.code_tools == "on" else "") + ("\n" + RUN_TESTS_NOTE if a.run_tests == "on" else "")}]
+                    msgs = [{"role": "system", "content": sys_txt}, {"role": "user", "content": "### 과제\n" + task_txt + "\n\n" + (pre_txt + "\n\n" if pre_txt else "") + NAV_FORMAT + ("\n" + CODE_TOOLS_NOTE if a.code_tools == "on" else "") + ("\n" + (RUN_TESTS_NOTE_T if rt_t else RUN_TESTS_NOTE) if rt_on else "")}]
                     cfg = {"task": task, "mode": "navigate", "harness": a.harness, "commit": COMMIT, "tool_out_limit": TOOL_OUT_LIMIT,
                            "tool_out": a.tool_out, "reasoning_echo": a.reasoning_echo, "reasoning_budget": a.reasoning_budget or "answer_room", "final_turn": a.final_turn, "force_edit_turns": FORCE_EDIT_TURNS, **({"page_tokens": PAGE_TOKENS, "chars_per_token": CHARS_PER_TOKEN, "grep_hits": GREP_HITS,
                                                        "list_files": LIST_FILES} if a.tool_out == "paged" else {}),
-                           "tools": NAV_TOOLS + (CODE_TOOLS if a.code_tools == "on" else []) + ([RUN_TESTS_TOOL] if a.run_tests == "on" else []), "max_steps": a.max_steps, "budget": a.budget, "sampling": rb.SAMPLING, **({"seed_policy": SEED_POLICY} if a.seed_per_rep else {}), "server_config": server_cfg, **({"run_tests": "on", "run_tests_timeout": RUN_TESTS_TIMEOUT} if a.run_tests == "on" else {}), **({"edit_hint": "on", "edit_hint_lines": EDIT_HINT_LINES} if a.edit_hint == "on" else {}), **({"edit_apply": "lenient", "indent_shift_max": INDENT_SHIFT_MAX} if a.edit_apply == "lenient" else {}), **({"edit_strip": "on"} if a.edit_strip == "on" else {}), **({"h10": "on"} if a.h10 == "on" else {}), **({"h11": "on"} if a.h11 == "on" else {}), **({"mask": "on", "mask_at": MASK_AT, "mask_to": MASK_TO, "mask_keep": MASK_KEEP, "mask_min_chars": MASK_MIN_CHARS} if a.mask == "on" else {}),**force_note, **({"reread_guard": "on"} if a.reread_guard == "on" else {}), **({"syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.syntax_check == "on" else {}), **({"code_tools": "on", "code_tools_note": CODE_TOOLS_NOTE, "outline_max": OUTLINE_MAX, "symbol_max_lines": SYMBOL_MAX_LINES} if a.code_tools == "on" else {}), **({"preload_targets": "on", "preload_max_tokens": PRELOAD_MAX_TOKENS, "preload_symbols": pre_syms} if a.preload_targets == "on" else {}), **({"h8": "on", "h8_extra": H8G.H8_EXTRA, "h8_notice_left": H8G.H8_NOTICE_LEFT, "h8_test_timeout": H8G.TEST_TIMEOUT, "syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.h8 == "on" else {})}
+                           "tools": NAV_TOOLS + (CODE_TOOLS if a.code_tools == "on" else []) + ([RUN_TESTS_TOOL] if rt_on else []), "max_steps": a.max_steps, "budget": a.budget, "sampling": rb.SAMPLING, **({"seed_policy": SEED_POLICY} if a.seed_per_rep else {}), "server_config": server_cfg, **({"run_tests": "on", "run_tests_timeout": RUN_TESTS_TIMEOUT} if rt_on else {}), **({"run_tests_mode": "tests-only", "run_tests_note": RUN_TESTS_NOTE_T} if rt_t else {}), **({"h13b": "on", "h13b_extra": H13B_EXTRA} if rt_t and a.h13b == "on" else {}), **({"edit_hint": "on", "edit_hint_lines": EDIT_HINT_LINES} if a.edit_hint == "on" else {}), **({"edit_apply": "lenient", "indent_shift_max": INDENT_SHIFT_MAX} if a.edit_apply == "lenient" else {}), **({"edit_strip": "on"} if a.edit_strip == "on" else {}), **({"h10": "on"} if a.h10 == "on" else {}), **({"h11": "on"} if a.h11 == "on" else {}), **({"mask": "on", "mask_at": MASK_AT, "mask_to": MASK_TO, "mask_keep": MASK_KEEP, "mask_min_chars": MASK_MIN_CHARS} if a.mask == "on" else {}),**force_note, **({"reread_guard": "on"} if a.reread_guard == "on" else {}), **({"syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.syntax_check == "on" else {}), **({"code_tools": "on", "code_tools_note": CODE_TOOLS_NOTE, "outline_max": OUTLINE_MAX, "symbol_max_lines": SYMBOL_MAX_LINES} if a.code_tools == "on" else {}), **({"preload_targets": "on", "preload_max_tokens": PRELOAD_MAX_TOKENS, "preload_symbols": pre_syms} if a.preload_targets == "on" else {}), **({"h8": "on", "h8_extra": H8G.H8_EXTRA, "h8_notice_left": H8G.H8_NOTICE_LEFT, "h8_test_timeout": H8G.TEST_TIMEOUT, "syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.h8 == "on" else {})}
                     if a.task_set != "x3":
                         cfg.update({"task_set": a.task_set, "repo": tcfg.get("repo", "packaging"), "setup_patch": tcfg.get("setup_patch"),
                                     "grade": tcfg.get("grade", "hidden"), "write_allow": sorted(WRITE_ALLOW)})
@@ -1757,7 +1794,8 @@ def main() -> int:
                     (run_dir / "config.json").write_bytes(rb.canon(cfg))
                     (run_dir / "env.json").write_bytes(rb.canon(env))
                     t_wall = time.perf_counter()
-                    a.run_tests_fn = make_run_tests(tcfg["regress"]) if a.run_tests == "on" else None
+                    a.run_tests_fn = make_run_tests(tcfg["regress"], tcfg["test_file"] if rt_t else None) if rt_on else None
+                    a.h13b_file = tcfg["test_file"] if rt_t and a.h13b == "on" else None
                     a.h8_task, a.h8_regress = task_txt, list(tcfg["regress"])   # H8 끝 검사: 지시문 원문 · 공개 회귀 테스트 파일
                     CREATED_FILES.clear()   # H10 c: 실행마다
                     nr = navigate_loop(root, msgs, a, api_key, deny=TEST_DIRS)
