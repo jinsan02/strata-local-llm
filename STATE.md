@@ -5,7 +5,7 @@
 ## 지금
 
 - 마지막 갱신: 2026-12-06
-- 단계: **X4(실사용 흐름) 진행 중.** 하네스 · 샘플링 · 양자화(Q1 종료) · 엔진(E2 채택, E1 보류, E3 미채택 11-24) · 문맥 길이(64K) 탐색은 끝났다. **F1 최종 평가 끝(11-25): 68/90 (75.6%)** — [`docs/f1-results-20261125.md`](docs/f1-results-20261125.md). **12-06 엄격 채점으로는 65/90 (72.2%)**: f6 attrs 3회가 숨은 테스트 일부 미실행인데 통과로 세졌다(skip 의도 여부 확인 전) — [`docs/grader-integrity-20261206.md`](docs/grader-integrity-20261206.md). **라우팅 실사용 시연 끝(11-26)**: 요청 5건 중 2건을 티켓 5개로 나눠 위임 → done 5/5, 1건은 위임 전 확인이 거절해 직접 — [`docs/route-demo-20261126.md`](docs/route-demo-20261126.md). 남은 것 = 최종 보고 정리. 이전 '지금' 문단 원문은 [`docs/state-archive-20261124.md`](docs/state-archive-20261124.md)
+- 단계: **X4(실사용 흐름) 진행 중.** 하네스 · 샘플링 · 양자화(Q1 종료) · 엔진(E2 채택, E1 보류, E3 미채택 11-24) · 문맥 길이(64K) 탐색은 끝났다. **F1 최종 평가 끝(11-25): 68/90 (75.6%)** — [`docs/f1-results-20261125.md`](docs/f1-results-20261125.md). (12-06 에 65/90 으로 적었던 것은 점검 오류로 12-07 되돌림 — [`docs/grader-integrity-20261206.md`](docs/grader-integrity-20261206.md) 4절.) **라우팅 실사용 시연 끝(11-26)**: 요청 5건 중 2건을 티켓 5개로 나눠 위임 → done 5/5, 1건은 위임 전 확인이 거절해 직접 — [`docs/route-demo-20261126.md`](docs/route-demo-20261126.md). 남은 것 = 최종 보고 정리. 이전 '지금' 문단 원문은 [`docs/state-archive-20261124.md`](docs/state-archive-20261124.md)
 - **운영 설정**: M0(Qwen3.6-35B-A3B UD-Q4_K_XL) · E2(E2a 켬) · 서버 64K · 노력치 high(강제 턴 55,296 · 호출 20) · 하네스 **H12**(H9 + H10 + H11, 11-25 채택 — [`docs/h12-results-20261125.md`](docs/h12-results-20261125.md)) · card-coding. 워커 `configs/worker.json` 도 H12 (9b2e80d)
 - **기준선**: X3 `x3h12` 23/30 · Y `y12` 24/30 (이전 H9: `x3h9` 24/30 · `y9` 21/30). 약점은 Y 의 테스트 쓰기 0/5 · flask 여러 곳 1/5, X3 metadata 2/5
 - **사용 형태 (11-24)**: 본체 안에서 쓴다. 서버 127.0.0.1(`scripts/local/strata-up.ps1` · `strata-status.ps1` · `strata-down.ps1`), 주 경로 = 워커(MCP `delegate_code_task`), 대화형 = 본체 Claude Code(`scripts/local/claude-desk.ps1 -TestEnv packaging|flask`, 모델이 pytest 실행 가능 · 인터넷 차단). 노트북에서 쓰려면 `strata-up.ps1 -Tailscale`
@@ -197,6 +197,7 @@
 
 ## 최근 변경
 
+- 2026-12-07 · Claude Code · F1 정정 되돌림(사용자 승인): 12-06 의 'F1 65/90' 은 내 점검 오류였다. f6 attrs 의 9/10 · 8/10 · 9/10 은 테스트 작성 과제의 잡은 돌연변이 수로 기준을 넘은 정상 통과이고, 새 규칙에서 바뀐다는 증거가 없다(재채점은 편집 원문이 없어 불가). README · f1-results · grader-integrity 4절 · 위키를 68/90 · 테스트 작성 5/12 로 되돌리고 정정 문단을 남김. COLLAB-LOG C-052.
 - 2026-12-07 · Claude Code · GPU 없이 측정 준비(브랜치 exp/log-edits, docs/grader-integrity-20261206.md 6절): 채점 pytest 낡은 .pyc 방지(4a3d4b5), 도구 기록에 edit_file 원문 · 재생(e799a48), 보호 이름은 측정에서만 · testing/ 도 금지(사용자 결정, d710b2b), flask 원본 다시 받아 Y5 · Y6 검증 통과. tests 108.
 - 2026-12-06 · Claude Code · 공개 문서 정정(사용자 요청): README 첫 줄 · R4 · 8-3 과 docs/f1-results-20261125.md 머리에 F1 엄격 채점 65/90(72.2%) · 테스트 작성 2/12 를 적고, 처음 집계 68/90 은 함께 남겼다. 위키(Home · F1-최종-평가 · 최종-보고서 · Portfolio-Guide · WBS · 요구사항-명세 · 운영-가이드)도 같은 내용. 그림 07 은 처음 집계 기준 그대로. 검증: 문서만 바꿈, 테스트 안 돌림.
 - 2026-12-06 · Claude Code · 채점기 무결성(외부 검토 지적, 브랜치 exp/grader-strict 008c364, docs/grader-integrity-20261206.md): 숨은 테스트는 수집 수만큼 실제 실행 · 통과해야 통과, Y3 는 종료 코드 1 실패만 잡음, conftest 등 쓰기 금지. 원장 733행 중 F1 f6 3행만 통과 → 실패(F1 65/90), X3 · Y 기준선 그대로. GPU 안 씀.
