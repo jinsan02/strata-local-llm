@@ -55,7 +55,9 @@ DEFAULTS = {"harness": "H0", "tool_out": "chars", "reasoning_echo": "none", "fin
             "syntax_check": "off", "code_tools": "off", "edit_strip": "off", "h10": "off", "h11": "off",
             # 12-02 경량 색인(docs/ontology-index-20261202.md). scope_check 는 모델 입력을 바꾸지 않는 사후 경고라 켜 둔다.
             # preload_targets 는 모델 입력을 바꾸므로 30회 짝 비교 전까지 끈다.
-            "scope_check": "on", "preload_targets": "off", "preload_max_tokens": 6000}
+            "scope_check": "on", "preload_targets": "off", "preload_max_tokens": 6000,
+            # 12-08 H13a(docs/h13-plan-20261207.md): tests-only = 테스트 작성 티켓에만 run_tests 도구(T 27/30 vs 8/30, Y3 3/5 vs 0/5)
+            "run_tests_mode": "off"}
 
 
 def load_cfg(override: dict | None = None) -> dict:
@@ -250,8 +252,9 @@ def preload_block(repo: str, ref: str, targets: dict | None, max_tokens: int) ->
 
 
 def build_msgs(repo_name: str, task: str, files: list[str], test_cmd: str | None, extra: str = "", code_tools: bool = False,
-               preload: str = "") -> list:
+               preload: str = "", run_tests: bool = False) -> list:
     read_tools = "list_files · grep · read_file" + (" · outline · read_symbol" if code_tools else "")
+    all_tools = read_tools + " · edit_file" + (" · run_tests" if run_tests else "")
     sys_txt = (f"너는 로컬 코딩 워커다. 저장소 {repo_name} 의 작업 트리에서 주어진 작업 하나만 한다. 파일은 미리 주어지지 않는다. "
                f"{read_tools} 도구로 필요한 코드를 찾아 읽고, edit_file 도구로 직접 고쳐라. "
                "작업에 필요한 파일만 고치고, 관계없는 정리 · 리팩터링 · 서식 변경은 하지 마라.")
@@ -261,11 +264,14 @@ def build_msgs(repo_name: str, task: str, files: list[str], test_cmd: str | None
     if preload:
         parts.append(preload)
     if test_cmd:
-        parts.append(f"### 확인\n수정이 끝나면 하네스가 `{test_cmd}` 를 돌려 확인한다. 너는 명령을 실행할 수 없다.")
+        parts.append(f"### 확인\n수정이 끝나면 하네스가 `{test_cmd}` 를 돌려 확인한다. "
+                     + ("너는 셸 명령은 실행할 수 없고, 테스트는 run_tests 도구로 돌린다." if run_tests else "너는 명령을 실행할 수 없다."))
     if extra:
         parts.append(extra)
-    parts.append(f"수정은 edit_file 도구로 직접 하라(필요하면 여러 번). 사용할 수 있는 도구는 {read_tools} · edit_file 뿐이다. "
+    parts.append(f"수정은 edit_file 도구로 직접 하라(필요하면 여러 번). 사용할 수 있는 도구는 {all_tools} 뿐이다. "
                  "수정을 마쳤으면 도구 없이 무엇을 바꿨는지 짧게 답하고 끝내라.")
+    if run_tests:
+        parts.append(x3.RUN_TESTS_NOTE_T)
     if code_tools:
         parts.append(x3.CODE_TOOLS_NOTE)
     return [{"role": "system", "content": sys_txt}, {"role": "user", "content": "\n\n".join(parts)}]
@@ -370,7 +376,9 @@ def _delegate(task: str, repo: str, ref: str | None = None, files: list[str] | N
         preload = (preload_block(str(root), base_commit, targets, int(cfg["preload_max_tokens"]))
                    if cfg["preload_targets"] == "on" else "")
         rec.update(targets=targets, preload_chars=len(preload))
-        msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload)
+        tw = test_write_files(task, files, targets) if cfg.get("run_tests_mode") == "tests-only" else None   # H13a
+        rec.update(run_tests=tw)
+        msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload, run_tests=tw is not None)
         ladder = effort_ladder(effort, cfg, test_cmd, repair)
         escalate = cfg["retry"] == "escalate" and effort is not None
         rec.update(effort=effort, ladder=ladder, server_ctx=ctx)
@@ -378,8 +386,11 @@ def _delegate(task: str, repo: str, ref: str | None = None, files: list[str] | N
         for n, lvl in enumerate(ladder):
             if n and escalate:   # 자동 올리기: 실패한 시도는 버리고 한 단계 높은 노력치로 처음부터
                 reset_tree(root)
-                msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload)
+                msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload, run_tests=tw is not None)
             a = loop_args(cfg, base, max_steps, ctx, lvl)
+            if tw is not None:   # H13a: 테스트 작성 티켓 - 쓴 테스트를 원본에서 돌려 볼 수 있게
+                a.run_tests_fn = x3.make_run_tests(tw["default"], tw["own"], test_dirs=TEST_DIRS_W,
+                                                   pythonpath=lambda r: os.pathsep.join([str(r / "src"), str(r)]))
             x3.CREATED_FILES.clear()   # H10 c: 시도마다
             nr = x3.navigate_loop(root, msgs, a, key, deny=(), chat=chat, counter=counter)
             read = x3.nav_read_ok(nr["tool_log"])
@@ -395,7 +406,7 @@ def _delegate(task: str, repo: str, ref: str | None = None, files: list[str] | N
                 break
             if not escalate:
                 cur, _ = diff_of(root)
-                msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload, extra=(
+                msgs = build_msgs(name, task, files, test_cmd, code_tools=code_tools, preload=preload, run_tests=tw is not None, extra=(
                     "### 이전 시도\n이미 아래 변경이 작업 트리에 적용돼 있다. 테스트가 실패했다. 한 번만 더 고칠 기회가 있다.\n\n"
                     f"```diff\n{cur[-6000:]}\n```\n\n테스트 출력 끝부분:\n```\n{test['tail']}\n```"))
         diff, stat = diff_of(root)
@@ -435,6 +446,29 @@ PRE_CTX_SHARE = 0.5           # 먼저 볼 파일 합계(토큰 추정 = 바이�
 PRE_SHORT_TASK = 20           # 이보다 짧은 작업 설명은 경고
 CONDUCTOR_WORDS = ("설계", "조사", "원인을 찾", "원인 분석", "전체 리팩터", "아키텍처", "마이그레이션",
                    "design", "investigate", "root cause", "architecture", "migrate")
+TEST_DIRS_W = ("tests", "test", "testing")
+
+
+def is_test_path(f: str) -> bool:
+    return Path(f).parts[0] in ("tests", "test") if Path(f).parts else False
+
+
+def is_test_write(task: str, files: list[str], new_files: set) -> bool:
+    """테스트 작성 티켓인가 (위임 전 확인과 H13a 가 같은 판정을 쓴다)."""
+    impl_new = any(not is_test_path(f) for f in new_files)       # R1: 구현 새 파일이 첫 줄에 있으면 테스트 작성 일이 아니다
+    return bool(TESTWRITE_RE.search(task or "") or (files and all(is_test_path(f) for f in files) and not impl_new))
+
+
+def test_write_files(task: str, files: list[str], targets: dict | None) -> dict | None:
+    """H13a: 테스트 작성 티켓이면 {'own': 쓸 테스트 파일, 'default': 인자 없이 돌릴 다른 테스트 파일}, 아니면 None."""
+    new_files = set(targets["new_files"]) if targets else set()
+    if not is_test_write(task, files, new_files):
+        return None
+    cands = [f for f in [*sorted(new_files), *files] if is_test_path(f) and f.endswith(".py")]
+    own = cands[0] if cands else None
+    return {"own": own, "default": [f for f in dict.fromkeys(cands) if f != own]}
+
+
 TESTWRITE_RE = re.compile(r"테스트\S*\s*(를|을)?\s*(새로\s*)?(작성|추가|써|만들)|write\s+(a\s+|the\s+)?tests?|add\s+tests?", re.I)
 HANDOFF_NEXT = {
     "rejected": "티켓을 고쳐(reasons 참고) 다시 맡기거나, 위임 기준 밖이면 지휘자가 직접 한다.",
@@ -527,10 +561,10 @@ def precheck(task: str, repo: str, ref: str | None, files: list[str], test_cmd: 
             except Exception:  # noqa: BLE001
                 hint = ""
         warns.append("test_cmd 가 없어 결과를 자동 확인하지 못한다. 지휘자가 diff 를 직접 검토한다" + hint)
-    is_test_path = lambda f: Path(f).parts[0] in ("tests", "test")  # noqa: E731
-    impl_new = any(not is_test_path(f) for f in new_files)       # R1: 구현 새 파일이 첫 줄에 있으면 테스트 작성 일이 아니다
-    if TESTWRITE_RE.search(t) or (files and all(is_test_path(f) for f in files) and not impl_new):
-        warns.append("테스트 작성 작업은 측정상 약하다(y9 의 y3 0/5, import 오류). 지휘자가 하거나 결과를 꼼꼼히 본다")
+    if is_test_write(t, files, new_files):
+        warns.append("테스트 작성 작업이다. " + ("run_tests 도구를 준다(H13a: T 27/30, Y3 3/5). 쓴 테스트는 원본 동작을 그대로 굳히므로, "
+                     "원본이 맞는지 · 빠진 경우가 없는지 지휘자가 본다" if cfg.get("run_tests_mode") == "tests-only"
+                     else "측정상 약하다(y9 의 y3 0/5, import 오류). 지휘자가 하거나 결과를 꼼꼼히 본다"))
     hit = [k for k in CONDUCTOR_WORDS if k.lower() in t.lower()]
     if hit:
         warns.append(f"지휘자 쪽 일로 보이는 말이 있다({', '.join(hit)}). 설계 · 조사 · 큰 리팩터링은 맡기지 않는다")

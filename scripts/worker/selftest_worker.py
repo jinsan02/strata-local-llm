@@ -191,6 +191,34 @@ def main() -> int:
     print("9 실패 넘기기:", ok9, r9["status"])
     fails += [] if ok9 else ["9"]
 
+    # 10) H13a: 테스트 작성 티켓에만 run_tests. 쓴 테스트가 원본에서 실패 -> 결과를 보고 고침 -> 통과
+    tools_seen, outs = [], []
+    replies10 = iter([
+        call("edit_file", {"path": "tests/test_calc.py", "old_string": "", "new_string": "import calc\n\n\ndef test_add():\n    assert calc.add(2, 3) == 5\n"}),
+        call("run_tests", {}),
+        call("edit_file", {"path": "tests/test_calc.py", "old_string": "== 5", "new_string": "== -1"}),
+        call("run_tests", {"path": "tests/test_calc.py"}),
+        text("테스트를 썼다")])
+
+    def chat10(base, key, msgs, mt, timeout, tools):
+        tools_seen.append([t["function"]["name"] for t in (tools or [])])
+        outs.extend(m["content"] for m in msgs[-1:] if m["role"] == "tool")
+        return next(replies10), 1.0
+    r10 = w.delegate("calc.add 의 테스트를 tests/test_calc.py 에 새로 작성하라. 원본 동작 그대로 확인한다.", str(src),
+                     files=["tests/test_calc.py"], chat=chat10, counter=lambda m, t: 500, keep_worktree=False, force=True,
+                     cfg_override={"run_tests_mode": "tests-only"})
+    tools_off = []
+
+    def chat10b(base, key, msgs, mt, timeout, tools):
+        tools_off.append([t["function"]["name"] for t in (tools or [])])
+        return text("끝"), 1.0
+    w.delegate("calc.py 의 add 와 sub 가 반대로 계산한다. 고쳐라.", str(src), files=["calc.py"], chat=chat10b,
+               counter=lambda m, t: 500, keep_worktree=False, cfg_override={"run_tests_mode": "tests-only"})
+    ok10 = ("run_tests" in tools_seen[0] and "run_tests" not in tools_off[0] and len(outs) >= 4
+            and "종료 코드 1" in outs[1] and "종료 코드 0" in outs[3] and "+    assert calc.add(2, 3) == -1" in r10.get("diff", ""))
+    print("10 H13a 테스트 작성 티켓 run_tests:", ok10, r10["status"], [o[:20] for o in outs])
+    fails += [] if ok10 else ["10"]
+
     # 정리
     w.drop_tree(r["worker_id"])
     subprocess.run(["git", "worktree", "prune"], cwd=src, capture_output=True)

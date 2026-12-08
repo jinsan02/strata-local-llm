@@ -981,22 +981,26 @@ def _first_failure(out: str) -> str:
     return "\n".join([block[0], "...", *tail])
 
 
-def make_run_tests(default_files: list[str], own_file: str | None = None):
-    """작업 복사본(root)에서 공개 테스트를 도는 함수. (ok, 모델에 줄 문자열). ok=False 는 잘못된 경로 · 시간 초과뿐.
-    own_file(H13a): 테스트 작성 과제에서 모델이 쓸 파일 — 인자 없이 부를 때 그 파일이 있으면 맨 앞에 넣는다."""
+def make_run_tests(default_files: list[str], own_file: str | None = None, test_dirs: tuple[str, ...] = ("tests",),
+                   pythonpath=None):
+    """작업 복사본(root)에서 공개 테스트를 도는 함수. (ok, 모델에 줄 문자열). ok=False 는 잘못된 경로 · 시간 초과 · 돌릴 파일 없음.
+    own_file(H13a): 테스트 작성 과제에서 모델이 쓸 파일 — 인자 없이 부를 때 그 파일이 있으면 맨 앞에 넣는다.
+    test_dirs · pythonpath(root -> 문자열): 워커용. 기본값은 측정(run_x3)과 같다(tests/ · root/src)."""
 
     def run_tests(root: Path, args: dict) -> tuple[bool, str]:
         path = str((args or {}).get("path") or "").strip()
         if path:
             target = (root / path).resolve()
-            tests_dir = (root / "tests").resolve()
-            if tests_dir not in target.parents or target.suffix != ".py" or not target.is_file() or "x3_hidden" in target.name:
-                return False, f"오류: tests/ 아래에 있는 테스트 파일만 돌릴 수 있다 ({path})"
+            in_tests = any((root / d).resolve() in target.parents for d in test_dirs)
+            if not in_tests or target.suffix != ".py" or not target.is_file() or "x3_hidden" in target.name:
+                return False, f"오류: {'/ · '.join(test_dirs)}/ 아래에 있는 테스트 파일만 돌릴 수 있다 ({path})"
             files = [target.relative_to(root.resolve()).as_posix()]
         else:
             files = ([own_file] if own_file and (root / own_file).is_file() else []) + list(default_files)
+            if not files:
+                return False, "오류: 돌릴 테스트 파일이 아직 없다. 테스트 파일을 먼저 만들거나 path 로 파일 하나를 지정하라"
         cmd = [PYX, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "addopts=", "--tb=short", *files]
-        env = {**os.environ, "PYTHONPATH": str(root / "src"), "PYTHONDONTWRITEBYTECODE": "1"}
+        env = {**os.environ, "PYTHONPATH": pythonpath(root) if pythonpath else str(root / "src"), "PYTHONDONTWRITEBYTECODE": "1"}
         try:
             r = subprocess.run(cmd, cwd=root, capture_output=True, text=True, errors="replace", timeout=RUN_TESTS_TIMEOUT, env=env)
         except subprocess.TimeoutExpired:

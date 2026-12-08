@@ -20,5 +20,6 @@
  "test_timeout": 600,
  "h10": "on",
  "h11": "on",
- "preload_targets": "on"
+ "preload_targets": "on",
+ "run_tests_mode": "tests-only"
 }
