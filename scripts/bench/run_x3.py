@@ -955,6 +955,52 @@ RUN_TESTS_NOTE_T = ("run_tests 도구로 테스트를 돌려 결과를 볼 수 �
 H13B_EXTRA = 4
 
 
+# 12-08 H15(docs/h15-plan-20261208.md): 학습으로 만든 지침(플레이북)을 과제 본문 뒤에 넣는다. 기본 꺼짐 = 기존과 출력 동일.
+PLAYBOOK_MAX_CHARS = 4500   # 약 1,500 토큰(CHARS_PER_TOKEN 3.0). 64K 맥락 보호
+PLAYBOOK_HEAD = "### 작업 지침 (이전 과제들에서 정리한 일반 지침. 이 과제와 맞지 않는 항목은 무시해도 된다)\n"
+EVAL_SET_KEYS = ("x3", "y", "t")   # 최종 판정용 세트. 플레이북이 이 과제들을 가리키면 안 된다
+
+
+def eval_leak_terms() -> set[str]:
+    """평가 세트(X3 · Y · T)를 가리키는 이름: 과제 이름 · 숨은 테스트 함수 이름 · 테스트 파일 이름 · 지시문의 `밑줄_이름`."""
+    terms: set[str] = set()
+    for key in EVAL_SET_KEYS:
+        for d in sorted(q for q in Path(TASK_SETS[key]).iterdir() if (q / "task.json").exists()):
+            terms.add(d.name)
+            tc = json.loads((d / "task.json").read_text(encoding="utf-8"))
+            if tc.get("test_file"):
+                terms.add(Path(tc["test_file"]).name)
+            h = d / "private" / "test_x3_hidden.py"
+            if h.exists():
+                terms.update(re.findall(r"^def (test_\w+)", h.read_text(encoding="utf-8"), flags=re.M))
+            pm = d / "prompt.md"
+            if pm.exists():
+                terms.update(w for w in re.findall(r"`([A-Za-z_][\w.]*_[\w.]*)`", pm.read_text(encoding="utf-8"))
+                             if len(w) >= 6 and not w.startswith("__"))
+    return terms
+
+
+def playbook_leaks(text: str, terms: set[str]) -> list[str]:
+    return sorted(t for t in terms if re.search(r"(?<![\w.])" + re.escape(t) + r"(?!\w)", text))
+
+
+def load_playbook(path: Path, terms: set[str] | None = None) -> dict:
+    """읽고 길이 · 누출을 검사한다. 어기면 실행을 멈춘다(SystemExit)."""
+    text = path.read_text(encoding="utf-8").strip()
+    if not text:
+        raise SystemExit(f"플레이북이 비었다: {path}")
+    if len(text) > PLAYBOOK_MAX_CHARS:
+        raise SystemExit(f"플레이북이 {len(text)}자 > 상한 {PLAYBOOK_MAX_CHARS}자: {path}")
+    hits = playbook_leaks(text, eval_leak_terms() if terms is None else terms)
+    if hits:
+        raise SystemExit(f"플레이북이 평가 세트 이름을 담고 있다(누출): {', '.join(hits[:10])}")
+    return {"text": text, "sha256": rb.sha256_bytes(text.encode("utf-8")), "chars": len(text)}
+
+
+def playbook_block(pb: dict | None) -> str:
+    return (PLAYBOOK_HEAD + pb["text"] + "\n\n") if pb else ""
+
+
 def run_tests_mode(mode: str, task_cfg: dict) -> bool:
     """H13a: 이 과제에 run_tests 를 줄지. on = 모든 과제, tests-only = 테스트 작성 과제(grade=mutants)만."""
     return mode == "on" or (mode == "tests-only" and task_cfg.get("grade") == "mutants")
@@ -1607,6 +1653,7 @@ def main() -> int:
     ap.add_argument("--mask", choices=["off", "on"], default="off",
                     help="L2 (25-4): 입력이 MASK_AT 를 넘으면 오래된 큰 도구 결과를 자리표시로 바꿈 (H0 = off)")
     ap.add_argument("--run-tests", choices=["off", "on", "tests-only"], default="off", help="Q15: 공개 테스트 도구 run_tests 를 줌 (H0 = off). tests-only = H13a, 테스트 작성 과제만")
+    ap.add_argument("--playbook", default=None, help="H15: 플레이북 파일(과제 본문 뒤 '작업 지침' 절로 넣음, navigate 만). 기본 없음")
     ap.add_argument("--h13b", choices=["off", "on"], default="off", help="H13b: 테스트 작성 과제에서 끝내기 전 쓴 테스트를 원본에서 한 번 확인 (--run-tests tests-only 필요)")
     ap.add_argument("--preload-targets", choices=["off", "on"], default="off",
                     help="12-02 (docs/ontology-index-20261202.md): 과제 지시문에 이름이 나오는 함수를 필수 파일에서 찾아 본문(줄 번호)을 첫 메시지에 넣음. 숨은 테스트 · 정답 패치는 쓰지 않음")
@@ -1625,6 +1672,9 @@ def main() -> int:
     ap.add_argument("--model-id", default="M0", help="원장 model_id · 실행 이름 (M0 = Unsloth UD-Q4_K_XL)")
     ap.add_argument("--model-sha256", default=None, help="M0 가 아니면 필수 (모델 파일 sha256)")
     a = ap.parse_args()
+    PB = load_playbook(Path(a.playbook)) if a.playbook else None   # H15
+    if PB and a.mode != "navigate":
+        raise SystemExit("--playbook 은 navigate 모드에서만 쓴다")
     if a.model_id == "M0":
         a.model_sha256 = a.model_sha256 or M0_SHA
         assert a.model_sha256 == M0_SHA, "M0 sha256 이 다르다"
@@ -1786,8 +1836,8 @@ def main() -> int:
                     sys_txt = sys_txt.replace("pypa/packaging", REPO_LABEL, 1)   # Y 세트: 과제 저장소 이름
                     pre_txt, pre_syms, pre_tok = (preload_targets(root, tcfg["required_files"], task_txt, PRELOAD_MAX_TOKENS)
                                                   if a.preload_targets == "on" else ("", [], 0))
-                    msgs = [{"role": "system", "content": sys_txt}, {"role": "user", "content": "### 과제\n" + task_txt + "\n\n" + (pre_txt + "\n\n" if pre_txt else "") + NAV_FORMAT + ("\n" + CODE_TOOLS_NOTE if a.code_tools == "on" else "") + ("\n" + (RUN_TESTS_NOTE_T if rt_t else RUN_TESTS_NOTE) if rt_on else "")}]
-                    cfg = {"task": task, "mode": "navigate", "harness": a.harness, "commit": COMMIT, "tool_out_limit": TOOL_OUT_LIMIT,
+                    msgs = [{"role": "system", "content": sys_txt}, {"role": "user", "content": "### 과제\n" + task_txt + "\n\n" + playbook_block(PB) + (pre_txt + "\n\n" if pre_txt else "") + NAV_FORMAT + ("\n" + CODE_TOOLS_NOTE if a.code_tools == "on" else "") + ("\n" + (RUN_TESTS_NOTE_T if rt_t else RUN_TESTS_NOTE) if rt_on else "")}]
+                    cfg = {"task": task, "mode": "navigate", "harness": a.harness, **({"playbook_sha256": PB["sha256"], "playbook_chars": PB["chars"]} if PB else {}), "commit": COMMIT, "tool_out_limit": TOOL_OUT_LIMIT,
                            "tool_out": a.tool_out, "reasoning_echo": a.reasoning_echo, "reasoning_budget": a.reasoning_budget or "answer_room", "final_turn": a.final_turn, "force_edit_turns": FORCE_EDIT_TURNS, **({"page_tokens": PAGE_TOKENS, "chars_per_token": CHARS_PER_TOKEN, "grep_hits": GREP_HITS,
                                                        "list_files": LIST_FILES} if a.tool_out == "paged" else {}),
                            "tools": NAV_TOOLS + (CODE_TOOLS if a.code_tools == "on" else []) + ([RUN_TESTS_TOOL] if rt_on else []), "max_steps": a.max_steps, "budget": a.budget, "sampling": rb.SAMPLING, **({"seed_policy": SEED_POLICY} if a.seed_per_rep else {}), "server_config": server_cfg, **({"run_tests": "on", "run_tests_timeout": RUN_TESTS_TIMEOUT} if rt_on else {}), **({"run_tests_mode": "tests-only", "run_tests_note": RUN_TESTS_NOTE_T} if rt_t else {}), **({"h13b": "on", "h13b_extra": H13B_EXTRA} if rt_t and a.h13b == "on" else {}), **({"edit_hint": "on", "edit_hint_lines": EDIT_HINT_LINES} if a.edit_hint == "on" else {}), **({"edit_apply": "lenient", "indent_shift_max": INDENT_SHIFT_MAX} if a.edit_apply == "lenient" else {}), **({"edit_strip": "on"} if a.edit_strip == "on" else {}), **({"h10": "on"} if a.h10 == "on" else {}), **({"h11": "on"} if a.h11 == "on" else {}), **({"mask": "on", "mask_at": MASK_AT, "mask_to": MASK_TO, "mask_keep": MASK_KEEP, "mask_min_chars": MASK_MIN_CHARS} if a.mask == "on" else {}),**force_note, **({"reread_guard": "on"} if a.reread_guard == "on" else {}), **({"syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.syntax_check == "on" else {}), **({"code_tools": "on", "code_tools_note": CODE_TOOLS_NOTE, "outline_max": OUTLINE_MAX, "symbol_max_lines": SYMBOL_MAX_LINES} if a.code_tools == "on" else {}), **({"preload_targets": "on", "preload_max_tokens": PRELOAD_MAX_TOKENS, "preload_symbols": pre_syms} if a.preload_targets == "on" else {}), **({"h8": "on", "h8_extra": H8G.H8_EXTRA, "h8_notice_left": H8G.H8_NOTICE_LEFT, "h8_test_timeout": H8G.TEST_TIMEOUT, "syntax_check": "on", "syntax_context": SYNTAX_CONTEXT} if a.h8 == "on" else {})}
