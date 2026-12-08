@@ -1,0 +1,133 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/flask/config.py"
+  },
+  "ok": true,
+  "out_chars": 19,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/*config*"
+  },
+  "ok": true,
+  "out_chars": 100,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/config.py"
+  },
+  "ok": true,
+  "out_chars": 15191,
+  "truncated": 3191
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_config.py"
+  },
+  "ok": true,
+  "out_chars": 7352,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t5_config_prefixed_env.py",
+   "old_chars": 0,
+   "new_chars": 8379,
+   "old_string": "",
+   "new_string": "\"\"\"Tests for Config.from_prefixed_env that document and verify current behavior.\n\nThese tests ensure the current implementation works correctly. If someone\nchanges the implementation and breaks any of these tests, they'll know.\n\"\"\"\n\nimport json\nimport pytest\n\nfrom flask import Config\n\n\ndef test_from_prefixed_env_basic_prefix(monkeypatch):\n    \"\"\"Env vars starting with FLASK_ are loaded, stripping the prefix.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_DEBUG\": \"1\", \"OTHER_KEY\": \"x\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"DEBUG\"] == 1\n    assert \"OTHER_KEY\" not in cfg\n\n\ndef test_from_prefixed_env_underscore_separator(monkeypatch):\n    \"\"\"Only vars with prefix_ (prefix followed by underscore) are matched.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_DEBUG\": \"1\",\n            \"FLASKXDEBUG\": \"2\",  # no underscore after prefix\n            \"FLASK_\": \"3\",  # empty key after prefix_\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"DEBUG\"] == 1\n    # FLASKXDEBUG doesn't start with \"FLASK_\"\n    assert \"FLASKXDEBUG\" not in cfg\n    # FLASK_ -> key is empty string after stripping \"FLASK_\"\n    assert cfg[\"\"] == 3\n\n\ndef test_from_prefixed_env_custom_prefix(monkeypatch):\n    \"\"\"A custom prefix works the same way.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\"MYAPP_SECRET\": \"s3cret\", \"FLASK_DEBUG\": \"1\"},\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env(prefix=\"MYAPP\")\n    assert cfg[\"SECRET\"] == \"s3cret\"\n    assert \"DEBUG\" not in cfg\n\n\ndef test_from_prefixed_env_json_numbers(monkeypatch):\n    \"\"\"JSON numbers are parsed to int/float.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_INT_VAL\": \"42\",\n            \"FLASK_FLOAT_VAL\": \"3.14\",\n            \"FLASK_NEGATIVE\": \"-7\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"INT_VAL\"] == 42\n    assert cfg[\"FLOAT_VAL\"] == 3.14\n    assert cfg[\"NEGATIVE\"] == -7\n\n\ndef test_from_prefixed_env_json_booleans(monkeypatch):\n    \"\"\"JSON booleans are parsed to True/False.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_BOOL_TRUE\": \"true\",\n            \"FLASK_BOOL_FALSE\": \"false\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"BOOL_TRUE\"] is True\n    assert cfg[\"BOOL_FALSE\"] is False\n\n\ndef test_from_prefixed_env_json_null(monkeypatch):\n    \"\"\"JSON null is parsed to None.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_NULL_VAL\": \"null\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"NULL_VAL\"] is None\n\n\ndef test_from_prefixed_env_json_lists(monkeypatch):\n    \"\"\"JSON lists are parsed to Python lists.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\"FLASK_LIST_VAL\": '[1, \"two\", true]'},\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"LIST_VAL\"] == [1, \"two\", True]\n\n\ndef test_from_prefixed_env_json_objects(monkeypatch):\n    \"\"\"JSON objects are parsed to Python dicts.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\"FLASK_OBJ_VAL\": '{\"a\": 1, \"b\": 2}'},\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"OBJ_VAL\"] == {\"a\": 1, \"b\": 2}\n\n\ndef test_from_prefixed_env_load_failure_keeps_string(monkeypatch):\n    \"\"\"If loads raises an exception, the raw string value is kept.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_GOOD\": \"42\",\n            \"FLASK_BAD\": \"{not json}\",\n            \"FLASK_QUOTED\": '\"still a string\"',\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"GOOD\"] == 42\n    assert cfg[\"BAD\"] == \"{not json}\"\n    # JSON string literal parses to a string value, which is fine\n    assert cfg[\"QUOTED\"] == \"still a string\"\n\n\ndef test_from_prefixed_env_custom_loads(monkeypatch):\n    \"\"\"A custom loads function is used for value conversion.\"\"\"\n    def custom_loads(s):\n        return int(s) * 2\n\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_VAL\": \"21\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env(loads=custom_loads)\n    assert cfg[\"VAL\"] == 42\n\n\ndef test_from_prefixed_env_custom_loads_exception(monkeypatch):\n    \"\"\"If custom loads raises, the raw string is kept.\"\"\"\n    def bad_loads(s):\n        raise ValueError(\"can't parse\")\n\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_VAL\": \"hello\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env(loads=bad_loads)\n    assert cfg[\"VAL\"] == \"hello\"\n\n\ndef test_from_prefixed_env_nested_keys_creates_intermediate_dicts(monkeypatch):\n    \"\"\"__ in key creates nested dicts; intermediate dicts are created.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\"FLASK_A__B__C\": \"deep\"},\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"A\"][\"B\"][\"C\"] == \"deep\"\n\n\ndef test_from_prefixed_env_nested_keys_preserves_existing_dict(monkeypatch):\n    \"\"\"If an intermediate key already exists as a dict, it's used.\"\"\"\n    cfg = Config(\".\")\n    cfg[\"A\"] = {\"B\": \"existing\"}\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\"FLASK_A__B__C\": \"deep\"},\n    )\n    cfg.from_prefixed_env()\n    assert cfg[\"A\"][\"B\"][\"C\"] == \"deep\"\n    # The existing key is preserved\n    assert cfg[\"A\"][\"B\"] == \"existing\"\n\n\ndef test_from_prefixed_env_nested_keys_partial(monkeypatch):\n    \"\"\"Setting a nested key doesn't overwrite sibling keys.\"\"\"\n    cfg = Config(\".\")\n    cfg[\"A\"] = {\"B\": \"existing\"}\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\"FLASK_A__C\": \"new\"},\n    )\n    cfg.from_prefixed_env()\n    assert cfg[\"A\"][\"B\"] == \"existing\"\n    assert cfg[\"A\"][\"C\"] == \"new\"\n\n\ndef test_from_prefixed_env_sorted_order(monkeypatch):\n    \"\"\"Keys are processed in sorted order, so later keys can override earlier ones.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_Z_KEY\": \"z_value\",\n            \"FLASK_A_KEY\": \"a_value\",\n            \"FLASK_M_KEY\": \"m_value\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    # All keys should be present\n    assert cfg[\"Z_KEY\"] == \"z_value\"\n    assert cfg[\"A_KEY\"] == \"a_value\"\n    assert cfg[\"M_KEY\"] == \"m_value\"\n\n\ndef test_from_prefixed_env_sorted_order_override(monkeypatch):\n    \"\"\"When the same config key appears from different env vars, sorted order determines the winner.\"\"\"\n    # Both FLASK_KEY_A and FLASK_KEY_B map to different keys, but let's test\n    # that processing order is deterministic (sorted).\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_Z\": \"last_alphabetically\",\n            \"FLASK_A\": \"first_alphabetically\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"Z\"] == \"last_alphabetically\"\n    assert cfg[\"A\"] == \"first_alphabetically\"\n\n\ndef test_from_prefixed_env_returns_true(monkeypatch):\n    \"\"\"from_prefixed_env returns True on success.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_X\": \"1\"})\n    cfg = Config(\".\")\n    assert cfg.from_prefixed_env() is True\n\n\ndef test_from_prefixed_env_empty_env(monkeypatch):\n    \"\"\"With no matching env vars, the config is unchanged.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"OTHER_VAR\": \"value\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert len(cfg) == 0\n\n\ndef test_from_prefixed_env_multiple_nested_levels(monkeypatch):\n    \"\"\"Multiple __ separators create multiple levels of nesting.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\"FLASK_A__B__C__D__E\": \"deep_value\"},\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"A\"][\"B\"][\"C\"][\"D\"][\"E\"] == \"deep_value\"\n\n\ndef test_from_prefixed_env_nested_with_non_nested(monkeypatch):\n    \"\"\"Nested and non-nested keys can coexist.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_SIMPLE\": \"simple_value\",\n            \"FLASK_A__B\": \"nested_value\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"SIMPLE\"] == \"simple_value\"\n    assert cfg[\"A\"][\"B\"] == \"nested_value\"\n\n\ndef test_from_prefixed_env_nested_existing_not_overwritten(monkeypatch):\n    \"\"\"Existing nested structure is not overwritten, only new keys added.\"\"\"\n    cfg = Config(\".\")\n    cfg[\"A\"] = {\"B\": {\"C\": \"original\"}}\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\"FLASK_A__B__D\": \"new\"},\n    )\n    cfg.from_prefixed_env()\n    assert cfg[\"A\"][\"B\"][\"C\"] == \"original\"\n    assert cfg[\"A\"][\"B\"][\"D\"] == \"new\"\n",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 55,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/*.py",
+   "pattern": "pytest"
+  },
+  "ok": true,
+  "out_chars": 3866,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/conftest.py",
+   "pattern": "monkeypatch"
+  },
+  "ok": true,
+  "out_chars": 1607,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/conftest.py"
+  },
+  "ok": true,
+  "out_chars": 6650,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_config.py",
+   "pattern": "from_prefixed_env"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/conftest.py",
+   "pattern": "monkeypatch"
+  },
+  "ok": true,
+  "out_chars": 1607,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_config.py",
+   "pattern": "from_prefixed_env"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/conftest.py",
+   "pattern": "monkeypatch"
+  },
+  "ok": true,
+  "out_chars": 1607,
+  "truncated": 0
+ }
+]

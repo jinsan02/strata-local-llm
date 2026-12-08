@@ -1,0 +1,223 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 595,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/version.py"
+  },
+  "ok": true,
+  "out_chars": 14566,
+  "truncated": 2566
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/version.py",
+   "start_line": 327
+  },
+  "ok": true,
+  "out_chars": 16010,
+  "truncated": 4010
+ },
+ {
+  "step": 4,
+  "tool": "read_file",
+  "args": {
+   "start_line": 627,
+   "path": "src/packaging/version.py"
+  },
+  "ok": true,
+  "out_chars": 15206,
+  "truncated": 3206
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/version.py",
+   "start_line": 933
+  },
+  "ok": true,
+  "out_chars": 12766,
+  "truncated": 766
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "pattern": "canonicalize_version",
+   "path_glob": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_y_canonicalize_version.py",
+   "old_chars": 0,
+   "new_chars": 11858,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\n\"\"\"Tests for canonicalize_version that pin its current behaviour.\n\nIf someone changes canonicalize_version or any code it calls\n(Version.__init__, Version._trim_release, Version.__str__),\nthese tests will fail and alert them.\n\"\"\"\n\nimport pytest\n\nfrom packaging.utils import canonicalize_version\nfrom packaging.version import InvalidVersion, Version\n\n\n# ---------------------------------------------------------------------------\n# Basic string input – valid versions\n# ---------------------------------------------------------------------------\n\nclass TestBasicStringInput:\n    \"\"\"canonicalize_version accepts version strings and returns a canonical\n    string representation.\"\"\"\n\n    def test_simple_release(self):\n        assert canonicalize_version(\"1.0.1\") == \"1.0.1\"\n\n    def test_two_part_release(self):\n        assert canonicalize_version(\"1.0\") == \"1\"\n\n    def test_single_part_release(self):\n        assert canonicalize_version(\"1\") == \"1\"\n\n    def test_zero(self):\n        assert canonicalize_version(\"0\") == \"0\"\n\n    def test_zero_zero(self):\n        assert canonicalize_version(\"0.0\") == \"0\"\n\n    def test_many_trailing_zeros(self):\n        assert canonicalize_version(\"1.4.0.0.0\") == \"1.4\"\n\n    def test_no_trailing_zeros(self):\n        assert canonicalize_version(\"1.2.3\") == \"1.2.3\"\n\n    def test_all_zeros_except_first(self):\n        assert canonicalize_version(\"2.0.0\") == \"2\"\n\n\n# ---------------------------------------------------------------------------\n# strip_trailing_zero option\n# ---------------------------------------------------------------------------\n\nclass TestStripTrailingZeroOption:\n    \"\"\"The strip_trailing_zero parameter controls whether trailing zeros in\n    the release segment are removed.\"\"\"\n\n    def test_default_strips_trailing_zeros(self):\n        assert canonicalize_version(\"1.0.0\") == \"1\"\n\n    def test_strip_true_explicit(self):\n        assert canonicalize_version(\"1.0.0\", strip_trailing_zero=True) == \"1\"\n\n    def test_strip_false_preserves_zeros(self):\n        assert canonicalize_version(\"1.0.0\", strip_trailing_zero=False) == \"1.0.0\"\n\n    def test_strip_false_preserves_many_zeros(self):\n        assert canonicalize_version(\"1.4.0.0.0\", strip_trailing_zero=False) == \"1.4.0.0.0\"\n\n    def test_strip_false_no_change_when_no_trailing_zeros(self):\n        assert canonicalize_version(\"1.2.3\", strip_trailing_zero=False) == \"1.2.3\"\n\n    def test_strip_false_single_zero(self):\n        assert canonicalize_version(\"0.0\", strip_trailing_zero=False) == \"0.0\"\n\n    def test_strip_true_single_zero(self):\n        assert canonicalize_version(\"0.0\", strip_trailing_zero=True) == \"0\"\n\n\n# ---------------------------------------------------------------------------\n# Invalid version strings – returned unaltered\n# ---------------------------------------------------------------------------\n\nclass TestInvalidVersionStrings:\n    \"\"\"Invalid version strings are returned as-is without modification.\"\"\"\n\n    def test_random_text(self):\n        assert canonicalize_version(\"foo bar baz\") == \"foo bar baz\"\n\n    def test_empty_string(self):\n        assert canonicalize_version(\"\") == \"\"\n\n    def test_invalid_characters(self):\n        assert canonicalize_version(\"1.0.0.0a\") == \"1.0.0.0a\"\n\n    def test_double_dot(self):\n        assert canonicalize_version(\"1..2\") == \"1..2\"\n\n    def test_leading_dot(self):\n        assert canonicalize_version(\".1\") == \".1\"\n\n    def test_negative(self):\n        assert canonicalize_version(\"-1\") == \"-1\"\n\n    def test_version_with_extra_text(self):\n        assert canonicalize_version(\"1.0.0-beta\") == \"1.0.0-beta\"\n\n\n# ---------------------------------------------------------------------------\n# Version object input\n# ---------------------------------------------------------------------------\n\nclass TestVersionObjectInput:\n    \"\"\"canonicalize_version also accepts Version instances.\"\"\"\n\n    def test_version_object_simple(self):\n        v = Version(\"1.0.1\")\n        assert canonicalize_version(v) == \"1.0.1\"\n\n    def test_version_object_trailing_zeros(self):\n        v = Version(\"1.0.0\")\n        assert canonicalize_version(v) == \"1\"\n\n    def test_version_object_strip_false(self):\n        v = Version(\"1.0.0\")\n        assert canonicalize_version(v, strip_trailing_zero=False) == \"1.0.0\"\n\n    def test_version_object_many_trailing_zeros(self):\n        v = Version(\"1.4.0.0.0\")\n        assert canonicalize_version(v) == \"1.4\"\n\n    def test_version_object_zero(self):\n        v = Version(\"0\")\n        assert canonicalize_version(v) == \"0\"\n\n\n# ---------------------------------------------------------------------------\n# Epoch handling\n# ---------------------------------------------------------------------------\n\nclass TestEpoch:\n    \"\"\"Epochs are preserved in canonical output.\"\"\"\n\n    def test_epoch_default(self):\n        assert canonicalize_version(\"1!1.0.0\") == \"1!1\"\n\n    def test_epoch_strip_false(self):\n        assert canonicalize_version(\"1!1.0.0\", strip_trailing_zero=False) == \"1!1.0.0\"\n\n    def test_epoch_version_object(self):\n        v = Version(\"1!1.0.0\")\n        assert canonicalize_version(v) == \"1!1\"\n\n    def test_epoch_no_trailing_zeros(self):\n        assert canonicalize_version(\"2!1.2.3\") == \"2!1.2.3\"\n\n\n# ---------------------------------------------------------------------------\n# Pre-release segments\n# ---------------------------------------------------------------------------\n\nclass TestPreRelease:\n    \"\"\"Pre-release segments (alpha, beta, rc) are preserved.\"\"\"\n\n    def test_alpha(self):\n        assert canonicalize_version(\"1.0a1\") == \"1.0a1\"\n\n    def test_alpha_trailing_zeros(self):\n        assert canonicalize_version(\"1.0.0a1\") == \"1.0a1\"\n\n    def test_alpha_strip_false(self):\n        assert canonicalize_version(\"1.0.0a1\", strip_trailing_zero=False) == \"1.0.0a1\"\n\n    def test_beta(self):\n        assert canonicalize_version(\"1.0b2\") == \"1.0b2\"\n\n    def test_rc(self):\n        assert canonicalize_version(\"1.0rc1\") == \"1.0rc1\"\n\n    def test_full_spelling_alpha(self):\n        assert canonicalize_version(\"1.0alpha1\") == \"1.0a1\"\n\n    def test_full_spelling_beta(self):\n        assert canonicalize_version(\"1.0beta2\") == \"1.0b2\"\n\n    def test_full_spelling_pre(self):\n        assert canonicalize_version(\"1.0pre1\") == \"1.0rc1\"\n\n    def test_full_spelling_preview(self):\n        assert canonicalize_version(\"1.0preview1\") == \"1.0rc1\"\n\n    def test_full_spelling_rev(self):\n        # \"rev\" normalises to \"post\", not pre-release\n        assert canonicalize_version(\"1.0rev1\") == \"1.0.post1\"\n\n\n# ---------------------------------------------------------------------------\n# Post-release segments\n# ---------------------------------------------------------------------------\n\nclass TestPostRelease:\n    \"\"\"Post-release segments are preserved.\"\"\"\n\n    def test_post_simple(self):\n        assert canonicalize_version(\"1.0.post1\") == \"1.0.post1\"\n\n    def test_post_with_trailing_zeros(self):\n        assert canonicalize_version(\"1.0.0.post1\") == \"1.0.post1\"\n\n    def test_post_strip_false(self):\n        assert canonicalize_version(\"1.0.0.post1\", strip_trailing_zero=False) == \"1.0.0.post1\"\n\n    def test_post_dash_form(self):\n        assert canonicalize_version(\"1.0-1\") == \"1.0.post1\"\n\n\n# ---------------------------------------------------------------------------\n# Development release segments\n# ---------------------------------------------------------------------------\n\nclass TestDevRelease:\n    \"\"\"Development release segments are preserved.\"\"\"\n\n    def test_dev_simple(self):\n        assert canonicalize_version(\"1.0.dev1\") == \"1.0.dev1\"\n\n    def test_dev_with_trailing_zeros(self):\n        assert canonicalize_version(\"1.0.0.dev1\") == \"1.0.dev1\"\n\n    def test_dev_strip_false(self):\n        assert canonicalize_version(\"1.0.0.dev1\", strip_trailing_zero=False) == \"1.0.0.dev1\"\n\n\n# ---------------------------------------------------------------------------\n# Local version segments\n# ---------------------------------------------------------------------------\n\nclass TestLocalVersion:\n    \"\"\"Local version segments (after '+') are preserved.\"\"\"\n\n    def test_local_simple(self):\n        assert canonicalize_version(\"1.0+ubuntu\") == \"1.0+ubuntu\"\n\n    def test_local_with_trailing_zeros(self):\n        assert canonicalize_version(\"1.0.0+ubuntu\") == \"1.0+ubuntu\"\n\n    def test_local_strip_false(self):\n        assert canonicalize_version(\"1.0.0+ubuntu\", strip_trailing_zero=False) == \"1.0.0+ubuntu\"\n\n    def test_local_complex(self):\n        assert canonicalize_version(\"1.0+abc.1.def\") == \"1.0+abc.1.def\"\n\n    def test_local_with_epoch(self):\n        assert canonicalize_version(\"1!1.0+ubuntu\") == \"1!1+ubuntu\"\n\n    def test_local_with_pre(self):\n        assert canonicalize_version(\"1.0a1+ubuntu\") == \"1.0a1+ubuntu\"\n\n\n# ---------------------------------------------------------------------------\n# Combined segments\n# ---------------------------------------------------------------------------\n\nclass TestCombinedSegments:\n    \"\"\"Versions with multiple segments (epoch + pre + post + dev + local).\"\"\"\n\n    def test_epoch_pre_post_dev_local(self):\n        v = Version(\"1!1.0a1.post1.dev1+ubuntu.1\")\n        result = canonicalize_version(v)\n        assert result == \"1!1a1.post1.dev1+ubuntu.1\"\n\n    def test_epoch_pre_post_dev_local_strip_false(self):\n        v = Version(\"1!1.0.0a1.post1.dev1+ubuntu.1\")\n        result = canonicalize_version(v, strip_trailing_zero=False)\n        assert result == \"1!1.0.0a1.post1.dev1+ubuntu.1\"\n\n    def test_pre_then_dev(self):\n        # A version with both pre and dev\n        v = Version(\"1.0a1.dev1\")\n        result = canonicalize_version(v)\n        assert result == \"1.0a1.dev1\"\n\n\n# ---------------------------------------------------------------------------\n# _trim_release internal behaviour (via canonicalize_version)\n# ---------------------------------------------------------------------------\n\nclass TestTrimReleaseBehaviour:\n    \"\"\"Verify _trim_release behaviour as exercised through\n    canonicalize_version.\"\"\"\n\n    def test_trim_keeps_at_least_one_digit(self):\n        assert canonicalize_version(\"0.0.0\") == \"0\"\n        assert canonicalize_version(\"0.0.0\", strip_trailing_zero=False) == \"0.0.0\"\n\n    def test_trim_does_not_touch_non_zero_trailing(self):\n        assert canonicalize_version(\"1.2.0.3\") == \"1.2.0.3\"\n\n    def test_trim_does_not_touch_non_zero_trailing_strip_false(self):\n        assert canonicalize_version(\"1.2.0.3\", strip_trailing_zero=False) == \"1.2.0.3\"\n\n    def test_release_all_nonzero(self):\n        assert canonicalize_version(\"3.2.1\") == \"3.2.1\"\n\n    def test_release_middle_zero(self):\n        assert canonicalize_version(\"1.0.1\") == \"1.0.1\"\n\n\n# ---------------------------------------------------------------------------\n# Edge cases\n# ---------------------------------------------------------------------------\n\nclass TestEdgeCases:\n    \"\"\"Various edge cases.\"\"\"\n\n    def test_very_long_release(self):\n        assert canonicalize_version(\"1.0.0.0.0.0.0.0\") == \"1\"\n\n    def test_very_long_release_strip_false(self):\n        assert canonicalize_version(\"1.0.0.0.0.0.0.0\", strip_trailing_zero=False) == \"1.0.0.0.0.0.0.0\"\n\n    def test_version_from_parts(self):\n        v = Version.from_parts(release=(2, 0, 0), pre=(\"a\", 1))\n        assert canonicalize_version(v) == \"2.0a1\"\n\n    def test_version_from_parts_no_trailing(self):\n        v = Version.from_parts(release=(2, 3, 4))\n        assert canonicalize_version(v) == \"2.3.4\"\n\n    def test_case_sensitivity_of_invalid(self):\n        # Invalid versions are returned verbatim, so case is preserved\n        assert canonicalize_version(\"FOO\") == \"FOO\"\n\n    def test_whitespace_in_invalid(self):\n        assert canonicalize_version(\" 1.0 \") == \" 1.0 \"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 55,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_y_canonicalize_version.py"
+  },
+  "ok": true,
+  "out_chars": 448,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_y_canonicalize_version.py",
+   "pattern": "canonicalize_version"
+  },
+  "ok": true,
+  "out_chars": 6302,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/**/*.py",
+   "pattern": "1\\.0\\.0\\.0a"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_y_canonicalize_version.py"
+  },
+  "ok": true,
+  "out_chars": 448,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "read_file",
+  "args": {
+   "end_line": 208,
+   "path": "tests/test_y_canonicalize_version.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 8542,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "read_file",
+  "args": {
+   "start_line": 200,
+   "path": "tests/test_y_canonicalize_version.py"
+  },
+  "ok": true,
+  "out_chars": 6036,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_y_canonicalize_version.py"
+  },
+  "ok": true,
+  "out_chars": 448,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_y_canonicalize_version.py",
+   "start_line": 85
+  },
+  "ok": true,
+  "out_chars": 10610,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_y_canonicalize_version.py",
+   "pattern": "test_invalid_characters"
+  },
+  "ok": true,
+  "out_chars": 79,
+  "truncated": 0
+ },
+ {
+  "step": 17,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_y_canonicalize_version.py",
+   "old_chars": 100,
+   "new_chars": 168,
+   "old_string": "    def test_invalid_characters(self):\n        assert canonicalize_version(\"1.0.0.0a\") == \"1.0.0.0a\"",
+   "new_string": "    def test_invalid_characters(self):\n        # \"1.0.0.0.a\" has an empty segment between dots → invalid\n        assert canonicalize_version(\"1.0.0.0.a\") == \"1.0.0.0.a\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 52,
+  "truncated": 0
+ },
+ {
+  "step": 18,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_y_canonicalize_version.py"
+  },
+  "ok": true,
+  "out_chars": 452,
+  "truncated": 0
+ }
+]

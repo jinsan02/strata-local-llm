@@ -1,0 +1,110 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "flask/json/*.py"
+  },
+  "ok": true,
+  "out_chars": 4,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/*json*"
+  },
+  "ok": true,
+  "out_chars": 43,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "list_files",
+  "args": {
+   "pattern": "**/*.py"
+  },
+  "ok": true,
+  "out_chars": 2336,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/json/tag.py"
+  },
+  "ok": true,
+  "out_chars": 11040,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/json/__init__.py"
+  },
+  "ok": true,
+  "out_chars": 6761,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_json.py"
+  },
+  "ok": true,
+  "out_chars": 11822,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 0,
+   "new_chars": 16578,
+   "old_string": "",
+   "new_string": "\"\"\"Tests for flask.json.tag.TaggedJSONSerializer behavior.\n\nThese tests verify the current behavior of TaggedJSONSerializer so that\nany accidental regression will be caught.\n\"\"\"\nimport datetime\nimport uuid\n\nimport pytest\nfrom markupsafe import Markup\nfrom werkzeug.http import http_date\n\nfrom flask.json.tag import (\n    JSONTag,\n    TaggedJSONSerializer,\n    TagDict,\n    PassDict,\n    TagTuple,\n    PassList,\n    TagBytes,\n    TagMarkup,\n    TagUUID,\n    TagDateTime,\n)\n\n\n# ---------------------------------------------------------------------------\n# dumps: separators and plain types\n# ---------------------------------------------------------------------------\n\nclass TestDumpsSeparators:\n    \"\"\"dumps uses compact JSON separators (',', ':').\"\"\"\n\n    def test_no_spaces(self):\n        ser = TaggedJSONSerializer()\n        result = ser.dumps({\"a\": 1, \"b\": [2, 3]})\n        assert \" \" not in result\n        assert result == '{\"a\":1,\"b\":[2,3]}'\n\n    def test_nested_dict_no_spaces(self):\n        ser = TaggedJSONSerializer()\n        result = ser.dumps({\"x\": {\"y\": 1}})\n        assert result == '{\"x\":{\"y\":1}}'\n\n\nclass TestDumpsPlainTypes:\n    \"\"\"Plain JSON types pass through unchanged.\"\"\"\n\n    def test_int(self):\n        ser = TaggedJSONSerializer()\n        assert ser.dumps(42) == \"42\"\n\n    def test_str(self):\n        ser = TaggedJSONSerializer()\n        assert ser.dumps(\"hello\") == '\"hello\"'\n\n    def test_none(self):\n        ser = TaggedJSONSerializer()\n        assert ser.dumps(None) == \"null\"\n\n    def test_bool(self):\n        ser = TaggedJSONSerializer()\n        assert ser.dumps(True) == \"true\"\n        assert ser.dumps(False) == \"false\"\n\n    def test_float(self):\n        ser = TaggedJSONSerializer()\n        assert ser.dumps(3.14) == \"3.14\"\n\n\n# ---------------------------------------------------------------------------\n# dict handling\n# ---------------------------------------------------------------------------\n\nclass TestDict:\n    def test_regular_dict(self):\n        ser = TaggedJSONSerializer()\n        result = ser.dumps({\"a\": 1, \"b\": 2})\n        assert result == '{\"a\":1,\"b\":2}'\n\n    def test_nested_dict(self):\n        ser = TaggedJSONSerializer()\n        result = ser.dumps({\"outer\": {\"inner\": 1}})\n        assert result == '{\"outer\":{\"inner\":1}}'\n\n    def test_dict_with_list_values(self):\n        ser = TaggedJSONSerializer()\n        result = ser.dumps({\"a\": [1, 2]})\n        assert result == '{\"a\":[1,2]}'\n\n    def test_empty_dict(self):\n        ser = TaggedJSONSerializer()\n        assert ser.dumps({}) == \"{}\"\n\n\n# ---------------------------------------------------------------------------\n# tuple handling\n# ---------------------------------------------------------------------------\n\nclass TestTuple:\n    def test_tuple_tags_with_t(self):\n        ser = TaggedJSONSerializer()\n        result = ser.dumps((1, 2, 3))\n        assert result == '{\"t\":[1,2,3]}'\n\n    def test_tuple_roundtrip(self):\n        ser = TaggedJSONSerializer()\n        original = (1, 2, 3)\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n        assert isinstance(loaded, tuple)\n\n    def test_nested_tuple(self):\n        ser = TaggedJSONSerializer()\n        original = (1, (2, 3))\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == (1, (2, 3))\n\n    def test_empty_tuple(self):\n        ser = TaggedJSONSerializer()\n        original = ()\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n\n# ---------------------------------------------------------------------------\n# list handling\n# ---------------------------------------------------------------------------\n\nclass TestList:\n    def test_list(self):\n        ser = TaggedJSONSerializer()\n        result = ser.dumps([1, 2, 3])\n        assert result == '[1,2,3]'\n\n    def test_list_roundtrip(self):\n        ser = TaggedJSONSerializer()\n        original = [1, \"a\", True]\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n    def test_nested_list(self):\n        ser = TaggedJSONSerializer()\n        original = [1, [2, 3]]\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n    def test_empty_list(self):\n        ser = TaggedJSONSerializer()\n        assert ser.dumps([]) == \"[]\"\n\n\n# ---------------------------------------------------------------------------\n# bytes handling\n# ---------------------------------------------------------------------------\n\nclass TestBytes:\n    def test_bytes_tag_key(self):\n        ser = TaggedJSONSerializer()\n        result = ser.dumps(b\"hi\")\n        # b64encode(b\"hi\") == b\"aGk=\"\n        assert result == '{\"b\":\"aGk=\"}'\n\n    def test_bytes_roundtrip(self):\n        ser = TaggedJSONSerializer()\n        original = b\"hello world\"\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n        assert isinstance(loaded, bytes)\n\n    def test_empty_bytes(self):\n        ser = TaggedJSONSerializer()\n        original = b\"\"\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n\n# ---------------------------------------------------------------------------\n# Markup handling\n# ---------------------------------------------------------------------------\n\nclass TestMarkup:\n    def test_markup_tag_key(self):\n        ser = TaggedJSONSerializer()\n        m = Markup(\"<b>bold</b>\")\n        result = ser.dumps(m)\n        assert result == '{\"m\":\"<b>bold</b>\"}'\n\n    def test_markup_roundtrip(self):\n        ser = TaggedJSONSerializer()\n        original = Markup(\"<script>alert(1)</script>\")\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert str(loaded) == str(original)\n        assert isinstance(loaded, Markup)\n\n    def test_markup_in_dict(self):\n        ser = TaggedJSONSerializer()\n        original = {\"html\": Markup(\"<em>hi</em>\")}\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded[\"html\"] == Markup(\"<em>hi</em>\")\n\n\n# ---------------------------------------------------------------------------\n# UUID handling\n# ---------------------------------------------------------------------------\n\nclass TestUUID:\n    def test_uuid_tag_key(self):\n        ser = TaggedJSONSerializer()\n        u = uuid.UUID(\"12345678-1234-5678-1234-567812345678\")\n        result = ser.dumps(u)\n        assert result == '{\"u\":\"12345678123456781234567812345678\"}'\n\n    def test_uuid_roundtrip(self):\n        ser = TaggedJSONSerializer()\n        original = uuid.UUID(\"abcdefab-cdef-abcd-efab-cdefabcdefab\")\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n        assert isinstance(loaded, uuid.UUID)\n\n\n# ---------------------------------------------------------------------------\n# datetime handling\n# ---------------------------------------------------------------------------\n\nclass TestDateTime:\n    def test_datetime_tag_key(self):\n        ser = TaggedJSONSerializer()\n        dt = datetime.datetime(2021, 2, 1, 7, 15, 0)\n        result = ser.dumps(dt)\n        expected = http_date(dt)\n        assert result == f'{{\"d\":\"{expected}\"}}'\n\n    def test_datetime_roundtrip(self):\n        ser = TaggedJSONSerializer()\n        dt = datetime.datetime(2021, 2, 1, 7, 15, 0)\n        dumped = ser.dumps(dt)\n        loaded = ser.loads(dumped)\n        assert loaded.year == dt.year\n        assert loaded.month == dt.month\n        assert loaded.day == dt.day\n        assert loaded.hour == dt.hour\n        assert loaded.minute == dt.minute\n        assert loaded.second == dt.second\n\n\n# ---------------------------------------------------------------------------\n# TagDict: 1-item dict whose key matches a registered tag\n# ---------------------------------------------------------------------------\n\nclass TestTagDict:\n    def test_1item_dict_with_tuple_key(self):\n        \"\"\"A dict like {\"t\": 1} uses TagDict, not PassDict.\"\"\"\n        ser = TaggedJSONSerializer()\n        result = ser.dumps({\"t\": 1})\n        # TagDict suffixes the key with \"__\"\n        assert result == '{\"di\":{\"t__\":{\"t\":[1]}}}'\n\n    def test_1item_dict_roundtrip_tuple_key(self):\n        ser = TaggedJSONSerializer()\n        original = {\"t\": (1, 2)}\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n    def test_1item_dict_with_bytes_key(self):\n        ser = TaggedJSONSerializer()\n        original = {\"b\": b\"hi\"}\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n    def test_1item_dict_with_uuid_key(self):\n        ser = TaggedJSONSerializer()\n        u = uuid.UUID(\"12345678-1234-5678-1234-567812345678\")\n        original = {\"u\": u}\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n    def test_1item_dict_with_markup_key(self):\n        ser = TaggedJSONSerializer()\n        original = {\"m\": Markup(\"hi\")}\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n    def test_1item_dict_with_datetime_key(self):\n        ser = TaggedJSONSerializer()\n        dt = datetime.datetime(2021, 2, 1, 7, 15, 0)\n        original = {\"d\": dt}\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n    def test_1item_dict_with_mixed_key(self):\n        \"\"\"Key not in tags — falls through to PassDict.\"\"\"\n        ser = TaggedJSONSerializer()\n        result = ser.dumps({\"x\": 1})\n        # \"x\" is not a tag key, so PassDict handles it\n        assert result == '{\"x\":1}'\n\n\n# ---------------------------------------------------------------------------\n# register: force and index\n# ---------------------------------------------------------------------------\n\nclass TestRegister:\n    def test_register_force_false_raises(self):\n        ser = TaggedJSONSerializer()\n\n        class BadTag(JSONTag):\n            key = \" t\"\n\n            def check(self, value):\n                return False\n\n            def to_json(self, value):\n                return value\n\n            def to_python(self, value):\n                return value\n\n        with pytest.raises(KeyError, match=\"'t'\"):\n            ser.register(BadTag, force=False)\n\n    def test_register_force_true_overwrites(self):\n        ser = TaggedJSONSerializer()\n\n        class OverwriteTag(JSONTag):\n            key = \" t\"\n\n            def check(self, value):\n                return True\n\n            def to_json(self, value):\n                return \"OVERWRITTEN\"\n\n            def to_python(self, value):\n                return value\n\n        ser.register(OverwriteTag, force=True)\n        result = ser.dumps((1, 2))\n        assert result == '{\"t\":\"OVERWRITTEN\"}'\n\n    def test_register_default_appends(self):\n        ser = TaggedJSONSerializer()\n        initial_len = len(ser.order)\n\n        class NewTag(JSONTag):\n            key = \" nx\"\n\n            def check(self, value):\n                return False\n\n            def to_json(self, value):\n                return value\n\n            def to_python(self, value):\n                return value\n\n        ser.register(NewTag)\n        assert len(ser.order) == initial_len + 1\n        assert ser.order[-1].key == \" nx\"\n\n    def test_register_with_index(self):\n        ser = TaggedJSONSerializer()\n        # Insert at position 0 — should become first in order\n        class FrontTag(JSONTag):\n            key = \" fr\"\n\n            def check(self, value):\n                return False\n\n            def to_json(self, value):\n                return value\n\n            def to_python(self, value):\n                return value\n\n        ser.register(FrontTag, index=0)\n        assert ser.order[0].key == \" fr\"\n\n    def test_register_custom_tag_roundtrip(self):\n        \"\"\"Custom tag works end-to-end.\"\"\"\n        ser = TaggedJSONSerializer()\n\n        class CustomTag(JSONTag):\n            key = \" cx\"\n\n            def check(self, value):\n                return isinstance(value, str) and value.startswith(\"CX:\")\n\n            def to_json(self, value):\n                return value[3:]  # strip \"CX:\"\n\n            def to_python(self, value):\n                return f\"CX:{value}\"\n\n        ser.register(CustomTag)\n        original = \"CX:hello\"\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == original\n\n\n# ---------------------------------------------------------------------------\n# loads: type preservation\n# ---------------------------------------------------------------------------\n\nclass TestLoadsTypes:\n    def test_dict_returns_dict(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads('{\"a\":1}')\n        assert isinstance(result, dict)\n\n    def test_list_returns_list(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads('[1,2]')\n        assert isinstance(result, list)\n\n    def test_tuple_returns_tuple(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads('{\"t\":[1,2]}')\n        assert isinstance(result, tuple)\n\n    def test_bytes_returns_bytes(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads('{\"b\":\"aGVsbG8=\"}')\n        assert isinstance(result, bytes)\n\n    def test_markup_returns_markup(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads('{\"m\":\"<b>hi</b>\"}')\n        assert isinstance(result, Markup)\n\n    def test_uuid_returns_uuid(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads('{\"u\":\"12345678123456781234567812345678\"}')\n        assert isinstance(result, uuid.UUID)\n\n    def test_datetime_returns_datetime(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads('{\"d\":\"Mon, 01 Feb 2021 07:15:00 GMT\"}')\n        assert isinstance(result, datetime.datetime)\n\n    def test_plain_string_returns_str(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads('\"hello\"')\n        assert isinstance(result, str)\n\n    def test_plain_int_returns_int(self):\n        ser = TaggedJSONSerializer()\n        result = ser.loads(\"42\")\n        assert isinstance(result, int)\n\n\n# ---------------------------------------------------------------------------\n# untag: non-tagged dicts pass through\n# ---------------------------------------------------------------------------\n\nclass TestUntag:\n    def test_untag_non_tagged_dict(self):\n        ser = TaggedJSONSerializer()\n        result = ser.untag({\"a\": 1, \"b\": 2})\n        assert result == {\"a\": 1, \"b\": 2}\n\n    def test_untag_multi_key_dict(self):\n        ser = TaggedJSONSerializer()\n        result = ser.untag({\"t\": 1, \"x\": 2})\n        # More than 1 key — untag returns as-is\n        assert result == {\"t\": 1, \"x\": 2}\n\n    def test_untag_unknown_single_key(self):\n        ser = TaggedJSONSerializer()\n        result = ser.untag({\"unknown\": 1})\n        assert result == {\"unknown\": 1}\n\n\n# ---------------------------------------------------------------------------\n# Full roundtrip: complex nested structures\n# ---------------------------------------------------------------------------\n\nclass TestRoundtrip:\n    def test_complex_nested(self):\n        ser = TaggedJSONSerializer()\n        original = {\n            \"name\": \"test\",\n            \"tags\": (\"a\", \"b\"),\n            \"data\": b\"binary\",\n            \"html\": Markup(\"<em>hi</em>\"),\n            \"uuid\": uuid.UUID(\"12345678-1234-5678-1234-567812345678\"),\n            \"dt\": datetime.datetime(2021, 2, 1, 7, 15, 0),\n        }\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded[\"name\"] == \"test\"\n        assert loaded[\"tags\"] == (\"a\", \"b\")\n        assert loaded[\"data\"] == b\"binary\"\n        assert loaded[\"html\"] == Markup(\"<em>hi</em>\")\n        assert loaded[\"uuid\"] == uuid.UUID(\"12345678-1234-5678-1234-567812345678\")\n        assert loaded[\"dt\"].year == 2021\n        assert loaded[\"dt\"].month == 2\n        assert loaded[\"dt\"].day == 1\n        assert loaded[\"dt\"].hour == 7\n        assert loaded[\"dt\"].minute == 15\n\n    def test_list_of_tuples(self):\n        ser = TaggedJSONSerializer()\n        original = [(1, 2), (3, 4)]\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == [(1, 2), (3, 4)]\n\n    def test_dict_with_1item_tagged_dict(self):\n        ser = TaggedJSONSerializer()\n        original = {\"outer\": {\"t\": 1}}\n        dumped = ser.dumps(original)\n        loaded = ser.loads(dumped)\n        assert loaded == {\"outer\": {\"t\": 1}}",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 44,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "pattern": "pytest",
+   "path_glob": "tests/conftest.py"
+  },
+  "ok": true,
+  "out_chars": 706,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/conftest.py",
+   "pattern": "app_ctx|req_ctx"
+  },
+  "ok": true,
+  "out_chars": 79,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/flask/json/tag.py",
+   "pattern": "key = "
+  },
+  "ok": true,
+  "out_chars": 523,
+  "truncated": 0
+ }
+]

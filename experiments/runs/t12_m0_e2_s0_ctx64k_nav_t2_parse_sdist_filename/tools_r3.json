@@ -1,0 +1,228 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 66,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "grep",
+  "args": {
+   "pattern": "parse_sdist_filename"
+  },
+  "ok": true,
+  "out_chars": 489,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "list_files",
+  "args": {
+   "pattern": "**/*.py"
+  },
+  "ok": true,
+  "out_chars": 2293,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "end_line": 380,
+   "path": "src/packaging/utils.py",
+   "start_line": 300
+  },
+  "ok": true,
+  "out_chars": 3152,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_utils.py",
+   "pattern": "parse_sdist_filename"
+  },
+  "ok": true,
+  "out_chars": 49,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_utils.py",
+   "pattern": "class.*Sdist|def test.*sdist|def test.*parse_sdist"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_utils.py",
+   "pattern": "parse_sdist_filename"
+  },
+  "ok": true,
+  "out_chars": 49,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_utils.py"
+  },
+  "ok": true,
+  "out_chars": 8836,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "grep",
+  "args": {
+   "pattern": "InvalidSdistFilename"
+  },
+  "ok": true,
+  "out_chars": 717,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 0,
+   "new_chars": 5954,
+   "old_string": "",
+   "new_string": "import pytest\n\nfrom packaging.utils import InvalidSdistFilename, parse_sdist_filename\nfrom packaging.version import Version\n\n\n# ── Valid .tar.gz filenames ──────────────────────────────────────────\n\n\nclass TestTarGzValid:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_with_local(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0+local\")\n\n    def test_version_with_epoch(self):\n        name, ver = parse_sdist_filename(\"foo-1!1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1!1.0\")\n\n    def test_version_with_dev(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.dev0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0.dev0\")\n\n    def test_version_with_post(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.post1.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0.post1\")\n\n    def test_name_with_underscore(self):\n        name, ver = parse_sdist_filename(\"foo_bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_dot(self):\n        name, ver = parse_sdist_filename(\"foo.bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_dots(self):\n        name, ver = parse_sdist_filename(\"foo.....bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_underscores(self):\n        name, ver = parse_sdist_filename(\"foo___bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-project-1.0.tar.gz\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_hyphens(self):\n        name, ver = parse_sdist_filename(\"my--project-1.0.tar.gz\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_mixed_separators(self):\n        name, ver = parse_sdist_filename(\"foo_bar.baz-1.0.tar.gz\")\n        assert name == \"foo-bar-baz\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_all_lowercase(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_uppercase_normalized(self):\n        name, ver = parse_sdist_filename(\"FOO-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_mixed_case_normalized(self):\n        name, ver = parse_sdist_filename(\"FooBar-1.0.tar.gz\")\n        assert name == \"foobar\"\n\n    def test_name_uppercase_with_underscore(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n\n# ── Valid .zip filenames ─────────────────────────────────────────────\n\n\nclass TestZipValid:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_with_local(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0+local\")\n\n    def test_name_with_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-project-1.0.zip\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_normalized(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar-1.0.zip\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n\n# ── Invalid extensions ───────────────────────────────────────────────\n\n\nclass TestInvalidExtension:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.0.tar.bz2\",\n            \"foo-1.0.gz\",\n            \"foo-1.0.zip.gz\",\n            \"foo-1.0.txt\",\n            \"foo-1.0\",\n        ],\n    )\n    def test_invalid_extension_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n\n# ── No hyphen in name-version part ───────────────────────────────────\n\n\nclass TestNoHyphen:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo1.0.tar.gz\",\n            \"foo1.0.zip\",\n            \"foo1.0+local.tar.gz\",\n        ],\n    )\n    def test_no_dash_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"Invalid sdist filename:\" in str(exc_info.value)\n\n\n# ── Empty project name ───────────────────────────────────────────────\n\n\nclass TestEmptyName:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"-1.0.tar.gz\",\n            \"-1.0.zip\",\n        ],\n    )\n    def test_empty_name_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"empty project name\" in str(exc_info.value)\n\n\n# ── Invalid version ──────────────────────────────────────────────────\n\n\nclass TestInvalidVersion:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.x.tar.gz\",\n            \"foo-1.x.zip\",\n            \"foo--1.0.tar.gz\",\n            \"foo-..tar.gz\",\n        ],\n    )\n    def test_invalid_version_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"invalid version\" in str(exc_info.value)\n\n    def test_empty_version(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-.tar.gz\")\n\n    def test_version_with_dash(self):\n        # PEP 440 versions cannot contain dashes\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0-beta.tar.gz\")\n",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "grep",
+  "args": {
+   "pattern": "pytest",
+   "path_glob": "tests/conftest.py"
+  },
+  "ok": true,
+  "out_chars": 355,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 0,
+   "new_chars": 246,
+   "old_string": "",
+   "new_string": "import subprocess\nimport sys\n\nresult = subprocess.run(\n    [sys.executable, \"-m\", \"pytest\", \"tests/test_t2_parse_sdist_filename.py\", \"-v\"],\n    capture_output=True, text=True\n)\nprint(result.stdout)\nprint(result.stderr)\nsys.exit(result.returncode)",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 55,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 246,
+   "new_chars": 5953,
+   "old_string": "import subprocess\nimport sys\n\nresult = subprocess.run(\n    [sys.executable, \"-m\", \"pytest\", \"tests/test_t2_parse_sdist_filename.py\", \"-v\"],\n    capture_output=True, text=True\n)\nprint(result.stdout)\nprint(result.stderr)\nsys.exit(result.returncode)",
+   "new_string": "import pytest\n\nfrom packaging.utils import InvalidSdistFilename, parse_sdist_filename\nfrom packaging.version import Version\n\n\n# ── Valid .tar.gz filenames ──────────────────────────────────────────\n\n\nclass TestTarGzValid:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_with_local(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0+local\")\n\n    def test_version_with_epoch(self):\n        name, ver = parse_sdist_filename(\"foo-1!1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1!1.0\")\n\n    def test_version_with_dev(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.dev0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0.dev0\")\n\n    def test_version_with_post(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.post1.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0.post1\")\n\n    def test_name_with_underscore(self):\n        name, ver = parse_sdist_filename(\"foo_bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_dot(self):\n        name, ver = parse_sdist_filename(\"foo.bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_dots(self):\n        name, ver = parse_sdist_filename(\"foo.....bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_underscores(self):\n        name, ver = parse_sdist_filename(\"foo___bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-project-1.0.tar.gz\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_hyphens(self):\n        name, ver = parse_sdist_filename(\"my--project-1.0.tar.gz\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_mixed_separators(self):\n        name, ver = parse_sdist_filename(\"foo_bar.baz-1.0.tar.gz\")\n        assert name == \"foo-bar-baz\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_all_lowercase(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_uppercase_normalized(self):\n        name, ver = parse_sdist_filename(\"FOO-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_mixed_case_normalized(self):\n        name, ver = parse_sdist_filename(\"FooBar-1.0.tar.gz\")\n        assert name == \"foobar\"\n\n    def test_name_uppercase_with_underscore(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n\n# ── Valid .zip filenames ─────────────────────────────────────────────\n\n\nclass TestZipValid:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_with_local(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0+local\")\n\n    def test_name_with_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-project-1.0.zip\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_normalized(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar-1.0.zip\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n\n# ── Invalid extensions ───────────────────────────────────────────────\n\n\nclass TestInvalidExtension:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.0.tar.bz2\",\n            \"foo-1.0.gz\",\n            \"foo-1.0.zip.gz\",\n            \"foo-1.0.txt\",\n            \"foo-1.0\",\n        ],\n    )\n    def test_invalid_extension_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n\n# ── No hyphen in name-version part ───────────────────────────────────\n\n\nclass TestNoHyphen:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo1.0.tar.gz\",\n            \"foo1.0.zip\",\n            \"foo1.0+local.tar.gz\",\n        ],\n    )\n    def test_no_dash_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"Invalid sdist filename:\" in str(exc_info.value)\n\n\n# ── Empty project name ───────────────────────────────────────────────\n\n\nclass TestEmptyName:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"-1.0.tar.gz\",\n            \"-1.0.zip\",\n        ],\n    )\n    def test_empty_name_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"empty project name\" in str(exc_info.value)\n\n\n# ── Invalid version ──────────────────────────────────────────────────\n\n\nclass TestInvalidVersion:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.x.tar.gz\",\n            \"foo-1.x.zip\",\n            \"foo--1.0.tar.gz\",\n            \"foo-..tar.gz\",\n        ],\n    )\n    def test_invalid_version_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"invalid version\" in str(exc_info.value)\n\n    def test_empty_version(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-.tar.gz\")\n\n    def test_version_with_dash(self):\n        # PEP 440 versions cannot contain dashes\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0-beta.tar.gz\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 5953,
+   "new_chars": 264,
+   "old_string": "import pytest\n\nfrom packaging.utils import InvalidSdistFilename, parse_sdist_filename\nfrom packaging.version import Version\n\n\n# ── Valid .tar.gz filenames ──────────────────────────────────────────\n\n\nclass TestTarGzValid:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_with_local(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0+local\")\n\n    def test_version_with_epoch(self):\n        name, ver = parse_sdist_filename(\"foo-1!1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1!1.0\")\n\n    def test_version_with_dev(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.dev0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0.dev0\")\n\n    def test_version_with_post(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.post1.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0.post1\")\n\n    def test_name_with_underscore(self):\n        name, ver = parse_sdist_filename(\"foo_bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_dot(self):\n        name, ver = parse_sdist_filename(\"foo.bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_dots(self):\n        name, ver = parse_sdist_filename(\"foo.....bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_underscores(self):\n        name, ver = parse_sdist_filename(\"foo___bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-project-1.0.tar.gz\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_hyphens(self):\n        name, ver = parse_sdist_filename(\"my--project-1.0.tar.gz\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_mixed_separators(self):\n        name, ver = parse_sdist_filename(\"foo_bar.baz-1.0.tar.gz\")\n        assert name == \"foo-bar-baz\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_all_lowercase(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_uppercase_normalized(self):\n        name, ver = parse_sdist_filename(\"FOO-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_mixed_case_normalized(self):\n        name, ver = parse_sdist_filename(\"FooBar-1.0.tar.gz\")\n        assert name == \"foobar\"\n\n    def test_name_uppercase_with_underscore(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n\n# ── Valid .zip filenames ─────────────────────────────────────────────\n\n\nclass TestZipValid:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_with_local(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0+local\")\n\n    def test_name_with_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-project-1.0.zip\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_normalized(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar-1.0.zip\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n\n# ── Invalid extensions ───────────────────────────────────────────────\n\n\nclass TestInvalidExtension:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.0.tar.bz2\",\n            \"foo-1.0.gz\",\n            \"foo-1.0.zip.gz\",\n            \"foo-1.0.txt\",\n            \"foo-1.0\",\n        ],\n    )\n    def test_invalid_extension_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n\n# ── No hyphen in name-version part ───────────────────────────────────\n\n\nclass TestNoHyphen:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo1.0.tar.gz\",\n            \"foo1.0.zip\",\n            \"foo1.0+local.tar.gz\",\n        ],\n    )\n    def test_no_dash_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"Invalid sdist filename:\" in str(exc_info.value)\n\n\n# ── Empty project name ───────────────────────────────────────────────\n\n\nclass TestEmptyName:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"-1.0.tar.gz\",\n            \"-1.0.zip\",\n        ],\n    )\n    def test_empty_name_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"empty project name\" in str(exc_info.value)\n\n\n# ── Invalid version ──────────────────────────────────────────────────\n\n\nclass TestInvalidVersion:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.x.tar.gz\",\n            \"foo-1.x.zip\",\n            \"foo--1.0.tar.gz\",\n            \"foo-..tar.gz\",\n        ],\n    )\n    def test_invalid_version_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"invalid version\" in str(exc_info.value)\n\n    def test_empty_version(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-.tar.gz\")\n\n    def test_version_with_dash(self):\n        # PEP 440 versions cannot contain dashes\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0-beta.tar.gz\")",
+   "new_string": "import subprocess\nimport sys\n\nresult = subprocess.run(\n    [sys.executable, \"-m\", \"pytest\", \"tests/test_t2_parse_sdist_filename.py\", \"-v\"],\n    capture_output=True, text=True, cwd=\"/home/user\"\n)\nprint(result.stdout)\nprint(result.stderr)\nsys.exit(result.returncode)",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 264,
+   "new_chars": 5953,
+   "old_string": "import subprocess\nimport sys\n\nresult = subprocess.run(\n    [sys.executable, \"-m\", \"pytest\", \"tests/test_t2_parse_sdist_filename.py\", \"-v\"],\n    capture_output=True, text=True, cwd=\"/home/user\"\n)\nprint(result.stdout)\nprint(result.stderr)\nsys.exit(result.returncode)",
+   "new_string": "import pytest\n\nfrom packaging.utils import InvalidSdistFilename, parse_sdist_filename\nfrom packaging.version import Version\n\n\n# ── Valid .tar.gz filenames ──────────────────────────────────────────\n\n\nclass TestTarGzValid:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_with_local(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0+local\")\n\n    def test_version_with_epoch(self):\n        name, ver = parse_sdist_filename(\"foo-1!1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1!1.0\")\n\n    def test_version_with_dev(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.dev0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0.dev0\")\n\n    def test_version_with_post(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.post1.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0.post1\")\n\n    def test_name_with_underscore(self):\n        name, ver = parse_sdist_filename(\"foo_bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_dot(self):\n        name, ver = parse_sdist_filename(\"foo.bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_dots(self):\n        name, ver = parse_sdist_filename(\"foo.....bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_underscores(self):\n        name, ver = parse_sdist_filename(\"foo___bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-project-1.0.tar.gz\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_multiple_hyphens(self):\n        name, ver = parse_sdist_filename(\"my--project-1.0.tar.gz\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_mixed_separators(self):\n        name, ver = parse_sdist_filename(\"foo_bar.baz-1.0.tar.gz\")\n        assert name == \"foo-bar-baz\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_all_lowercase(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_uppercase_normalized(self):\n        name, ver = parse_sdist_filename(\"FOO-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_mixed_case_normalized(self):\n        name, ver = parse_sdist_filename(\"FooBar-1.0.tar.gz\")\n        assert name == \"foobar\"\n\n    def test_name_uppercase_with_underscore(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n\n# ── Valid .zip filenames ─────────────────────────────────────────────\n\n\nclass TestZipValid:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_with_local(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0+local\")\n\n    def test_name_with_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-project-1.0.zip\")\n        assert name == \"my-project\"\n        assert ver == Version(\"1.0\")\n\n    def test_name_normalized(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar-1.0.zip\")\n        assert name == \"foo-bar\"\n        assert ver == Version(\"1.0\")\n\n\n# ── Invalid extensions ───────────────────────────────────────────────\n\n\nclass TestInvalidExtension:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.0.tar.bz2\",\n            \"foo-1.0.gz\",\n            \"foo-1.0.zip.gz\",\n            \"foo-1.0.txt\",\n            \"foo-1.0\",\n        ],\n    )\n    def test_invalid_extension_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n\n# ── No hyphen in name-version part ───────────────────────────────────\n\n\nclass TestNoHyphen:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo1.0.tar.gz\",\n            \"foo1.0.zip\",\n            \"foo1.0+local.tar.gz\",\n        ],\n    )\n    def test_no_dash_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"Invalid sdist filename:\" in str(exc_info.value)\n\n\n# ── Empty project name ───────────────────────────────────────────────\n\n\nclass TestEmptyName:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"-1.0.tar.gz\",\n            \"-1.0.zip\",\n        ],\n    )\n    def test_empty_name_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"empty project name\" in str(exc_info.value)\n\n\n# ── Invalid version ──────────────────────────────────────────────────\n\n\nclass TestInvalidVersion:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.x.tar.gz\",\n            \"foo-1.x.zip\",\n            \"foo--1.0.tar.gz\",\n            \"foo-..tar.gz\",\n        ],\n    )\n    def test_invalid_version_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"invalid version\" in str(exc_info.value)\n\n    def test_empty_version(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-.tar.gz\")\n\n    def test_version_with_dash(self):\n        # PEP 440 versions cannot contain dashes\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0-beta.tar.gz\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 7304,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 432,
+   "new_chars": 401,
+   "old_string": "class TestInvalidVersion:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.x.tar.gz\",\n            \"foo-1.x.zip\",\n            \"foo--1.0.tar.gz\",\n            \"foo-..tar.gz\",\n        ],\n    )\n    def test_invalid_version_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"invalid version\" in str(exc_info.value)",
+   "new_string": "class TestInvalidVersion:\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            \"foo-1.x.tar.gz\",\n            \"foo-1.x.zip\",\n            \"foo-..tar.gz\",\n        ],\n    )\n    def test_invalid_version_raises(self, filename):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(filename)\n        assert \"invalid version\" in str(exc_info.value)",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 55,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 7266,
+  "truncated": 0
+ }
+]

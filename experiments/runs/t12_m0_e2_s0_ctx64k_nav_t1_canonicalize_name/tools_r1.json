@@ -1,0 +1,104 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 22,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_*.py"
+  },
+  "ok": true,
+  "out_chars": 422,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 595,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_utils.py"
+  },
+  "ok": true,
+  "out_chars": 7797,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t1_canonicalize_name.py",
+   "old_chars": 0,
+   "new_chars": 6328,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\n\"\"\"Tests that lock in the current behavior of canonicalize_name and is_normalized_name.\n\nThese tests document the exact semantics of the functions so that anyone who\naccidentally changes them will see test failures.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport pytest\n\nfrom packaging.utils import InvalidName, canonicalize_name, is_normalized_name\n\n\n# ---------------------------------------------------------------------------\n# canonicalize_name — case normalisation\n# ---------------------------------------------------------------------------\n\nclass TestCanonicalizeNameCase:\n    @pytest.mark.parametrize(\n        (\"name\", \"expected\"),\n        [\n            (\"Django\", \"django\"),\n            (\"FOO\", \"foo\"),\n            (\"fOo_BaR\", \"foo-bar\"),\n            (\"ReQuEsTs\", \"requests\"),\n            (\"oslo.concurrency\", \"oslo-concurrency\"),\n        ],\n    )\n    def test_lowercases_all_letters(self, name: str, expected: str) -> None:\n        assert canonicalize_name(name) == expected\n\n\n# ---------------------------------------------------------------------------\n# canonicalize_name — separator normalisation  (_  ·  .  →  -)\n# ---------------------------------------------------------------------------\n\nclass TestCanonicalizeNameSeparators:\n    @pytest.mark.parametrize(\n        (\"name\", \"expected\"),\n        [\n            (\"foo_bar\", \"foo-bar\"),\n            (\"foo.bar\", \"foo-bar\"),\n            (\"foo__bar\", \"foo-bar\"),\n            (\"foo..bar\", \"foo-bar\"),\n            (\"foo--bar\", \"foo-bar\"),\n            (\"foo._-bar\", \"foo-bar\"),\n            (\"a_b.c-d\", \"a-b-c-d\"),\n            (\"___\", \"-\"),\n            (\"...\", \"-\"),\n            (\"---\", \"-\"),\n        ],\n    )\n    def test_replaces_underscore_dot_with_hyphen(self, name: str, expected: str) -> None:\n        assert canonicalize_name(name) == expected\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"foo___bar\",\n            \"foo...bar\",\n            \"foo---bar\",\n            \"foo._.-bar\",\n            \"A_B.C-D\",\n        ],\n    )\n    def test_collapses_repeated_separators(self, name: str) -> None:\n        result = canonicalize_name(name)\n        assert \"--\" not in result\n        assert \"_\" not in result\n        assert \".\" not in result\n\n\n# ---------------------------------------------------------------------------\n# canonicalize_name — validate option\n# ---------------------------------------------------------------------------\n\nclass TestCanonicalizeNameValidate:\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"foo\",\n            \"Foo\",\n            \"foo-bar\",\n            \"foo.bar\",\n            \"foo_bar\",\n            \"foo123\",\n            \"123foo\",\n            \"a\",\n            \"a-b\",\n            \"a.b\",\n            \"a_b\",\n        ],\n    )\n    def test_valid_names_pass(self, name: str) -> None:\n        result = canonicalize_name(name, validate=True)\n        assert isinstance(result, str)\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"invalid name\",  # space\n            \".foo\",  # starts with separator\n            \"foo.\",  # ends with separator\n            \"-foo\",  # starts with hyphen\n            \"foo-\",  # ends with hyphen\n            \"foo bar\",  # space inside\n            \"\",  # empty string\n            \"foo\\nbar\",  # newline\n        ],\n    )\n    def test_invalid_names_raise(self, name: str) -> None:\n        with pytest.raises(InvalidName):\n            canonicalize_name(name, validate=True)\n\n    @pytest.mark.parametrize(\n        (\"name\", \"expected\"),\n        [\n            (\"invalid name\", \"invalid-name\"),\n            (\".foo\", \"-foo\"),\n            (\"foo.\", \"foo-\"),\n            (\"-foo\", \"-foo\"),\n            (\"foo-\", \"foo-\"),\n        ],\n    )\n    def test_validate_false_skips_check(self, name: str, expected: str) -> None:\n        \"\"\"When validate=False (default), even obviously invalid names are\n        merely normalised — leading/trailing hyphens are preserved.\"\"\"\n        assert canonicalize_name(name) == expected\n        assert canonicalize_name(name, validate=False) == expected\n\n\n# ---------------------------------------------------------------------------\n# is_normalized_name\n# ---------------------------------------------------------------------------\n\nclass TestIsNormalizedName:\n    @pytest.mark.parametrize(\n        (\"name\", \"expected\"),\n        [\n            (\"foo\", True),\n            (\"foo-bar\", True),\n            (\"foo-bar-baz\", True),\n            (\"a1\", True),\n            (\"1a\", True),\n            (\"django\", True),\n        ],\n    )\n    def test_normalized_names(self, name: str, expected: bool) -> None:\n        assert is_normalized_name(name) == expected\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"Foo\",  # uppercase\n            \"FOO\",\n            \"foo_bar\",  # underscore\n            \"foo.bar\",  # dot\n            \"foo--bar\",  # consecutive hyphens\n            \"-foo\",  # leading hyphen\n            \"foo-\",  # trailing hyphen\n            \"-foo-\",\n            \"foo  bar\",  # space\n            \"\",  # empty\n            \"foo\\nbar\",  # newline\n        ],\n    )\n    def test_non_normalized_names(self, name: str) -> None:\n        assert is_normalized_name(name) is False\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"Django\",\n            \"foo_bar\",\n            \"foo.bar\",\n            \"foo--bar\",\n        ],\n    )\n    def test_roundtrip_property(self, name: str) -> None:\n        \"\"\"A name is normalized iff canonicalize_name returns it unchanged.\"\"\"\n        normalized = canonicalize_name(name)\n        if is_normalized_name(name):\n            assert canonicalize_name(name) == name\n        else:\n            assert canonicalize_name(name) != name\n\n    def test_normalized_but_invalid(self) -> None:\n        \"\"\"A name can be 'normalized' (regex matches) but still be invalid\n        per PEP 508 — e.g. leading/trailing hyphen.  is_normalized_name\n        intentionally does NOT enforce full validity.\"\"\"\n        # canonicalize_name(\"_not_legal\") produces \"-not-legal\"\n        result = canonicalize_name(\"_not_legal\")\n        assert result == \"-not-legal\"\n        assert is_normalized_name(result) is False  # leading hyphen",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "grep",
+  "args": {
+   "pattern": "pytest",
+   "path_glob": "pyproject.toml"
+  },
+  "ok": true,
+  "out_chars": 154,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/conftest.py",
+   "pattern": "."
+  },
+  "ok": true,
+  "out_chars": 2285,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t1_canonicalize_name.py",
+   "old_chars": 474,
+   "new_chars": 811,
+   "old_string": "    def test_normalized_but_invalid(self) -> None:\n        \"\"\"A name can be 'normalized' (regex matches) but still be invalid\n        per PEP 508 — e.g. leading/trailing hyphen.  is_normalized_name\n        intentionally does NOT enforce full validity.\"\"\"\n        # canonicalize_name(\"_not_legal\") produces \"-not-legal\"\n        result = canonicalize_name(\"_not_legal\")\n        assert result == \"-not-legal\"\n        assert is_normalized_name(result) is False  # leading hyphen",
+   "new_string": "    def test_normalized_but_invalid(self) -> None:\n        \"\"\"A name can be 'normalized' (regex matches) but still be invalid\n        per PEP 508 — e.g. leading/trailing hyphen.  is_normalized_name\n        intentionally does NOT enforce full validity.\"\"\"\n        # canonicalize_name(\"_not_legal\") produces \"-not-legal\"\n        result = canonicalize_name(\"_not_legal\")\n        assert result == \"-not-legal\"\n        assert is_normalized_name(result) is False  # leading hyphen\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"-not-legal\",\n            \"foo-\",\n            \"-foo\",\n        ],\n    )\n    def test_leading_trailing_hyphen_not_normalized(self, name: str) -> None:\n        \"\"\"Leading or trailing hyphens make a name non-normalized.\"\"\"\n        assert is_normalized_name(name) is False",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 51,
+  "truncated": 0
+ }
+]

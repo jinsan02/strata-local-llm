@@ -1,0 +1,1 @@
+새 파일 `tests/test_t3_version_properties.py`를 생성했습니다. `public`, `base_version`, `local`, `is_prerelease`, `is_postrelease`, `is_devrelease`, `major`, `minor`, `micro` 속성에 대해 에포크, 프리/포스트/DEV 릴리스, 로컬 버전, `0` 번호, 릴리스 길이 1~6 이상 등을 포괄하는 pytest 테스트를 추가하여 현재 동작을 고정했습니다.

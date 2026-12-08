@@ -1,0 +1,1 @@
+새 파일 `tests/test_t6_json_tag.py`를 생성하여 `TaggedJSONSerializer`의 현재 동작을 검증하는 42개의 pytest 테스트를 추가했습니다. `dumps`의 컴팩트 구분자 및 태그 키, `loads` 왕복 시 타입 및 값 보존, `TagDict` 처리, `register`의 `force`/`index` 파라미터, `untag` 메서드 등을 모두 커버하며 기존 코드에서 모든 테스트가 통과합니다. 기존 파일은 수정하지 않았습니다.

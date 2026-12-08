@@ -1,0 +1,77 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 4,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/*.py"
+  },
+  "ok": true,
+  "out_chars": 1252,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "list_files",
+  "args": {
+   "pattern": "**/utils.py"
+  },
+  "ok": true,
+  "out_chars": 42,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_utils.py"
+  },
+  "ok": true,
+  "out_chars": 7797,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t1_canonicalize_name.py",
+   "old_chars": 0,
+   "new_chars": 4861,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\n\"\"\"Tests for canonicalize_name and is_normalized_name that pin current behavior.\"\"\"\n\nfrom __future__ import annotations\n\nimport pytest\n\nfrom packaging.utils import InvalidName, canonicalize_name, is_normalized_name\n\n\n# ── canonicalize_name: basic normalization ────────────────────────────────────\n\n\nclass TestCanonicalizeNameBasic:\n    \"\"\"Case folding, separator normalization, and collapse of repeats.\"\"\"\n\n    @pytest.mark.parametrize(\n        (\"name\", \"expected\"),\n        [\n            (\"Django\", \"django\"),\n            (\"DJANGO\", \"django\"),\n            (\"dJango\", \"django\"),\n            (\"oslo_concurrency\", \"oslo-concurrency\"),\n            (\"oslo.concurrency\", \"oslo-concurrency\"),\n            (\"oslo--concurrency\", \"oslo-concurrency\"),\n            (\"oslo._-concurrency\", \"oslo-concurrency\"),\n            (\"a...b\", \"a-b\"),\n            (\"a___b\", \"a-b\"),\n            (\"a---b\", \"a-b\"),\n            (\"a._-.-_.b\", \"a-b\"),\n            (\"requests\", \"requests\"),\n            # Mixed separators and case\n            (\"Foo.Bar_Baz\", \"foo-bar-baz\"),\n        ],\n    )\n    def test_canonicalize_name(self, name: str, expected: str) -> None:\n        assert canonicalize_name(name) == expected\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"-foo\",\n            \"foo-\",\n            \"-foo-\",\n            \"_foo\",\n            \".foo\",\n        ],\n    )\n    def test_leading_trailing_chars_preserved_without_validate(self, name: str) -> None:\n        \"\"\"Without validate=True, leading `_`, `.`, `-` are kept (then normalized).\"\"\"\n        result = canonicalize_name(name)\n        assert result == name.lower().replace(\"_\", \"-\").replace(\".\", \"-\")\n\n\n# ── canonicalize_name: validate option ────────────────────────────────────────\n\n\nclass TestCanonicalizeNameValidate:\n    \"\"\"validate=True rejects names that don't match the core-metadata regex.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"\",\n            \"a b\",\n            \"foo@bar\",\n            \"foo/bar\",\n            \"foo\\nbar\",\n            \"foo\\tbar\",\n        ],\n    )\n    def test_validate_rejects_invalid(self, name: str) -> None:\n        with pytest.raises(InvalidName):\n            canonicalize_name(name, validate=True)\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"foo\",\n            \"Foo\",\n            \"foo-bar\",\n            \"foo.bar\",\n            \"foo_bar\",\n            \"foo123\",\n            \"123foo\",\n            \"a\",\n            \"a.b.c\",\n            \"a-b-c\",\n            \"a_b_c\",\n            \"some_PACKAGE\",\n        ],\n    )\n    def test_validate_accepts_valid(self, name: str) -> None:\n        result = canonicalize_name(name, validate=True)\n        assert canonicalize_name(name) == result\n\n\n# ── is_normalized_name ────────────────────────────────────────────────────────\n\n\nclass TestIsNormalizedName:\n    \"\"\"Check whether a name is already in its canonical (PEP 503) form.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"django\",\n            \"requests\",\n            \"oslo-concurrency\",\n            \"foo-bar-baz\",\n            \"a\",\n            \"a1\",\n            \"1a\",\n        ],\n    )\n    def test_normalized(self, name: str) -> None:\n        assert is_normalized_name(name) is True\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"Django\",  # uppercase\n            \"DJANGO\",\n            \"oslo_concurrency\",  # underscore\n            \"oslo.concurrency\",  # dot\n            \"oslo--concurrency\",  # consecutive hyphens\n            \"-django\",  # leading hyphen\n            \"django-\",  # trailing hyphen\n            \"-django-\",\n            \"\",  # empty\n            \"a b\",  # space\n            \"foo@bar\",  # special char\n        ],\n    )\n    def test_not_normalized(self, name: str) -> None:\n        assert is_normalized_name(name) is False\n\n    @pytest.mark.parametrize(\n        \"name\",\n        [\n            \"django\",\n            \"oslo-concurrency\",\n            \"foo-bar-baz\",\n        ],\n    )\n    def test_roundtrip(self, name: str) -> None:\n        \"\"\"A normalized name round-trips through canonicalize_name.\"\"\"\n        assert canonicalize_name(name) == name\n\n    @pytest.mark.parametrize(\n        (\"raw\", \"normalized\"),\n        [\n            (\"Django\", \"django\"),\n            (\"oslo_concurrency\", \"oslo-concurrency\"),\n            (\"oslo.concurrency\", \"oslo-concurrency\"),\n            (\"Foo.Bar_Baz\", \"foo-bar-baz\"),\n        ],\n    )\n    def test_canonicalize_then_is_normalized(self, raw: str, normalized: str) -> None:\n        \"\"\"canonicalize_name output is always a normalized name.\"\"\"\n        result = canonicalize_name(raw)\n        assert is_normalized_name(result) is True\n        assert result == normalized",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t1_canonicalize_name.py"
+  },
+  "ok": true,
+  "out_chars": 138,
+  "truncated": 0
+ }
+]

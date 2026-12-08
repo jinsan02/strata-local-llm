@@ -1,0 +1,90 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 66,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/*.py"
+  },
+  "ok": true,
+  "out_chars": 595,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "start_line": 308,
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 2879,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 0,
+   "new_chars": 5240,
+   "old_string": "",
+   "new_string": "# Test file for parse_sdist_filename – captures current behavior.\n# These tests must all pass with the current implementation.\n\nimport pytest\n\nfrom packaging.utils import (\n    InvalidSdistFilename,\n    canonicalize_name,\n    parse_sdist_filename,\n)\nfrom packaging.version import Version\n\n\n# ---------------------------------------------------------------------------\n# Happy-path: valid .tar.gz filenames\n# ---------------------------------------------------------------------------\n\nclass TestTarGzHappyPath:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == canonicalize_name(\"foo\")\n        assert ver == Version(\"1.0\")\n\n    def test_with_hyphen_in_name(self):\n        \"\"\"Name containing a hyphen: rpartition splits on the *last* dash.\"\"\"\n        name, ver = parse_sdist_filename(\"my-package-1.0.tar.gz\")\n        assert name == canonicalize_name(\"my-package\")\n        assert ver == Version(\"1.0\")\n\n    def test_name_with_dots_underscores(self):\n        \"\"\"canonicalize_name turns dots/underscores into hyphens.\"\"\"\n        name, ver = parse_sdist_filename(\"My_Package.1-1.0.tar.gz\")\n        assert name == canonicalize_name(\"My_Package.1\")  # \"my-package-1\"\n        assert ver == Version(\"1.0\")\n\n    def test_local_version(self):\n        \"\"\"PEP 440 local version is parsed correctly.\"\"\"\n        name, ver = parse_sdist_filename(\"foo-1.0+local.tar.gz\")\n        assert name == canonicalize_name(\"foo\")\n        assert ver == Version(\"1.0+local\")\n\n    def test_epoch_version(self):\n        name, ver = parse_sdist_filename(\"foo-1!1.0.tar.gz\")\n        assert ver == Version(\"1!1.0\")\n\n    def test_prerelease_version(self):\n        name, ver = parse_sdist_filename(\"foo-1.0a1.tar.gz\")\n        assert ver == Version(\"1.0a1\")\n\n    def test_dev_version(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.dev1.tar.gz\")\n        assert ver == Version(\"1.0.dev1\")\n\n    def test_post_version(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.post1.tar.gz\")\n        assert ver == Version(\"1.0.post1\")\n\n\n# ---------------------------------------------------------------------------\n# Happy-path: valid .zip filenames\n# ---------------------------------------------------------------------------\n\nclass TestZipHappyPath:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == canonicalize_name(\"foo\")\n        assert ver == Version(\"1.0\")\n\n    def test_with_hyphen_in_name(self):\n        name, ver = parse_sdist_filename(\"my-package-1.0.zip\")\n        assert name == canonicalize_name(\"my-package\")\n        assert ver == Version(\"1.0\")\n\n    def test_local_version(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.zip\")\n        assert ver == Version(\"1.0+local\")\n\n\n# ---------------------------------------------------------------------------\n# Error cases\n# ---------------------------------------------------------------------------\n\nclass TestInvalidExtension:\n    def test_tar_bz2(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0.tar.bz2\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n    def test_tgz(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0.tgz\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n    def test_no_extension(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n\nclass TestMissingHyphen:\n    def test_no_dash(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo.tar.gz\")\n        assert \"Invalid sdist filename\" in str(exc_info.value)\n        # No \"empty project name\" message because rpartition returned no sep\n        assert \"empty project name\" not in str(exc_info.value)\n\n\nclass TestEmptyProjectName:\n    def test_hyphen_only(self):\n        \"\"\"Name part is empty: `-1.0.tar.gz` → empty project name.\"\"\"\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"-1.0.tar.gz\")\n        assert \"empty project name\" in str(exc_info.value)\n\n    def test_zip_empty_name(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"-1.0.zip\")\n        assert \"empty project name\" in str(exc_info.value)\n\n\nclass TestInvalidVersion:\n    def test_invalid_version_string(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-bar.tar.gz\")\n        assert \"invalid version\" in str(exc_info.value)\n\n    def test_invalid_version_zip(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-bar.zip\")\n        assert \"invalid version\" in str(exc_info.value)\n\n    def test_version_with_hyphen(self):\n        \"\"\"Version part contains a dash – not a valid PEP 440 version.\"\"\"\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0-beta.tar.gz\")\n        assert \"invalid version\" in str(exc_info.value)\n",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "grep",
+  "args": {
+   "pattern": "pytest",
+   "path_glob": "tests/*.py"
+  },
+  "ok": true,
+  "out_chars": 4638,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_*.py",
+   "pattern": "parse_sdist_filename"
+  },
+  "ok": true,
+  "out_chars": 2198,
+  "truncated": 0
+ }
+]

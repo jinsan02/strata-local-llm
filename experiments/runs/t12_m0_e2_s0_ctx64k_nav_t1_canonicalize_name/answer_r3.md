@@ -1,0 +1,1 @@
+새 파일 `tests/test_t1_canonicalize_name.py`를 생성했습니다. `canonicalize_name`의 대소문자 변환, 구분자(`_`, `.`, `-`) 정규화, 연속 구분자 병합, `validate` 옵션 동작, 그리고 `is_normalized_name`의 정규화 판정 로직에 대한 테스트를 모두 포함하며, 현재 코드에서 모두 통과하도록 작성했습니다.

@@ -1,0 +1,1 @@
+새 파일 `tests/test_t4_config_namespace.py`를 생성했습니다. `get_namespace`의 접두사 기반 키 필터링, `lowercase`/`trim_namespace` 옵션 조합 및 기본값, `from_mapping`의 대문자 키만 적용되는 동작, 키워드 인자 병합, `None` 매핑 처리, 항상 `True` 반환 테스트 등을 포함합니다. 기존 소스 및 테스트 파일은 수정하지 않았습니다.

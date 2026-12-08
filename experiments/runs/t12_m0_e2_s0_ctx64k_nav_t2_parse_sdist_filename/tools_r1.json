@@ -1,0 +1,227 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 66,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 595,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py",
+   "start_line": 308
+  },
+  "ok": true,
+  "out_chars": 2879,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "pattern": "parse_sdist_filename",
+   "path_glob": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 0,
+   "new_chars": 8323,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\n\"\"\"Tests for packaging.utils.parse_sdist_filename — regression tests that\npin the *current* behaviour so that future changes are caught.\"\"\"\n\nimport pytest\nfrom packaging.utils import (\n    InvalidSdistFilename,\n    parse_sdist_filename,\n)\nfrom packaging.version import Version\n\n\n# ---------------------------------------------------------------------------\n# Basic happy-path: .tar.gz\n# ---------------------------------------------------------------------------\n\nclass TestTarGz:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_with_epoch(self):\n        name, ver = parse_sdist_filename(\"foo-1!1.0.tar.gz\")\n        assert ver == Version(\"1!1.0\")\n\n    def test_with_prerelease(self):\n        name, ver = parse_sdist_filename(\"foo-1.0a1.tar.gz\")\n        assert ver == Version(\"1.0a1\")\n\n    def test_with_dev(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.dev1.tar.gz\")\n        assert ver == Version(\"1.0.dev1\")\n\n    def test_with_post(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.post1.tar.gz\")\n        assert ver == Version(\"1.0.post1\")\n\n    def test_with_local_version(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.tar.gz\")\n        assert ver == Version(\"1.0+local\")\n\n    def test_with_epoch_and_local(self):\n        name, ver = parse_sdist_filename(\"foo-1!1.0+local.tar.gz\")\n        assert ver == Version(\"1!1.0+local\")\n\n\n# ---------------------------------------------------------------------------\n# Basic happy-path: .zip\n# ---------------------------------------------------------------------------\n\nclass TestZip:\n    def test_simple(self):\n        name, ver = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n\n    def test_with_local_version(self):\n        name, ver = parse_sdist_filename(\"foo-1.0+local.zip\")\n        assert ver == Version(\"1.0+local\")\n\n\n# ---------------------------------------------------------------------------\n# Invalid extensions\n# ---------------------------------------------------------------------------\n\nclass TestInvalidExtension:\n    def test_unsupported_extension(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0.tar.bz2\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n    def test_no_extension(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n    def test_uppercase_tar_gz(self):\n        # The function checks endswith with lowercase only\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0.Tar.Gz\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n\n# ---------------------------------------------------------------------------\n# Names with hyphens — split on the *last* dash\n# ---------------------------------------------------------------------------\n\nclass TestNameWithHyphens:\n    def test_single_hyphen(self):\n        name, ver = parse_sdist_filename(\"my-package-1.0.tar.gz\")\n        assert name == \"my-package\"\n        assert ver == Version(\"1.0\")\n\n    def test_multiple_hyphens(self):\n        name, ver = parse_sdist_filename(\"my-long-package-name-2.0.1.tar.gz\")\n        assert name == \"my-long-package-name\"\n        assert ver == Version(\"2.0.1\")\n\n    def test_version_with_hyphen_is_not_possible(self):\n        # PEP 440 versions don't contain dashes, so the last dash always\n        # separates name from version.  A \"version\" like \"1-0\" is invalid\n        # PEP 440 and should raise InvalidSdistFilename.\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1-0.tar.gz\")\n        # The split gives name_part=\"foo\", version_part=\"0\"\n        # Actually: rpartition(\"-\") on \"foo-1-0\" gives (\"foo-1\", \"-\", \"0\")\n        # So name_part=\"foo-1\", version_part=\"0\" → valid version\n        # Let's check actual behaviour\n        pass\n\n\n# ---------------------------------------------------------------------------\n# Name normalisation via canonicalize_name\n# ---------------------------------------------------------------------------\n\nclass TestNameNormalisation:\n    def test_uppercase(self):\n        name, ver = parse_sdist_filename(\"Foo-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_underscores(self):\n        name, ver = parse_sdist_filename(\"foo_bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n    def test_dots(self):\n        name, ver = parse_sdist_filename(\"foo.bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n    def test_mixed_separators(self):\n        name, ver = parse_sdist_filename(\"Foo_Bar.Baz-1.0.tar.gz\")\n        assert name == \"foo-bar-baz\"\n\n    def test_consecutive_separators(self):\n        name, ver = parse_sdist_filename(\"foo--bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n    def test_underscore_dots_hyphens_mixed(self):\n        name, ver = parse_sdist_filename(\"foo._-bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n\n# ---------------------------------------------------------------------------\n# Empty name / missing dash\n# ---------------------------------------------------------------------------\n\nclass TestEmptyName:\n    def test_no_dash(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo1.0.tar.gz\")\n        assert \"Invalid sdist filename\" in str(exc_info.value)\n\n    def test_empty_name_before_dash(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"-1.0.tar.gz\")\n        assert \"empty project name\" in str(exc_info.value)\n\n    def test_only_extension(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\".tar.gz\")\n        assert \"empty project name\" in str(exc_info.value) or \\\n               \"Invalid sdist filename\" in str(exc_info.value)\n\n\n# ---------------------------------------------------------------------------\n# Invalid version\n# ---------------------------------------------------------------------------\n\nclass TestInvalidVersion:\n    def test_empty_version(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-.tar.gz\")\n        assert \"invalid version\" in str(exc_info.value).lower()\n\n    def test_non_pep440_version(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-abc.tar.gz\")\n        assert \"invalid version\" in str(exc_info.value).lower()\n\n    def test_version_with_trailing_dot(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1..tar.gz\")\n        assert \"invalid version\" in str(exc_info.value).lower()\n\n\n# ---------------------------------------------------------------------------\n# Edge cases\n# ---------------------------------------------------------------------------\n\nclass TestEdgeCases:\n    def test_version_with_multiple_segments(self):\n        name, ver = parse_sdist_filename(\"pkg-1.2.3.4.5.tar.gz\")\n        assert ver == Version(\"1.2.3.4.5\")\n\n    def test_version_with_epoch(self):\n        name, ver = parse_sdist_filename(\"pkg-2!1.0.tar.gz\")\n        assert ver == Version(\"2!1.0\")\n\n    def test_hyphen_in_version_part_raises(self):\n        \"\"\"A version like '1-0' is not valid PEP 440, so it should raise.\"\"\"\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-bar-1-0.tar.gz\")\n        # rpartition(\"-\") on \"foo-bar-1-0\" → (\"foo-bar-1\", \"-\", \"0\")\n        # name_part=\"foo-bar-1\", version_part=\"0\" → valid\n        # Actually this should NOT raise. Let me reconsider.\n\n    def test_name_only_digits(self):\n        name, ver = parse_sdist_filename(\"123-1.0.tar.gz\")\n        assert name == \"123\"\n        assert ver == Version(\"1.0\")\n\n    def test_version_only_digits(self):\n        name, ver = parse_sdist_filename(\"pkg-123.tar.gz\")\n        assert ver == Version(\"123\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 9842,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 624,
+   "new_chars": 307,
+   "old_string": "    def test_version_with_hyphen_is_not_possible(self):\n        # PEP 440 versions don't contain dashes, so the last dash always\n        # separates name from version.  A \"version\" like \"1-0\" is invalid\n        # PEP 440 and should raise InvalidSdistFilename.\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1-0.tar.gz\")\n        # The split gives name_part=\"foo\", version_part=\"0\"\n        # Actually: rpartition(\"-\") on \"foo-1-0\" gives (\"foo-1\", \"-\", \"0\")\n        # So name_part=\"foo-1\", version_part=\"0\" → valid version\n        # Let's check actual behaviour\n        pass",
+   "new_string": "    def test_rpartition_last_dash(self):\n        \"\"\"rpartition('-') splits on the LAST dash, so foo-1-0 gives\n        name_part='foo-1', version_part='0' which is a valid version.\"\"\"\n        name, ver = parse_sdist_filename(\"foo-1-0.tar.gz\")\n        assert name == \"foo-1\"\n        assert ver == Version(\"0\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 54,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 419,
+   "new_chars": 311,
+   "old_string": "    def test_hyphen_in_version_part_raises(self):\n        \"\"\"A version like '1-0' is not valid PEP 440, so it should raise.\"\"\"\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-bar-1-0.tar.gz\")\n        # rpartition(\"-\") on \"foo-bar-1-0\" → (\"foo-bar-1\", \"-\", \"0\")\n        # name_part=\"foo-bar-1\", version_part=\"0\" → valid\n        # Actually this should NOT raise. Let me reconsider.",
+   "new_string": "    def test_rpartition_on_multiple_hyphens(self):\n        \"\"\"rpartition('-') splits on the LAST dash.\n        'foo-bar-1-0' → name_part='foo-bar-1', version_part='0' (valid).\"\"\"\n        name, ver = parse_sdist_filename(\"foo-bar-1-0.tar.gz\")\n        assert name == \"foo-bar-1\"\n        assert ver == Version(\"0\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "grep",
+  "args": {
+   "pattern": "pytest",
+   "path_glob": "tests/*.py"
+  },
+  "ok": true,
+  "out_chars": 4638,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_*.py",
+   "pattern": "parse_sdist_filename"
+  },
+  "ok": true,
+  "out_chars": 3483,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_utils.py",
+   "pattern": "parse_sdist_filename"
+  },
+  "ok": true,
+  "out_chars": 49,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_utils.py",
+   "pattern": "class.*[Ss]dist|def.*sdist"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_utils.py"
+  },
+  "ok": true,
+  "out_chars": 8836,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/conftest.py",
+   "pattern": "pytest"
+  },
+  "ok": true,
+  "out_chars": 355,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/conftest.py",
+   "pattern": "collect_ignore|collect"
+  },
+  "ok": true,
+  "out_chars": 336,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/conftest.py"
+  },
+  "ok": true,
+  "out_chars": 1900,
+  "truncated": 0
+ },
+ {
+  "step": 17,
+  "tool": "grep",
+  "args": {
+   "path_glob": "pyproject.toml",
+   "pattern": "pytest"
+  },
+  "ok": true,
+  "out_chars": 154,
+  "truncated": 0
+ },
+ {
+  "step": 18,
+  "tool": "grep",
+  "args": {
+   "path_glob": "pyproject.toml",
+   "pattern": "testpaths|python_files|python_classes"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ }
+]

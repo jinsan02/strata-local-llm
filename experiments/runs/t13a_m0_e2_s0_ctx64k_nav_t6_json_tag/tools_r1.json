@@ -1,0 +1,145 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "**/*.py"
+  },
+  "ok": true,
+  "out_chars": 2336,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/json/tag.py"
+  },
+  "ok": true,
+  "out_chars": 11040,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 0,
+   "new_chars": 0,
+   "old_string": "",
+   "new_string": "",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 42,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 0,
+   "new_chars": 10105,
+   "old_string": "",
+   "new_string": "\"\"\"Tests for flask.json.tag.TaggedJSONSerializer — regression tests for current behavior.\"\"\"\n\nimport uuid\nfrom datetime import datetime\n\nimport pytest\nfrom markupsafe import Markup\n\nfrom flask.json.tag import TaggedJSONSerializer, JSONTag\n\n\nclass TestDumpsFormat:\n    \"\"\"Test the exact string format produced by dumps.\"\"\"\n\n    def setup_method(self):\n        self.serializer = TaggedJSONSerializer()\n\n    def test_dumps_compact_separators(self):\n        \"\"\"dumps uses separators=(',', ':') — no spaces.\"\"\"\n        result = self.serializer.dumps({\"a\": 1, \"b\": 2})\n        assert result == '{\"a\":1,\"b\":2}'\n\n    def test_dumps_dict(self):\n        \"\"\"Plain dict is serialized as-is (no tag wrapper).\"\"\"\n        result = self.serializer.dumps({\"key\": \"value\"})\n        assert result == '{\"key\":\"value\"}'\n\n    def test_dumps_tuple(self):\n        \"\"\"Tuple gets the ' t' tag.\"\"\"\n        result = self.serializer.dumps((1, 2, 3))\n        assert result == '{\" t\":[1,2,3]}'\n\n    def test_dumps_list(self):\n        \"\"\"Plain list has no tag wrapper (PassList.key is None).\"\"\"\n        result = self.serializer.dumps([1, 2, 3])\n        assert result == \"[1,2,3]\"\n\n    def test_dumps_bytes(self):\n        \"\"\"Bytes get the ' b' tag with base64 encoding.\"\"\"\n        result = self.serializer.dumps(b\"hello\")\n        assert result == '{\" b\":\"aGVsbG8=\"}'\n\n    def test_dumps_markup(self):\n        \"\"\"Markup gets the ' m' tag with __html__() result as string.\"\"\"\n        value = Markup(\"<b>hello</b>\")\n        result = self.serializer.dumps(value)\n        assert result == '{\" m\":\"<b>hello</b>\"}'\n\n    def test_dumps_uuid(self):\n        \"\"\"UUID gets the ' u' tag with hex string.\"\"\"\n        uid = uuid.UUID(\"12345678-1234-5678-1234-567812345678\")\n        result = self.serializer.dumps(uid)\n        assert result == '{\" u\":\"12345678123456781234567812345678\"}'\n\n    def test_dumps_datetime(self):\n        \"\"\"datetime gets the ' d' tag with http_date format.\"\"\"\n        dt = datetime(2023, 1, 1, 12, 0, 0)\n        result = self.serializer.dumps(dt)\n        assert result == '{\" d\":\"Sun, 01 Jan 2023 12:00:00 GMT\"}'\n\n    def test_dumps_nested_structures(self):\n        \"\"\"Nested dicts, lists, tuples are all tagged recursively.\"\"\"\n        data = {\"items\": (1, \"a\"), \"tags\": [\"x\", b\"y\"]}\n        result = self.serializer.dumps(data)\n        assert result == '{\"items\":{\" t\":[1,\"a\"]},\"tags\":[\"x\",{\" b\":\"eXk=\"}]}'\n\n\nclass TestLoadsRoundTrip:\n    \"\"\"Test that loads correctly round-trips dumped values.\"\"\"\n\n    def setup_method(self):\n        self.serializer = TaggedJSONSerializer()\n\n    def _roundtrip(self, value):\n        dumped = self.serializer.dumps(value)\n        loaded = self.serializer.loads(dumped)\n        return loaded, dumped\n\n    def test_roundtrip_dict(self):\n        loaded, _ = self._roundtrip({\"key\": \"value\"})\n        assert loaded == {\"key\": \"value\"}\n        assert isinstance(loaded, dict)\n\n    def test_roundtrip_tuple(self):\n        loaded, _ = self._roundtrip((1, 2, 3))\n        assert loaded == (1, 2, 3)\n        assert isinstance(loaded, tuple)\n\n    def test_roundtrip_list(self):\n        loaded, _ = self._roundtrip([1, 2, 3])\n        assert loaded == [1, 2, 3]\n        assert isinstance(loaded, list)\n\n    def test_roundtrip_bytes(self):\n        original = b\"hello world\"\n        loaded, _ = self._roundtrip(original)\n        assert loaded == original\n        assert isinstance(loaded, bytes)\n\n    def test_roundtrip_markup(self):\n        original = Markup(\"<em>test</em>\")\n        loaded, _ = self._roundtrip(original)\n        assert loaded == original\n        assert isinstance(loaded, Markup)\n\n    def test_roundtrip_uuid(self):\n        original = uuid.UUID(\"12345678-1234-5678-1234-567812345678\")\n        loaded, _ = self._roundtrip(original)\n        assert loaded == original\n        assert isinstance(loaded, uuid.UUID)\n\n    def test_roundtrip_datetime(self):\n        original = datetime(2023, 6, 15, 10, 30, 0)\n        loaded, _ = self._roundtrip(original)\n        assert loaded == original\n        assert isinstance(loaded, datetime)\n\n    def test_roundtrip_nested(self):\n        original = {\"a\": (1, 2), \"b\": [b\"x\", Markup(\"<b>\")], \"c\": uuid.uuid4()}\n        loaded, _ = self._roundtrip(original)\n        assert loaded[\"a\"] == (1, 2)\n        assert isinstance(loaded[\"a\"], tuple)\n        assert loaded[\"b\"][0] == b\"x\"\n        assert isinstance(loaded[\"b\"][0], bytes)\n        assert loaded[\"b\"][1] == Markup(\"<b>\")\n        assert isinstance(loaded[\"b\"][1], Markup)\n\n    def test_roundtrip_empty_dict(self):\n        loaded, _ = self._roundtrip({})\n        assert loaded == {}\n\n    def test_roundtrip_empty_list(self):\n        loaded, _ = self._roundtrip([])\n        assert loaded == []\n\n    def test_roundtrip_empty_tuple(self):\n        loaded, _ = self._roundtrip(())\n        assert loaded == ()\n        assert isinstance(loaded, tuple)\n\n\nclass TestTagDictOneItemDict:\n    \"\"\"Test TagDict behavior for 1-item dicts whose key matches a tag.\"\"\"\n\n    def setup_method(self):\n        self.serializer = TaggedJSONSerializer()\n\n    def test_one_item_dict_with_tuple_tag_key(self):\n        \"\"\"A dict with a single key 't' (matching TagTuple's key ' t') is tagged with ' di'.\"\"\"\n        # TagTuple's key is \" t\", so {\" t\": [1,2]} is a 1-item dict whose key matches a tag\n        original = {\" t\": [1, 2]}\n        dumped = self.serializer.dumps(original)\n        loaded = self.serializer.loads(dumped)\n        assert loaded == {\" t\": [1, 2]}\n        # The key \" t\" is preserved as a string key in the result dict\n        assert isinstance(loaded, dict)\n        assert \" t\" in loaded\n\n    def test_one_item_dict_with_bytes_tag_key(self):\n        original = {\" b\": \"aGVsbG8=\"}\n        dumped = self.serializer.dumps(original)\n        loaded = self.serializer.loads(dumped)\n        assert loaded == {\" b\": \"aGVsbG8=\"}\n\n    def test_one_item_dict_with_non_tag_key(self):\n        \"\"\"A 1-item dict whose key does NOT match any tag is NOT specially tagged.\"\"\"\n        original = {\"foo\": \"bar\"}\n        dumped = self.serializer.dumps(original)\n        loaded = self.serializer.loads(dumped)\n        assert loaded == {\"foo\": \"bar\"}\n\n\nclass TestRegister:\n    \"\"\"Test the register method of TaggedJSONSerializer.\"\"\"\n\n    def test_register_new_tag(self):\n        \"\"\"Registering a new tag class adds it to the serializer.\"\"\"\n        serializer = TaggedJSONSerializer()\n\n        class CustomTag(JSONTag):\n            key = \" cx\"\n\n            def check(self, value):\n                return isinstance(value, str) and value.startswith(\"custom:\")\n\n            def to_json(self, value):\n                return value[7:]\n\n            def to_python(self, value):\n                return f\"custom:{value}\"\n\n        serializer.register(CustomTag)\n        assert \" cx\" in serializer.tags\n        assert isinstance(serializer.tags[\" cx\"], CustomTag)\n\n    def test_register_duplicate_raises_keyerror(self):\n        \"\"\"Registering a tag with an existing key raises KeyError when force=False.\"\"\"\n        serializer = TaggedJSONSerializer()\n\n        class DuplicateTag(JSONTag):\n            key = \" t\"  # Same as TagTuple\n\n            def check(self, value):\n                return False\n\n            def to_json(self, value):\n                return value\n\n            def to_python(self, value):\n                return value\n\n        with pytest.raises(KeyError, match=\"already registered\"):\n            serializer.register(DuplicateTag)\n\n    def test_register_duplicate_with_force(self):\n        \"\"\"Registering with force=True overwrites an existing tag.\"\"\"\n        serializer = TaggedJSONSerializer()\n        original_order_len = len(serializer.order)\n\n        class OverrideTag(JSONTag):\n            key = \" t\"\n\n            def check(self, value):\n                return False\n\n            def to_json(self, value):\n                return value\n\n            def to_python(self, value):\n                return value\n\n        serializer.register(OverrideTag, force=True)\n        assert \" t\" in serializer.tags\n        assert isinstance(serializer.tags[\" t\"], OverrideTag)\n        # Should still have the same number of tags in order\n        assert len(serializer.order) == original_order_len\n\n    def test_register_with_index(self):\n        \"\"\"Registering with index inserts at the specified position.\"\"\"\n        serializer = TaggedJSONSerializer()\n        original_order = list(serializer.order)\n\n        class FrontTag(JSONTag):\n            key = \" xf\"\n\n            def check(self, value):\n                return False\n\n            def to_json(self, value):\n                return value\n\n            def to_python(self, value):\n                return value\n\n        serializer.register(FrontTag, index=0)\n        assert serializer.order[0] is serializer.tags[\" xf\"]\n        # Original first tag should now be at index 1\n        assert serializer.order[1] is original_order[0]\n\n    def test_register_with_index_append(self):\n        \"\"\"Registering with index=None appends to the end.\"\"\"\n        serializer = TaggedJSONSerializer()\n        original_len = len(serializer.order)\n\n        class BackTag(JSONTag):\n            key = \" xb\"\n\n            def check(self, value):\n                return False\n\n            def to_json(self, value):\n                return value\n\n            def to_python(self, value):\n                return value\n\n        serializer.register(BackTag, index=None)\n        assert len(serializer.order) == original_len + 1\n        assert serializer.order[-1] is serializer.tags[\" xb\"]\n\n    def test_register_none_key(self):\n        \"\"\"Tags with key=None are added to order but not to tags dict.\"\"\"\n        serializer = TaggedJSONSerializer()\n\n        class NoKeyTag(JSONTag):\n            key = None\n\n            def check(self, value):\n                return False\n\n            def to_json(self, value):\n                return value\n\n            def to_python(self, value):\n                return value\n\n        serializer.register(NoKeyTag)\n        assert \"NoKeyTag\" not in serializer.tags  # key is None, so not added to tags\n        assert len([t for t in serializer.order if isinstance(t, NoKeyTag)]) == 1\n",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 44,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t6_json_tag.py"
+  },
+  "ok": true,
+  "out_chars": 604,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 123,
+   "new_chars": 123,
+   "old_string": "        result = self.serializer.dumps(data)\n        assert result == '{\"items\":{\" t\":[1,\"a\"]},\"tags\":[\"x\",{\" b\":\"eXk=\"}]}'",
+   "new_string": "        result = self.serializer.dumps(data)\n        assert result == '{\"items\":{\" t\":[1,\"a\"]},\"tags\":[\"x\",{\" b\":\"eQ==\"}]}'",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t6_json_tag.py"
+  },
+  "ok": true,
+  "out_chars": 436,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 214,
+   "new_chars": 382,
+   "old_string": "    def test_roundtrip_datetime(self):\n        original = datetime(2023, 6, 15, 10, 30, 0)\n        loaded, _ = self._roundtrip(original)\n        assert loaded == original\n        assert isinstance(loaded, datetime)",
+   "new_string": "    def test_roundtrip_datetime(self):\n        original = datetime(2023, 6, 15, 10, 30, 0)\n        loaded, _ = self._roundtrip(original)\n        assert loaded.year == 2023\n        assert loaded.month == 6\n        assert loaded.day == 15\n        assert loaded.hour == 10\n        assert loaded.minute == 30\n        assert loaded.second == 0\n        assert isinstance(loaded, datetime)",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 42,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t6_json_tag.py"
+  },
+  "ok": true,
+  "out_chars": 964,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 273,
+   "new_chars": 289,
+   "old_string": "        serializer.register(OverrideTag, force=True)\n        assert \" t\" in serializer.tags\n        assert isinstance(serializer.tags[\" t\"], OverrideTag)\n        # Should still have the same number of tags in order\n        assert len(serializer.order) == original_order_len",
+   "new_string": "        serializer.register(OverrideTag, force=True)\n        assert \" t\" in serializer.tags\n        assert isinstance(serializer.tags[\" t\"], OverrideTag)\n        # Order list grows by 1 since force=True with index=None appends\n        assert len(serializer.order) == original_order_len + 1",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t6_json_tag.py"
+  },
+  "ok": true,
+  "out_chars": 129,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "run_tests",
+  "args": {},
+  "ok": true,
+  "out_chars": 193,
+  "truncated": 0
+ }
+]

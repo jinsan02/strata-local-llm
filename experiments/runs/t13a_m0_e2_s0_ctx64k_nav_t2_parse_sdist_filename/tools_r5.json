@@ -1,0 +1,181 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 22,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_*.py"
+  },
+  "ok": true,
+  "out_chars": 422,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_utils.py"
+  },
+  "ok": true,
+  "out_chars": 8836,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "start_line": 307,
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 2887,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 0,
+   "new_chars": 5122,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\nfrom __future__ import annotations\n\nimport pytest\n\nfrom packaging.utils import (\n    InvalidSdistFilename,\n    parse_sdist_filename,\n)\nfrom packaging.version import Version\n\n\n# ── 정상 케이스: .tar.gz ──────────────────────────────────────────────\n\n@pytest.mark.parametrize(\n    (\"filename\", \"expected_name\", \"expected_version\"),\n    [\n        (\"foo-1.0.tar.gz\", \"foo\", Version(\"1.0\")),\n        (\"my-package-0.1.tar.gz\", \"my-package\", Version(\"0.1\")),\n        (\"a-1.tar.gz\", \"a\", Version(\"1\")),\n        (\"foo_bar-1.0.tar.gz\", \"foo-bar\", Version(\"1.0\")),\n        (\"Foo.Bar-2.0.tar.gz\", \"foo.bar\", Version(\"2.0\")),\n        (\"FOO-1.0.tar.gz\", \"foo\", Version(\"1.0\")),\n        # 로컬 버전 포함\n        (\"foo-1.0+local.tar.gz\", \"foo\", Version(\"1.0+local\")),\n        (\"foo-1.0+foo.bar-1.tar.gz\", \"foo\", Version(\"1.0+foo.bar-1\")),\n        # release-only 버전\n        (\"foo-1.tar.gz\", \"foo\", Version(\"1\")),\n        (\"foo-2.7.6.tar.gz\", \"foo\", Version(\"2.7.6\")),\n    ],\n)\ndef test_parse_sdist_filename_tar_gz(\n    filename: str, expected_name: str, expected_version: Version\n) -> None:\n    name, version = parse_sdist_filename(filename)\n    assert name == expected_name\n    assert version == expected_version\n\n\n# ── 정상 케이스: .zip ─────────────────────────────────────────────────\n\n@pytest.mark.parametrize(\n    (\"filename\", \"expected_name\", \"expected_version\"),\n    [\n        (\"foo-1.0.zip\", \"foo\", Version(\"1.0\")),\n        (\"my-package-0.1.zip\", \"my-package\", Version(\"0.1\")),\n        (\"a-1.zip\", \"a\", Version(\"1\")),\n        (\"foo_bar-1.0.zip\", \"foo-bar\", Version(\"1.0\")),\n        (\"Foo.Bar-2.0.zip\", \"foo.bar\", Version(\"2.0\")),\n        (\"FOO-1.0.zip\", \"foo\", Version(\"1.0\")),\n        # 로컬 버전 포함\n        (\"foo-1.0+local.zip\", \"foo\", Version(\"1.0+local\")),\n        (\"foo-1.0+foo.bar-1.zip\", \"foo\", Version(\"1.0+foo.bar-1\")),\n    ],\n)\ndef test_parse_sdist_filename_zip(\n    filename: str, expected_name: str, expected_version: Version\n) -> None:\n    name, version = parse_sdist_filename(filename)\n    assert name == expected_name\n    assert version == expected_version\n\n\n# ── 이름 정규화: 하이픈이 여러 개 · 대소문자 · 마침표 · 밑줄 ───────────\n\n@pytest.mark.parametrize(\n    (\"filename\", \"expected_name\"),\n    [\n        (\"foo-bar-1.0.tar.gz\", \"foo-bar\"),\n        (\"foo----bar-1.0.tar.gz\", \"foo-bar\"),\n        (\"foo__bar-1.0.tar.gz\", \"foo-bar\"),\n        (\"foo...bar-1.0.tar.gz\", \"foo-bar\"),\n        (\"Foo_Bar.Baz-1.0.tar.gz\", \"foo-bar-baz\"),\n        (\"my--package_name-1.0.zip\", \"my-package-name\"),\n    ],\n)\ndef test_parse_sdist_filename_name_normalization(\n    filename: str, expected_name: str\n) -> None:\n    name, _ = parse_sdist_filename(filename)\n    assert name == expected_name\n\n\n# ── 이름에 하이픈이 여러 개: 마지막 하이픈이 버전과 분리됨 ──────────────\n\n@pytest.mark.parametrize(\n    (\"filename\", \"expected_name\", \"expected_version\"),\n    [\n        (\"my-cool-package-1.0.tar.gz\", \"my-cool-package\", Version(\"1.0\")),\n        (\"my-cool-package-1.0.zip\", \"my-cool-package\", Version(\"1.0\")),\n        (\"a-b-c-d-2.0.tar.gz\", \"a-b-c-d\", Version(\"2.0\")),\n    ],\n)\ndef test_parse_sdist_filename_name_with_hyphens(\n    filename: str, expected_name: str, expected_version: Version\n) -> None:\n    name, version = parse_sdist_filename(filename)\n    assert name == expected_name\n    assert version == expected_version\n\n\n# ── 예외 케이스: 잘못된 확장자 ────────────────────────────────────────\n\n@pytest.mark.parametrize(\n    \"filename\",\n    [\n        \"foo-1.0.tar.bz2\",\n        \"foo-1.0.gz\",\n        \"foo-1.0.tar\",\n        \"foo-1.0.whl\",\n        \"foo-1.0.txt\",\n        \"foo-1.0.TAR.GZ\",  # 대소문자 불일치\n        \"foo-1.0.ZIP\",\n    ],\n)\ndef test_parse_sdist_filename_invalid_extension(filename: str) -> None:\n    with pytest.raises(InvalidSdistFilename):\n        parse_sdist_filename(filename)\n\n\n# ── 예외 케이스: 하이픈 없음 (이름과 버전이 분리되지 않음) ─────────────\n\n@pytest.mark.parametrize(\n    \"filename\",\n    [\n        \"foo1.0.tar.gz\",\n        \"foo1.0.zip\",\n        \"1.0.tar.gz\",\n    ],\n)\ndef test_parse_sdist_filename_no_hyphen(filename: str) -> None:\n    with pytest.raises(InvalidSdistFilename):\n        parse_sdist_filename(filename)\n\n\n# ── 예외 케이스: 빈 이름 ──────────────────────────────────────────────\n\n@pytest.mark.parametrize(\n    \"filename\",\n    [\n        \"-1.0.tar.gz\",\n        \"-1.0.zip\",\n    ],\n)\ndef test_parse_sdist_filename_empty_name(filename: str) -> None:\n    with pytest.raises(InvalidSdistFilename) as exc_info:\n        parse_sdist_filename(filename)\n    assert \"empty project name\" in str(exc_info.value)\n\n\n# ── 예외 케이스: 잘못된 버전 ──────────────────────────────────────────\n\n@pytest.mark.parametrize(\n    \"filename\",\n    [\n        \"foo-1.x.tar.gz\",\n        \"foo-1.x.zip\",\n        \"foo--1.0.tar.gz\",  # 빈 버전 부분\n        \"foo-.1.0.tar.gz\",  # 빈 버전 부분\n        \"foo-1..0.tar.gz\",\n        \"foo-invalid.tar.gz\",\n    ],\n)\ndef test_parse_sdist_filename_invalid_version(filename: str) -> None:\n    with pytest.raises(InvalidSdistFilename) as exc_info:\n        parse_sdist_filename(filename)\n    assert \"invalid version\" in str(exc_info.value)\n",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 476,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 238,
+   "new_chars": 162,
+   "old_string": "@pytest.mark.parametrize(\n    \"filename\",\n    [\n        \"foo-1.x.tar.gz\",\n        \"foo-1.x.zip\",\n        \"foo--1.0.tar.gz\",  # 빈 버전 부분\n        \"foo-.1.0.tar.gz\",  # 빈 버전 부분\n        \"foo-1..0.tar.gz\",\n        \"foo-invalid.tar.gz\",\n    ],\n)",
+   "new_string": "@pytest.mark.parametrize(\n    \"filename\",\n    [\n        \"foo-1.x.tar.gz\",\n        \"foo-1.x.zip\",\n        \"foo-1..0.tar.gz\",\n        \"foo-invalid.tar.gz\",\n    ],\n)",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 54,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 472,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 58,
+   "new_chars": 58,
+   "old_string": "        (\"Foo.Bar-2.0.tar.gz\", \"foo.bar\", Version(\"2.0\")),",
+   "new_string": "        (\"Foo.Bar-2.0.tar.gz\", \"foo-bar\", Version(\"2.0\")),",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 55,
+   "new_chars": 55,
+   "old_string": "        (\"Foo.Bar-2.0.zip\", \"foo.bar\", Version(\"2.0\")),",
+   "new_string": "        (\"Foo.Bar-2.0.zip\", \"foo-bar\", Version(\"2.0\")),",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 152,
+   "new_chars": 192,
+   "old_string": "        # 로컬 버전 포함\n        (\"foo-1.0+local.tar.gz\", \"foo\", Version(\"1.0+local\")),\n        (\"foo-1.0+foo.bar-1.tar.gz\", \"foo\", Version(\"1.0+foo.bar-1\")),",
+   "new_string": "        # 로컬 버전 포함 (로컬 버전 자체에 하이픈이 없으므로 rpartition이 올바르게 동작)\n        (\"foo-1.0+local.tar.gz\", \"foo\", Version(\"1.0+local\")),\n        (\"foo-1.0+foo.bar1.tar.gz\", \"foo\", Version(\"1.0+foo.bar1\")),",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 146,
+   "new_chars": 144,
+   "old_string": "        # 로컬 버전 포함\n        (\"foo-1.0+local.zip\", \"foo\", Version(\"1.0+local\")),\n        (\"foo-1.0+foo.bar-1.zip\", \"foo\", Version(\"1.0+foo.bar-1\")),",
+   "new_string": "        # 로컬 버전 포함\n        (\"foo-1.0+local.zip\", \"foo\", Version(\"1.0+local\")),\n        (\"foo-1.0+foo.bar1.zip\", \"foo\", Version(\"1.0+foo.bar1\")),",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 141,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "run_tests",
+  "args": {},
+  "ok": true,
+  "out_chars": 162,
+  "truncated": 0
+ }
+]

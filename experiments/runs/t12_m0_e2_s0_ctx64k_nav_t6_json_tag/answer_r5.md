@@ -1,0 +1,1 @@
+I see the tag keys have leading spaces (e.g., `" t"`, `" b"`, `" m"`, `" u"`, `" d"`, `" di"`). This affects `TagDict` behavior and `register` error messages. Let me rewrite the tests with correct understanding.

@@ -1,0 +1,183 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 66,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "grep",
+  "args": {
+   "pattern": "parse_sdist_filename"
+  },
+  "ok": true,
+  "out_chars": 489,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "end_line": 380,
+   "path": "src/packaging/utils.py",
+   "start_line": 308
+  },
+  "ok": true,
+  "out_chars": 2879,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "grep",
+  "args": {
+   "pattern": "parse_sdist_filename",
+   "path_glob": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "read_file",
+  "args": {
+   "end_line": 50,
+   "path": "src/packaging/utils.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 1558,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 0,
+   "new_chars": 5063,
+   "old_string": "",
+   "new_string": "\"\"\"Tests for packaging.utils.parse_sdist_filename.\n\nThese tests verify the current behavior of parse_sdist_filename so that\nany future regression will be caught.\n\"\"\"\n\nimport pytest\nfrom packaging.utils import InvalidSdistFilename, parse_sdist_filename\nfrom packaging.version import Version\n\n\n# ── Valid .tar.gz filenames ──────────────────────────────────────────\n\nclass TestTarGz:\n    def test_simple(self):\n        name, version = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0\")\n\n    def test_with_hyphen_in_name(self):\n        \"\"\"Name containing hyphens: split on the LAST dash.\"\"\"\n        name, version = parse_sdist_filename(\"my-package-1.0.tar.gz\")\n        assert name == \"my-package\"\n        assert version == Version(\"1.0\")\n\n    def test_multiple_hyphens(self):\n        name, version = parse_sdist_filename(\"a-b-c-2.0.tar.gz\")\n        assert name == \"a-b-c\"\n        assert version == Version(\"2.0\")\n\n    def test_with_underscore_in_name(self):\n        \"\"\"Underscores are preserved in the raw name before normalization.\"\"\"\n        name, version = parse_sdist_filename(\"my_package-1.0.tar.gz\")\n        assert name == \"my-package\"  # canonicalized\n        assert version == Version(\"1.0\")\n\n    def test_with_mixed_case(self):\n        name, version = parse_sdist_filename(\"Foo_Bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"  # canonicalized\n        assert version == Version(\"1.0\")\n\n\n# ── Valid .zip filenames ─────────────────────────────────────────────\n\nclass TestZip:\n    def test_simple(self):\n        name, version = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0\")\n\n    def test_with_hyphen_in_name(self):\n        name, version = parse_sdist_filename(\"my-package-1.0.zip\")\n        assert name == \"my-package\"\n        assert version == Version(\"1.0\")\n\n\n# ── Version parsing ─────────────────────────────────────────────────\n\nclass TestVersionParsing:\n    def test_local_version(self):\n        name, version = parse_sdist_filename(\"foo-1.0+local.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0+local\")\n\n    def test_complex_version(self):\n        name, version = parse_sdist_filename(\"foo-1.0.dev1.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0.dev1\")\n\n    def test_version_with_epoch(self):\n        name, version = parse_sdist_filename(\"foo-1!1.0.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1!1.0\")\n\n    def test_version_with_post(self):\n        name, version = parse_sdist_filename(\"foo-1.0.post1.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0.post1\")\n\n\n# ── Name normalization ───────────────────────────────────────────────\n\nclass TestNameNormalization:\n    def test_canonicalizes_name(self):\n        name, _ = parse_sdist_filename(\"Foo--Bar.baz-1.0.tar.gz\")\n        assert name == \"foo-bar-baz\"\n\n    def test_lowercases_name(self):\n        name, _ = parse_sdist_filename(\"FOO-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_replaces_underscores(self):\n        name, _ = parse_sdist_filename(\"foo_bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n\n# ── Invalid extensions ──────────────────────────────────────────────\n\nclass TestInvalidExtension:\n    def test_unsupported_extension(self):\n        with pytest.raises(InvalidSdistFilename, match=\"extension must be\"):\n            parse_sdist_filename(\"foo-1.0.tar.bz2\")\n\n    def test_no_extension(self):\n        with pytest.raises(InvalidSdistFilename, match=\"extension must be\"):\n            parse_sdist_filename(\"foo-1.0\")\n\n    def test_random_extension(self):\n        with pytest.raises(InvalidSdistFilename, match=\"extension must be\"):\n            parse_sdist_filename(\"foo-1.0.whl\")\n\n\n# ── Missing hyphen ──────────────────────────────────────────────────\n\nclass TestMissingHyphen:\n    def test_no_dash(self):\n        with pytest.raises(InvalidSdistFilename, match=\"Invalid sdist filename\"):\n            parse_sdist_filename(\"foo1.0.tar.gz\")\n\n    def test_only_version(self):\n        with pytest.raises(InvalidSdistFilename, match=\"Invalid sdist filename\"):\n            parse_sdist_filename(\"1.0.tar.gz\")\n\n\n# ── Empty name ──────────────────────────────────────────────────────\n\nclass TestEmptyName:\n    def test_starts_with_dash(self):\n        with pytest.raises(InvalidSdistFilename, match=\"empty project name\"):\n            parse_sdist_filename(\"-1.0.tar.gz\")\n\n\n# ── Invalid version ─────────────────────────────────────────────────\n\nclass TestInvalidVersion:\n    def test_empty_version(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-.tar.gz\")\n\n    def test_non_pep440_version(self):\n        \"\"\"A version string that is not valid PEP 440.\"\"\"\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-abc.tar.gz\")\n\n    def test_invalid_version_string(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0.0.0.0.0.0.tar.gz\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 450,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "grep",
+  "args": {
+   "pattern": "1\\.0\\.0\\.0\\.0\\.0\\.0"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "grep",
+  "args": {
+   "pattern": "class Version",
+   "path_glob": "src/packaging/*.py"
+  },
+  "ok": true,
+  "out_chars": 108,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "def __new__|_VERSION_RE|_LOCAL|_PRE|_POST|_DEV"
+  },
+  "ok": true,
+  "out_chars": 960,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "_VERSION_RE|VERSION_PATTERN"
+  },
+  "ok": true,
+  "out_chars": 368,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 153,
+   "new_chars": 149,
+   "old_string": "    def test_invalid_version_string(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0.0.0.0.0.0.tar.gz\")",
+   "new_string": "    def test_invalid_version_string(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0.alpha.tar.gz\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 149,
+   "new_chars": 144,
+   "old_string": "    def test_invalid_version_string(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0.alpha.tar.gz\")",
+   "new_string": "    def test_invalid_version_string(self):\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(\"foo-1.0..tar.gz\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 141,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "run_tests",
+  "args": {},
+  "ok": true,
+  "out_chars": 161,
+  "truncated": 0
+ }
+]

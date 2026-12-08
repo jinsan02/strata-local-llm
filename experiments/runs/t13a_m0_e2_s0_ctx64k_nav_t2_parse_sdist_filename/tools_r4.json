@@ -1,0 +1,218 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 66,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "grep",
+  "args": {
+   "pattern": "parse_sdist_filename"
+  },
+  "ok": true,
+  "out_chars": 489,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "end_line": 370,
+   "path": "src/packaging/utils.py",
+   "start_line": 300
+  },
+  "ok": true,
+  "out_chars": 3124,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "grep",
+  "args": {
+   "pattern": "class InvalidSdistFilename"
+  },
+  "ok": true,
+  "out_chars": 66,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "grep",
+  "args": {
+   "pattern": "def canonicalize_name"
+  },
+  "ok": true,
+  "out_chars": 105,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "read_file",
+  "args": {
+   "end_line": 120,
+   "path": "src/packaging/utils.py",
+   "start_line": 60
+  },
+  "ok": true,
+  "out_chars": 2549,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "end_line": 130,
+   "path": "src/packaging/utils.py",
+   "start_line": 117
+  },
+  "ok": true,
+  "out_chars": 662,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "pattern": "from packaging.version import",
+   "path_glob": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 147,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "read_file",
+  "args": {
+   "end_line": 30,
+   "path": "src/packaging/utils.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 983,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 0,
+   "new_chars": 6882,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\nfrom __future__ import annotations\n\nimport pytest\nfrom packaging.utils import (\n    InvalidSdistFilename,\n    canonicalize_name,\n    parse_sdist_filename,\n)\nfrom packaging.version import Version\n\n\nclass TestParseSdistFilename:\n    \"\"\"Tests for packaging.utils.parse_sdist_filename.\n\n    These tests encode the current behavior of parse_sdist_filename.\n    If someone changes the implementation incorrectly, these tests will fail.\n    \"\"\"\n\n    # ── .tar.gz extension ──────────────────────────────────────────────\n\n    def test_tar_gz_basic(self):\n        name, version = parse_sdist_filename(\"foo-1.0.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0\")\n\n    def test_tar_gz_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1:2.0.tar.gz\")\n        assert name == \"bar\"\n        assert version == Version(\"1:2.0\")\n\n    # ── .zip extension ─────────────────────────────────────────────────\n\n    def test_zip_basic(self):\n        name, version = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0\")\n\n    def test_zip_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1:2.0.zip\")\n        assert name == \"bar\"\n        assert version == Version(\"1:2.0\")\n\n    # ── 이름에 하이픈이 든 경우 ────────────────────────────────────────\n    # 마지막 하이픈이 이름과 버전을 구분한다.\n\n    def test_name_with_hyphen(self):\n        \"\"\"이름에 하이픈이 여러 개 있어도 마지막 하이픈 기준으로 분리.\"\"\"\n        name, version = parse_sdist_filename(\"my-awesome-package-1.0.tar.gz\")\n        assert name == \"my-awesome-package\"\n        assert version == Version(\"1.0\")\n\n    def test_name_with_hyphen_zip(self):\n        name, version = parse_sdist_filename(\"my-awesome-package-2.1.zip\")\n        assert name == \"my-awesome-package\"\n        assert version == Version(\"2.1\")\n\n    # ── 이름 정규화 ────────────────────────────────────────────────────\n\n    def test_name_normalization_uppercase(self):\n        \"\"\"이름의 대문자는 소문자로 변환된다.\"\"\"\n        name, version = parse_sdist_filename(\"Foo-1.0.tar.gz\")\n        assert name == \"foo\"\n\n    def test_name_normalization_underscore(self):\n        \"\"\"이름의 언더스코어는 하이픈으로 변환된다.\"\"\"\n        name, version = parse_sdist_filename(\"foo_bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n    def test_name_normalization_dot(self):\n        \"\"\"이름의 점은 하이픈으로 변환된다.\"\"\"\n        name, version = parse_sdist_filename(\"foo.bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n    def test_name_normalization_mixed(self):\n        \"\"\"대소문자, 언더스코어, 점이 혼합된 이름도 올바르게 정규화된다.\"\"\"\n        name, version = parse_sdist_filename(\"My_Package.Name-1.0.tar.gz\")\n        assert name == \"my-package-name\"\n\n    def test_name_normalization_consecutive_dashes(self):\n        \"\"\"연속된 하이픈은 하나로 통합된다.\"\"\"\n        name, version = parse_sdist_filename(\"foo--bar-1.0.tar.gz\")\n        assert name == \"foo-bar\"\n\n    # ── 버전 파싱 (로컬 버전 포함) ─────────────────────────────────────\n\n    def test_version_local(self):\n        \"\"\"로컬 버전(local version)이 포함된 버전도 파싱된다.\"\"\"\n        name, version = parse_sdist_filename(\"foo-1.0+local.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0+local\")\n\n    def test_version_complex(self):\n        \"\"\"복잡한 PEP 440 버전도 파싱된다.\"\"\"\n        name, version = parse_sdist_filename(\"foo-1.0.dev1.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0.dev1\")\n\n    def test_version_post(self):\n        \"\"\"post 버전도 파싱된다.\"\"\"\n        name, version = parse_sdist_filename(\"foo-1.0.post1.tar.gz\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0.post1\")\n\n    # ── 하이픈이 없는 경우 ─────────────────────────────────────────────\n\n    def test_no_hyphen_raises(self):\n        \"\"\"하이픈이 없으면 InvalidSdistFilename이 발생한다.\"\"\"\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"footar.gz\")\n        assert \"Invalid sdist filename\" in str(exc_info.value)\n\n    def test_no_hyphen_zip_raises(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"footar.gz\")\n        assert \"Invalid sdist filename\" in str(exc_info.value)\n\n    # ── 빈 이름 ────────────────────────────────────────────────────────\n\n    def test_empty_name_raises(self):\n        \"\"\"프로젝트 이름이 비어 있으면 InvalidSdistFilename이 발생한다.\"\"\"\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"-1.0.tar.gz\")\n        assert \"empty project name\" in str(exc_info.value)\n\n    def test_empty_name_zip_raises(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"-1.0.zip\")\n        assert \"empty project name\" in str(exc_info.value)\n\n    # ── 잘못된 버전 ────────────────────────────────────────────────────\n\n    def test_invalid_version_raises(self):\n        \"\"\"잘못된 버전 형식은 InvalidSdistFilename이 발생한다.\"\"\"\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-notaversion.tar.gz\")\n        assert \"invalid version\" in str(exc_info.value)\n\n    def test_invalid_version_empty_raises(self):\n        \"\"\"버전 부분이 비어 있으면 InvalidSdistFilename이 발생한다.\"\"\"\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-.tar.gz\")\n        assert \"invalid version\" in str(exc_info.value)\n\n    # ── 잘못된 확장자 ──────────────────────────────────────────────────\n\n    def test_invalid_extension_raises(self):\n        \"\"\"`.tar.gz` 또는 `.zip` 외의 확장자는 InvalidSdistFilename이 발생한다.\"\"\"\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0.tar.bz2\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n    def test_invalid_extension_no_dot_raises(self):\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n    def test_invalid_extension_uppercase_raises(self):\n        \"\"\"확장자는 대소문자를 구분한다 (대문자 확장자는 허용되지 않음).\"\"\"\n        with pytest.raises(InvalidSdistFilename) as exc_info:\n            parse_sdist_filename(\"foo-1.0.TAR.GZ\")\n        assert \"extension must be '.tar.gz' or '.zip'\" in str(exc_info.value)\n\n    # ── canonicalize_name 동작과 일치하는지 확인 ────────────────────────\n\n    def test_name_matches_canonicalize(self):\n        \"\"\"parse_sdist_filename이 반환하는 이름은 canonicalize_name과 일치해야 한다.\"\"\"\n        test_cases = [\n            \"Foo\",\n            \"foo_bar\",\n            \"foo.bar\",\n            \"My_Package.Name\",\n            \"foo--bar\",\n        ]\n        for raw_name in test_cases:\n            filename = f\"{raw_name}-1.0.tar.gz\"\n            parsed_name, _ = parse_sdist_filename(filename)\n            assert parsed_name == canonicalize_name(raw_name)",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 972,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "epoch"
+  },
+  "ok": true,
+  "out_chars": 4300,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "epoch.*!"
+  },
+  "ok": true,
+  "out_chars": 291,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 344,
+   "new_chars": 344,
+   "old_string": "    def test_tar_gz_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1:2.0.tar.gz\")\n        assert name == \"bar\"\n        assert version == Version(\"1:2.0\")\n\n    def test_zip_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1:2.0.zip\")\n        assert name == \"bar\"\n        assert version == Version(\"1:2.0\")",
+   "new_string": "    def test_tar_gz_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1!2.0.tar.gz\")\n        assert name == \"bar\"\n        assert version == Version(\"1!2.0\")\n\n    def test_zip_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1!2.0.zip\")\n        assert name == \"bar\"\n        assert version == Version(\"1!2.0\")",
+   "how": "none"
+  },
+  "ok": false,
+  "out_chars": 127,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "read_file",
+  "args": {
+   "end_line": 40,
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "start_line": 25
+  },
+  "ok": true,
+  "out_chars": 703,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 580,
+   "new_chars": 580,
+   "old_string": "    def test_tar_gz_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1:2.0.tar.gz\")\n        assert name == \"bar\"\n        assert version == Version(\"1:2.0\")\n\n    # ── .zip extension ─────────────────────────────────────────────────\n\n    def test_zip_basic(self):\n        name, version = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0\")\n\n    def test_zip_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1:2.0.zip\")\n        assert name == \"bar\"\n        assert version == Version(\"1:2.0\")",
+   "new_string": "    def test_tar_gz_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1!2.0.tar.gz\")\n        assert name == \"bar\"\n        assert version == Version(\"1!2.0\")\n\n    # ── .zip extension ─────────────────────────────────────────────────\n\n    def test_zip_basic(self):\n        name, version = parse_sdist_filename(\"foo-1.0.zip\")\n        assert name == \"foo\"\n        assert version == Version(\"1.0\")\n\n    def test_zip_with_epoch(self):\n        name, version = parse_sdist_filename(\"bar-1!2.0.zip\")\n        assert name == \"bar\"\n        assert version == Version(\"1!2.0\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 55,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 141,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "run_tests",
+  "args": {},
+  "ok": true,
+  "out_chars": 161,
+  "truncated": 0
+ }
+]

@@ -1,0 +1,1 @@
+119개 테스트 함수를 `tests/test_t3_version_properties.py`에 추가했습니다. 각 속성(`public`, `base_version`, `local`, `is_prerelease`, `is_postrelease`, `is_devrelease`, `major`, `minor`, `micro`)에 대해 에포크, 프리릴리스(a/b/rc), 포스트(post0), dev(dev0), 로컬 버전, 릴리스 길이 1/2/3/4 성분, 그리고 여러 세그먼트가 조합된 경우를 모두 커버합니다. 기존 테스트 51,497개와 함께 모두 통과합니다.

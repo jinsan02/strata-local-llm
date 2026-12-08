@@ -1,0 +1,89 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/flask/config.py"
+  },
+  "ok": true,
+  "out_chars": 19,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_config*.py"
+  },
+  "ok": true,
+  "out_chars": 20,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/config.py"
+  },
+  "ok": true,
+  "out_chars": 15191,
+  "truncated": 3191
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_config.py"
+  },
+  "ok": true,
+  "out_chars": 7352,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t5_config_prefixed_env.py",
+   "old_chars": 0,
+   "new_chars": 6702,
+   "old_string": "",
+   "new_string": "\"\"\"Tests for Config.from_prefixed_env that capture current behavior.\n\nThese tests verify the current implementation of\n``flask.config.Config.from_prefixed_env``. They serve as a regression\nsafety net: if someone changes the implementation in a way that breaks\nthese tests, the tests will fail and alert us.\n\"\"\"\n\nimport json\nimport os\nimport pytest\n\nfrom flask import Config\n\n\ndef test_from_prefixed_env_basic(monkeypatch):\n    \"\"\"Basic prefix stripping and string value.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_DEBUG\": \"true\"})\n    cfg = Config(\".\")\n    assert cfg.from_prefixed_env() is True\n    assert cfg[\"DEBUG\"] == \"true\"\n\n\ndef test_from_prefixed_env_custom_prefix(monkeypatch):\n    \"\"\"Custom prefix works correctly.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"MYAPP_HOST\": \"localhost\", \"FLASK_DEBUG\": \"1\"})\n    cfg = Config(\".\")\n    assert cfg.from_prefixed_env(\"MYAPP\") is True\n    assert cfg[\"HOST\"] == \"localhost\"\n    # FLASK_ prefixed vars should NOT be loaded with MYAPP prefix\n    assert \"DEBUG\" not in cfg\n\n\ndef test_from_prefixed_env_underscore_separator(monkeypatch):\n    \"\"\"The prefix is separated from the key by an underscore.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_DEBUG\": \"1\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"DEBUG\"] == \"1\"\n    # An env var without the underscore after prefix should not match\n    monkeypatch.setattr(\"os.environ\", {\"FLASKDEBUG\": \"1\"})\n    cfg2 = Config(\".\")\n    cfg2.from_prefixed_env()\n    assert \"DEBUG\" not in cfg2\n\n\ndef test_from_prefixed_env_json_types(monkeypatch):\n    \"\"\"JSON types are parsed: int, float, bool, list, dict.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_INT_VAL\": \"42\",\n            \"FLASK_FLOAT_VAL\": \"3.14\",\n            \"FLASK_BOOL_TRUE\": \"true\",\n            \"FLASK_BOOL_FALSE\": \"false\",\n            \"FLASK_LIST_VAL\": \"[1, 2, 3]\",\n            \"FLASK_DICT_VAL\": '{\"a\": 1}',\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"INT_VAL\"] == 42\n    assert cfg[\"FLOAT_VAL\"] == 3.14\n    assert cfg[\"BOOL_TRUE\"] is True\n    assert cfg[\"BOOL_FALSE\"] is False\n    assert cfg[\"LIST_VAL\"] == [1, 2, 3]\n    assert cfg[\"DICT_VAL\"] == {\"a\": 1}\n\n\ndef test_from_prefixed_env_parse_failure_keeps_string(monkeypatch):\n    \"\"\"If json.loads fails, the value remains a string.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_BAD_VAL\": \"{not valid json\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"BAD_VAL\"] == \"{not valid json\"\n\n\ndef test_from_prefixed_env_custom_loads(monkeypatch):\n    \"\"\"Custom loads function is used.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_VAL\": \"hello\"})\n\n    def my_loads(s):\n        return s.upper()\n\n    cfg = Config(\".\")\n    cfg.from_prefixed_env(loads=my_loads)\n    assert cfg[\"VAL\"] == \"HELLO\"\n\n\ndef test_from_prefixed_env_custom_loads_exception_keeps_string(monkeypatch):\n    \"\"\"If custom loads raises, the value remains a string.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_VAL\": \"hello\"})\n\n    def failing_loads(s):\n        raise ValueError(\"always fails\")\n\n    cfg = Config(\".\")\n    cfg.from_prefixed_env(loads=failing_loads)\n    assert cfg[\"VAL\"] == \"hello\"\n\n\ndef test_from_prefixed_env_nested_keys(monkeypatch):\n    \"\"\"Keys with __ create nested dicts. Intermediate dicts are created.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_DB_HOST\": \"localhost\", \"FLASK_DB_PORT\": \"5432\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"DB\"][\"HOST\"] == \"localhost\"\n    assert cfg[\"DB\"][\"PORT\"] == \"5432\"\n\n\ndef test_from_prefixed_env_nested_keys_existing_dict(monkeypatch):\n    \"\"\"If intermediate key already exists as a dict, it is reused.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_DB_HOST\": \"localhost\"})\n    cfg = Config(\".\")\n    cfg[\"DB\"] = {\"PORT\": 3306}\n    cfg.from_prefixed_env()\n    assert cfg[\"DB\"][\"HOST\"] == \"localhost\"\n    assert cfg[\"DB\"][\"PORT\"] == 3306\n\n\ndef test_from_prefixed_env_nested_deep(monkeypatch):\n    \"\"\"Deep nesting with multiple __ works.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_A_B_C\": \"value\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"A\"][\"B\"][\"C\"] == \"value\"\n\n\ndef test_from_prefixed_env_sorted_order(monkeypatch):\n    \"\"\"Keys are loaded in sorted order.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_Z_KEY\": \"z\",\n            \"FLASK_A_KEY\": \"a\",\n            \"FLASK_M_KEY\": \"m\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    # The order of keys in the dict should reflect sorted insertion order\n    keys = list(cfg.keys())\n    assert keys == [\"A_KEY\", \"M_KEY\", \"Z_KEY\"]\n\n\ndef test_from_prefixed_env_non_prefixed_ignored(monkeypatch):\n    \"\"\"Env vars not starting with the prefix are ignored.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_DEBUG\": \"1\",\n            \"OTHER_VAR\": \"ignored\",\n            \"FLASK2_DEBUG\": \"also_ignored\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"DEBUG\"] == \"1\"\n    assert \"OTHER_VAR\" not in cfg\n    assert \"FLASK2_DEBUG\" not in cfg\n\n\ndef test_from_prefixed_env_returns_true(monkeypatch):\n    \"\"\"from_prefixed_env always returns True.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {})\n    cfg = Config(\".\")\n    assert cfg.from_prefixed_env() is True\n\n\ndef test_from_prefixed_env_json_null(monkeypatch):\n    \"\"\"JSON null is parsed to None.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_NULL_VAL\": \"null\"})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"NULL_VAL\"] is None\n\n\ndef test_from_prefixed_env_json_string(monkeypatch):\n    \"\"\"JSON strings (quoted) are parsed.\"\"\"\n    monkeypatch.setattr(\"os.environ\", {\"FLASK_STR_VAL\": '\"hello\"'})\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"STR_VAL\"] == \"hello\"\n\n\ndef test_from_prefixed_env_nested_mixed_types(monkeypatch):\n    \"\"\"Nested keys with various JSON types.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"FLASK_SERVER_HOST\": \"0.0.0.0\",\n            \"FLASK_SERVER_PORT\": \"8080\",\n            \"FLASK_SERVER_DEBUG\": \"true\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env()\n    assert cfg[\"SERVER\"][\"HOST\"] == \"0.0.0.0\"\n    assert cfg[\"SERVER\"][\"PORT\"] == 8080\n    assert cfg[\"SERVER\"][\"DEBUG\"] is True\n\n\ndef test_from_prefixed_env_custom_prefix_nested(monkeypatch):\n    \"\"\"Custom prefix with nested keys.\"\"\"\n    monkeypatch.setattr(\n        \"os.environ\",\n        {\n            \"MYAPP_DB_HOST\": \"localhost\",\n            \"MYAPP_DB_PORT\": \"5432\",\n        },\n    )\n    cfg = Config(\".\")\n    cfg.from_prefixed_env(\"MYAPP\")\n    assert cfg[\"DB\"][\"HOST\"] == \"localhost\"\n    assert cfg[\"DB\"][\"PORT\"] == 5432",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 55,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_t5_config_prefixed_env.py"
+  },
+  "ok": true,
+  "out_chars": 36,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "pytest"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "grep",
+  "args": {
+   "pattern": "pytest",
+   "path_glob": "tests/test_config.py"
+  },
+  "ok": true,
+  "out_chars": 559,
+  "truncated": 0
+ }
+]

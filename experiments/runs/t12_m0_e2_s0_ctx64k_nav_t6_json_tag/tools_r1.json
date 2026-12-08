@@ -1,0 +1,95 @@
+[
+ {
+  "step": 0,
+  "tool": "grep",
+  "args": {
+   "pattern": "class TaggedJSONSerializer"
+  },
+  "ok": true,
+  "out_chars": 54,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "end_line": 350,
+   "path": "src/flask/json/tag.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 11040,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 0,
+   "new_chars": 13790,
+   "old_string": "",
+   "new_string": "import uuid\nfrom datetime import datetime\nfrom markupsafe import Markup\nfrom flask.json.tag import TaggedJSONSerializer, JSONTag\n\n\nclass TestTaggedJSONSerializerCurrentBehavior:\n    \"\"\"Tests that verify the current behavior of TaggedJSONSerializer.\n\n    These tests must pass with the current code. If someone breaks the\n    implementation, these tests will fail and serve as a regression guard.\n    \"\"\"\n\n    def setup_method(self):\n        self.serializer = TaggedJSONSerializer()\n\n    # ------------------------------------------------------------------\n    # dumps output format\n    # ------------------------------------------------------------------\n\n    def test_dumps_uses_compact_separators(self):\n        \"\"\"dumps must use separators=(',', ':') — no spaces in output.\"\"\"\n        result = self.serializer.dumps({\"a\": [1, 2]})\n        assert result == '{\"a\":[1,2]}'\n\n    def test_dumps_returns_str(self):\n        assert isinstance(self.serializer.dumps({\"a\": 1}), str)\n\n    # ------------------------------------------------------------------\n    # Tag keys\n    # ------------------------------------------------------------------\n\n    def test_tag_keys_present(self):\n        \"\"\"Verify exact tag keys for default tags.\"\"\"\n        tags = self.serializer.tags\n        assert \" di\" in tags   # TagDict\n        assert \" t\" in tags    # TagTuple\n        assert \" b\" in tags    # TagBytes\n        assert \" m\" in tags    # TagMarkup\n        assert \" u\" in tags    # TagUUID\n        assert \" d\" in tags    # TagDateTime\n        # PassDict / PassList have key=None, so not in self.tags\n        assert None not in tags\n\n    # ------------------------------------------------------------------\n    # Plain types — pass through unchanged\n    # ------------------------------------------------------------------\n\n    def test_dumps_none(self):\n        assert self.serializer.dumps(None) == \"null\"\n        assert self.serializer.loads(\"null\") is None\n\n    def test_dumps_int(self):\n        assert self.serializer.dumps(42) == \"42\"\n        assert self.serializer.loads(\"42\") == 42\n\n    def test_dumps_str(self):\n        assert self.serializer.dumps(\"hello\") == '\"hello\"'\n        assert self.serializer.loads('\"hello\"') == \"hello\"\n\n    def test_dumps_bool_true(self):\n        assert self.serializer.dumps(True) == \"true\"\n        assert self.serializer.loads(\"true\") is True\n\n    def test_dumps_bool_false(self):\n        assert self.serializer.dumps(False) == \"false\"\n        assert self.serializer.loads(\"false\") is False\n\n    def test_dumps_float(self):\n        assert self.serializer.dumps(3.14) == \"3.14\"\n        assert self.serializer.loads(\"3.14\") == 3.14\n\n    def test_dumps_empty_dict(self):\n        assert self.serializer.dumps({}) == \"{}\"\n        assert self.serializer.loads(\"{}\") == {}\n\n    def test_dumps_empty_list(self):\n        assert self.serializer.dumps([]) == \"[]\"\n        assert self.serializer.loads(\"[]\") == []\n\n    def test_dumps_empty_tuple(self):\n        assert self.serializer.loads(self.serializer.dumps(())) == ()\n\n    # ------------------------------------------------------------------\n    # dict — PassDict (recursive tagging, no wrapper)\n    # ------------------------------------------------------------------\n\n    def test_dumps_dict(self):\n        result = self.serializer.dumps({\"key\": \"value\"})\n        assert result == '{\"key\":\"value\"}'\n        assert self.serializer.loads(result) == {\"key\": \"value\"}\n\n    def test_dumps_nested_dict(self):\n        data = {\"outer\": {\"inner\": 1}}\n        result = self.serializer.dumps(data)\n        assert self.serializer.loads(result) == data\n\n    def test_dumps_dict_with_tuple_value(self):\n        data = {\"items\": (1, 2)}\n        result = self.serializer.dumps(data)\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"items\": (1, 2)}\n        assert isinstance(loaded[\"items\"], tuple)\n\n    def test_dumps_dict_with_list_value(self):\n        data = {\"items\": [1, 2]}\n        result = self.serializer.dumps(data)\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"items\": [1, 2]}\n        assert isinstance(loaded[\"items\"], list)\n\n    # ------------------------------------------------------------------\n    # tuple — TagTuple  (\" t\")\n    # ------------------------------------------------------------------\n\n    def test_dumps_tuple(self):\n        result = self.serializer.dumps((1, \"a\", True))\n        assert result == '{\" t\":[1,\"a\",true]}'\n        loaded = self.serializer.loads(result)\n        assert loaded == (1, \"a\", True)\n        assert isinstance(loaded, tuple)\n\n    def test_dumps_list_of_tuples(self):\n        data = [(1, 2), (3, 4)]\n        result = self.serializer.dumps(data)\n        loaded = self.serializer.loads(result)\n        assert loaded == [(1, 2), (3, 4)]\n        assert isinstance(loaded[0], tuple)\n        assert isinstance(loaded[1], tuple)\n\n    # ------------------------------------------------------------------\n    # list — PassList (recursive tagging, no wrapper)\n    # ------------------------------------------------------------------\n\n    def test_dumps_list(self):\n        result = self.serializer.dumps([1, \"a\", True])\n        assert result == '[1,\"a\",true]'\n        loaded = self.serializer.loads(result)\n        assert loaded == [1, \"a\", True]\n        assert isinstance(loaded, list)\n\n    # ------------------------------------------------------------------\n    # bytes — TagBytes  (\" b\")\n    # ------------------------------------------------------------------\n\n    def test_dumps_bytes(self):\n        result = self.serializer.dumps(b\"hello\")\n        assert result == '{\" b\":\"aGVsbG8=\"}'\n        loaded = self.serializer.loads(result)\n        assert loaded == b\"hello\"\n        assert isinstance(loaded, bytes)\n\n    # ------------------------------------------------------------------\n    # Markup — TagMarkup  (\" m\")\n    # ------------------------------------------------------------------\n\n    def test_dumps_markup(self):\n        m = Markup(\"<b>Hello</b>\")\n        result = self.serializer.dumps(m)\n        assert result == '{\" m\":\"<b>Hello</b>\"}'\n        loaded = self.serializer.loads(result)\n        assert isinstance(loaded, Markup)\n        assert str(loaded) == \"<b>Hello</b>\"\n\n    def test_dumps_markup_nested_in_dict(self):\n        data = {\"html\": Markup(\"<em>test</em>\")}\n        result = self.serializer.dumps(data)\n        loaded = self.serializer.loads(result)\n        assert isinstance(loaded[\"html\"], Markup)\n        assert str(loaded[\"html\"]) == \"<em>test</em>\"\n\n    # ------------------------------------------------------------------\n    # UUID — TagUUID  (\" u\")\n    # ------------------------------------------------------------------\n\n    def test_dumps_uuid(self):\n        uid = uuid.UUID(\"12345678-1234-5678-1234-567812345678\")\n        result = self.serializer.dumps(uid)\n        assert result == '{\" u\":\"12345678123456781234567812345678\"}'\n        loaded = self.serializer.loads(result)\n        assert isinstance(loaded, uuid.UUID)\n        assert loaded == uid\n\n    # ------------------------------------------------------------------\n    # datetime — TagDateTime  (\" d\")\n    # ------------------------------------------------------------------\n\n    def test_dumps_datetime(self):\n        dt = datetime(2020, 1, 1, 12, 0, 0)\n        result = self.serializer.dumps(dt)\n        assert result == '{\" d\":\"Wed, 01 Jan 2020 12:00:00 GMT\"}'\n        loaded = self.serializer.loads(result)\n        assert isinstance(loaded, datetime)\n        assert loaded.year == 2020\n        assert loaded.month == 1\n        assert loaded.day == 1\n        assert loaded.hour == 12\n        assert loaded.minute == 0\n        assert loaded.second == 0\n\n    # ------------------------------------------------------------------\n    # TagDict  (\" di\") — 1-item dict whose key matches a registered tag\n    # ------------------------------------------------------------------\n\n    def test_dumps_1item_dict_matching_tuple_tag_key(self):\n        \"\"\"{\" t\": 42} -> TagDict -> {\" di\":\"42\"} -> {\"t\": 42}\"\"\"\n        result = self.serializer.dumps({\" t\": 42})\n        assert result == '{\" di\":\"42\"}'\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"t\": 42}\n        assert isinstance(loaded, dict)\n\n    def test_dumps_1item_dict_matching_bytes_tag_key(self):\n        \"\"\"{\" b\": \"hello\"} -> TagDict -> {\" di\":\"hello\"} -> {\"b\": \"hello\"}\"\"\"\n        result = self.serializer.dumps({\" b\": \"hello\"})\n        assert result == '{\" di\":\"hello\"}'\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"b\": \"hello\"}\n\n    def test_dumps_1item_dict_matching_uuid_tag_key(self):\n        \"\"\"{\" u\": \"abc\"} -> TagDict -> {\" di\":\"abc\"} -> {\"u\": \"abc\"}\"\"\"\n        result = self.serializer.dumps({\" u\": \"abc\"})\n        assert result == '{\" di\":\"abc\"}'\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"u\": \"abc\"}\n\n    def test_dumps_1item_dict_matching_datetime_tag_key(self):\n        dt = datetime(2020, 1, 1, 12, 0, 0)\n        result = self.serializer.dumps({\" d\": dt})\n        assert result == '{\" di\":\"Wed, 01 Jan 2020 12:00:00 GMT\"}'\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"d\": \"Wed, 01 Jan 2020 12:00:00 GMT\"}\n\n    def test_dumps_1item_dict_matching_markup_tag_key(self):\n        result = self.serializer.dumps({\" m\": Markup(\"x\")})\n        assert result == '{\" di\":\"x\"}'\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"m\": \"x\"}\n\n    def test_dumps_1item_dict_matching_dict_tag_key(self):\n        \"\"\"{\" di\": 1} -> TagDict -> {\" di\":\"1\"} -> {\"di\": 1}\"\"\"\n        result = self.serializer.dumps({\" di\": 1})\n        assert result == '{\" di\":\"1\"}'\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"di\": 1}\n\n    def test_dumps_1item_dict_with_non_tag_key(self):\n        \"\"\"Key not matching any tag -> PassDict (normal dict).\"\"\"\n        result = self.serializer.dumps({\"x\": 1})\n        assert result == '{\"x\":1}'\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"x\": 1}\n\n    def test_dumps_2item_dict(self):\n        \"\"\"Multi-item dict never triggers TagDict.\"\"\"\n        result = self.serializer.dumps({\" t\": 1, \"x\": 2})\n        assert result == '{\" t\":1,\"x\":2}'\n        loaded = self.serializer.loads(result)\n        assert loaded == {\" t\": 1, \"x\": 2}\n\n    # ------------------------------------------------------------------\n    # Nested / complex structures\n    # ------------------------------------------------------------------\n\n    def test_dumps_nested_tagged_structures(self):\n        data = {\"items\": (1, 2), \"data\": b\"xyz\", \"tags\": [\"a\", \"b\"]}\n        result = self.serializer.dumps(data)\n        loaded = self.serializer.loads(result)\n        assert loaded == {\"items\": (1, 2), \"data\": b\"xyz\", \"tags\": [\"a\", \"b\"]}\n        assert isinstance(loaded[\"items\"], tuple)\n        assert isinstance(loaded[\"data\"], bytes)\n        assert isinstance(loaded[\"tags\"], list)\n\n    def test_dumps_tuple_of_bytes(self):\n        result = self.serializer.dumps((b\"a\", b\"b\"))\n        loaded = self.serializer.loads(result)\n        assert loaded == (b\"a\", b\"b\")\n        assert isinstance(loaded[0], bytes)\n\n    def test_dumps_list_with_markup(self):\n        data = [Markup(\"<b>1</b>\"), Markup(\"<i>2</i>\")]\n        result = self.serializer.dumps(data)\n        loaded = self.serializer.loads(result)\n        assert isinstance(loaded[0], Markup)\n        assert isinstance(loaded[1], Markup)\n\n    # ------------------------------------------------------------------\n    # loads — object_hook / untag behavior\n    # ------------------------------------------------------------------\n\n    def test_loads_untag_unknown_single_key_dict(self):\n        \"\"\"Single-key dict whose key is not a registered tag passes through.\"\"\"\n        assert self.serializer.loads('{\"xyz\":1}') == {\"xyz\": 1}\n\n    def test_loads_untag_multi_key_dict(self):\n        \"\"\"Multi-key dict passes through unchanged.\"\"\"\n        assert self.serializer.loads('{\"a\":1,\"b\":2}') == {\"a\": 1, \"b\": 2}\n\n    # ------------------------------------------------------------------\n    # register — force and index\n    # ------------------------------------------------------------------\n\n    def test_register_duplicate_raises_keyerror(self):\n        \"\"\"Without force, registering an existing tag key raises KeyError.\"\"\"\n        from flask.json.tag import TagBytes\n\n        with self.assertRaises(KeyError):\n            self.serializer.register(TagBytes)\n\n    def test_register_force_overwrites(self):\n        \"\"\"With force=True, duplicate registration overwrites.\"\"\"\n        from flask.json.tag import TagBytes\n\n        # Should not raise\n        self.serializer.register(TagBytes, force=True)\n        assert \"b\" in self.serializer.tags\n\n    def test_register_with_index_inserts_at_position(self):\n        \"\"\"index=N inserts the tag at that position in self.order.\"\"\"\n\n        class CustomTag(JSONTag):\n            key = \" c\"\n\n            def check(self, value):\n                return isinstance(value, str) and value.startswith(\"CUSTOM:\")\n\n            def to_json(self, value):\n                return value[7:]\n\n            def to_python(self, value):\n                return f\"CUSTOM:{value}\"\n\n        self.serializer.register(CustomTag, index=0)\n        assert self.serializer.order[0].key == \" c\"\n\n        result = self.serializer.dumps(\"CUSTOM:hello\")\n        assert result == '{\" c\":\"hello\"}'\n        loaded = self.serializer.loads(result)\n        assert loaded == \"CUSTOM:hello\"\n\n    def test_register_default_appends(self):\n        \"\"\"Without index, the tag is appended to the end of self.order.\"\"\"\n        from flask.json.tag import TagBytes\n\n        s = TaggedJSONSerializer()\n        s.register(TagBytes, force=True)\n        assert s.order[-1].key == \"b\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 44,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_t6_json_tag.py",
+   "pattern": ".*"
+  },
+  "ok": true,
+  "out_chars": 4029,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "pattern": "def dumps",
+   "path_glob": "src/flask/json/__init__.py"
+  },
+  "ok": true,
+  "out_chars": 77,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "end_line": 40,
+   "path": "src/flask/json/__init__.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 1430,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_t6_json_tag.py",
+   "pattern": ".*"
+  },
+  "ok": true,
+  "out_chars": 4029,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "grep",
+  "args": {
+   "pattern": "pytest",
+   "path_glob": "tests/conftest.py"
+  },
+  "ok": true,
+  "out_chars": 706,
+  "truncated": 0
+ }
+]

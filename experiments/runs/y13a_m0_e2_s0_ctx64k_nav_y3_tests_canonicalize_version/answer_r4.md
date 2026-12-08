@@ -1,0 +1,1 @@
+I see — `_trim_release` strips trailing zeros from the release segment even when there are pre/post/dev/local segments. For example, `1.0a1` has release `(1, 0)` which gets trimmed to `(1,)`, resulting in `"1a1"`. Let me fix all the test expectations.

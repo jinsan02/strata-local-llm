@@ -1,0 +1,196 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "**/*"
+  },
+  "ok": true,
+  "out_chars": 3835,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "end_line": 400,
+   "path": "src/packaging/utils.py",
+   "start_line": 308
+  },
+  "ok": true,
+  "out_chars": 2879,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_utils.py"
+  },
+  "ok": true,
+  "out_chars": 8836,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 0,
+   "new_chars": 3865,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\nfrom __future__ import annotations\n\nimport pytest\n\nfrom packaging.utils import (\n    InvalidSdistFilename,\n    parse_sdist_filename,\n)\nfrom packaging.version import Version\n\n\n# ── Valid sdist filenames ──────────────────────────────────────────────\n\n\nclass TestParseSdistFilenameValid:\n    \"\"\"Cases that should parse successfully with the current implementation.\"\"\"\n\n    @pytest.mark.parametrize(\n        (\"filename\", \"expected_name\", \"expected_version\"),\n        [\n            # Basic .tar.gz\n            (\"foo-1.0.tar.gz\", \"foo\", Version(\"1.0\")),\n            # Basic .zip\n            (\"foo-1.0.zip\", \"foo\", Version(\"1.0\")),\n            # Name with hyphens (last hyphen separates name from version)\n            (\"foo-bar-1.0.tar.gz\", \"foo-bar\", Version(\"1.0\")),\n            (\"my-package-2.1.3.zip\", \"my-package\", Version(\"2.1.3\")),\n            # Name with underscores (canonicalized to hyphens)\n            (\"foo_bar-1.0.tar.gz\", \"foo-bar\", Version(\"1.0\")),\n            # Name with dots (canonicalized to hyphens)\n            (\"foo.bar-1.0.tar.gz\", \"foo-bar\", Version(\"1.0\")),\n            # Mixed separators\n            (\"foo__bar-1.0.tar.gz\", \"foo-bar\", Version(\"1.0\")),\n            (\"foo..bar-1.0.zip\", \"foo-bar\", Version(\"1.0\")),\n            # Case normalization\n            (\"Foo-1.0.tar.gz\", \"foo\", Version(\"1.0\")),\n            (\"FOO_BAR.BAZ-2.0.zip\", \"foo-bar-baz\", Version(\"2.0\")),\n            # Single-char name\n            (\"a-1.0.tar.gz\", \"a\", Version(\"1.0\")),\n            # Version with epoch\n            (\"pkg-1!2.0.tar.gz\", \"pkg\", Version(\"1!2.0\")),\n            # Version with pre-release\n            (\"pkg-1.0a1.tar.gz\", \"pkg\", Version(\"1.0a1\")),\n            (\"pkg-1.0rc1.zip\", \"pkg\", Version(\"1.0rc1\")),\n            # Version with dev/post\n            (\"pkg-1.0.dev1.tar.gz\", \"pkg\", Version(\"1.0.dev1\")),\n            (\"pkg-1.0.post1.zip\", \"pkg\", Version(\"1.0.post1\")),\n            # Local version\n            (\"pkg-1.0+local.tar.gz\", \"pkg\", Version(\"1.0+local\")),\n            (\"pkg-2.1+abc123.zip\", \"pkg\", Version(\"2.1+abc123\")),\n            # Complex local version\n            (\"my-pkg-1.0+build.42.tar.gz\", \"my-pkg\", Version(\"1.0+build.42\")),\n        ],\n    )\n    def test_valid(\n        self, filename: str, expected_name: str, expected_version: Version\n    ) -> None:\n        name, version = parse_sdist_filename(filename)\n        assert name == expected_name\n        assert version == expected_version\n\n\n# ── Invalid sdist filenames ────────────────────────────────────────────\n\n\nclass TestParseSdistFilenameInvalid:\n    \"\"\"Cases that should raise InvalidSdistFilename with the current implementation.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"filename\",\n        [\n            # Wrong extension\n            \"foo-1.0.tar.bz2\",\n            \"foo-1.0.gz\",\n            \"foo-1.0.tar\",\n            \"foo-1.0.txt\",\n            \"foo-1.0.whl\",\n            \"foo-1.0\",\n            # No dash separating name and version\n            \"foo1.0.tar.gz\",\n            \"1.0.tar.gz\",  # Also empty name\n            # Empty project name (dash at the start)\n            \"-1.0.tar.gz\",\n            \"-1.0.zip\",\n            # Invalid version\n            \"foo-1.x.tar.gz\",\n            \"foo-abc.zip\",\n            \"foo--1.0.tar.gz\",  # version part is \"-1.0\" which is invalid\n            \"foo-..tar.gz\",\n            \"foo-.zip\",\n            # Invalid version with local part\n            \"foo-1.0+tar.gz\",  # version is \"1.0+\" — invalid\n            # Multiple dots in extension check edge cases\n            \"foo-1.0.tar.gzip\",\n        ],\n    )\n    def test_invalid_raises(self, filename: str) -> None:\n        with pytest.raises(InvalidSdistFilename):\n            parse_sdist_filename(filename)\n",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 56,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 442,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "class Version"
+  },
+  "ok": true,
+  "out_chars": 58,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 4585,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 166,
+   "new_chars": 90,
+   "old_string": "              \"foo-1.x.tar.gz\",\n              \"foo-abc.zip\",\n              \"foo--1.0.tar.gz\",  # version part is \"-1.0\" which is invalid\n              \"foo-..tar.gz\",",
+   "new_string": "              \"foo-1.x.tar.gz\",\n              \"foo-abc.zip\",\n              \"foo-..tar.gz\",",
+   "how": "indent-2"
+  },
+  "ok": true,
+  "out_chars": 98,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 90,
+   "new_chars": 90,
+   "old_string": "              \"foo-1.x.tar.gz\",\n              \"foo-abc.zip\",\n              \"foo-..tar.gz\",",
+   "new_string": "              \"foo-1.x.tar.gz\",\n              \"foo-abc.zip\",\n              \"foo-..tar.gz\",",
+   "how": "indent-2"
+  },
+  "ok": true,
+  "out_chars": 98,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 4504,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "local"
+  },
+  "ok": true,
+  "out_chars": 4562,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "_parse_local_version"
+  },
+  "ok": true,
+  "out_chars": 263,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "_parse_local_version"
+  },
+  "ok": true,
+  "out_chars": 263,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py",
+   "old_chars": 166,
+   "new_chars": 55,
+   "old_string": "              \"foo-..tar.gz\",\n              \"foo-.zip\",\n              # Invalid version with local part\n              \"foo-1.0+tar.gz\",  # version is \"1.0+\" — invalid",
+   "new_string": "              \"foo-..tar.gz\",\n              \"foo-.zip\",",
+   "how": "indent-2"
+  },
+  "ok": true,
+  "out_chars": 98,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t2_parse_sdist_filename.py"
+  },
+  "ok": true,
+  "out_chars": 141,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "run_tests",
+  "args": {},
+  "ok": true,
+  "out_chars": 162,
+  "truncated": 0
+ }
+]

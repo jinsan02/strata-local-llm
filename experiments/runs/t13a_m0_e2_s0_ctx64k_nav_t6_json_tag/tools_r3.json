@@ -1,0 +1,192 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/flask/json/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 4,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/flask/json*.py"
+  },
+  "ok": true,
+  "out_chars": 75,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/json/tag.py"
+  },
+  "ok": true,
+  "out_chars": 11040,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/json/__init__.py"
+  },
+  "ok": true,
+  "out_chars": 6761,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 0,
+   "new_chars": 9083,
+   "old_string": "",
+   "new_string": "\"\"\"Tests for flask.json.tag.TaggedJSONSerializer.\"\"\"\nfrom datetime import datetime\nfrom uuid import UUID\n\nimport pytest\nfrom markupsafe import Markup\n\nfrom flask.json.tag import JSONTag, TaggedJSONSerializer\n\n\n# ---------------------------------------------------------------------------\n# dumps – exact string, separators, tag keys\n# ---------------------------------------------------------------------------\n\n\ndef test_dumps_compact_separators():\n    \"\"\"dumps uses compact separators (',', ':').\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps([1, 2])\n    assert result == \"[1,2]\"\n    assert \", \" not in result\n\n\ndef test_dumps_dict_tag_key():\n    \"\"\"A plain dict is tagged with 'm'.\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps({\"a\": 1})\n    assert '\"m\"' in result\n    assert '\"a\":1' in result\n\n\ndef test_dumps_tuple_tag_key():\n    \"\"\"A tuple is tagged with 't'.\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps((1, \"x\"))\n    assert '\"t\"' in result\n\n\ndef test_dumps_bytes_tag_key():\n    \"\"\"bytes are tagged with 'b' (base64-encoded).\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps(b\"hi\")\n    assert '\"b\"' in result\n    # b\"hi\" -> base64 \"aGk=\"\n    assert '\"aGk=\"' in result\n\n\ndef test_dumps_uuid_tag_key():\n    \"\"\"UUID is tagged with 'u'.\"\"\"\n    s = TaggedJSONSerializer()\n    uid = UUID(\"12345678-1234-5678-1234-567812345678\")\n    result = s.dumps(uid)\n    assert '\"u\"' in result\n    assert '\"12345678123456781234567812345678\"' in result\n\n\ndef test_dumps_datetime_tag_key():\n    \"\"\"datetime is tagged with 'd'.\"\"\"\n    s = TaggedJSONSerializer()\n    dt = datetime(2023, 1, 15, 12, 0, 0)\n    result = s.dumps(dt)\n    assert '\"d\"' in result\n\n\ndef test_dumps_markup_tag_key():\n    \"\"\"Markup (has __html__) is tagged with 'm'.\"\"\"\n    s = TaggedJSONSerializer()\n    m = Markup(\"<b>hello</b>\")\n    result = s.dumps(m)\n    assert '\"m\"' in result\n    assert '\"<b>hello</b>\"' in result\n\n\n# ---------------------------------------------------------------------------\n# loads – round-trip type preservation\n# ---------------------------------------------------------------------------\n\n\ndef test_roundtrip_plain_dict():\n    s = TaggedJSONSerializer()\n    original = {\"key\": \"value\"}\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is dict\n\n\ndef test_roundtrip_nested_dict():\n    s = TaggedJSONSerializer()\n    original = {\"a\": {\"b\": 1}}\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is dict\n\n\ndef test_roundtrip_1item_dict_with_tag_key():\n    \"\"\"A 1-item dict whose key matches a registered tag is handled by TagDict.\"\"\"\n    s = TaggedJSONSerializer()\n    # \"t\" is the tag key for tuples, so {\"t\": 1} should be round-tripped\n    original = {\"t\": 1}\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is dict\n    assert loaded == {\"t\": 1}\n\n\ndef test_roundtrip_tuple():\n    s = TaggedJSONSerializer()\n    original = (1, \"a\", True)\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is tuple\n\n\ndef test_roundtrip_nested_tuple():\n    s = TaggedJSONSerializer()\n    original = ((1, 2), (3, 4))\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is tuple\n\n\ndef test_roundtrip_list():\n    s = TaggedJSONSerializer()\n    original = [1, \"a\", None]\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is list\n\n\ndef test_roundtrip_bytes():\n    s = TaggedJSONSerializer()\n    original = b\"\\x00\\xff\\xfe\"\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is bytes\n\n\ndef test_roundtrip_markup():\n    s = TaggedJSONSerializer()\n    original = Markup(\"<em>test</em>\")\n    loaded = s.loads(s.dumps(original))\n    assert str(loaded) == str(original)\n    assert type(loaded) is Markup\n\n\ndef test_roundtrip_uuid():\n    s = TaggedJSONSerializer()\n    original = UUID(\"12345678-1234-5678-1234-567812345678\")\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is UUID\n\n\ndef test_roundtrip_datetime():\n    s = TaggedJSONSerializer()\n    original = datetime(2023, 6, 15, 10, 30, 0)\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is datetime\n\n\ndef test_roundtrip_mixed_complex():\n    \"\"\"A complex nested structure round-trips correctly.\"\"\"\n    s = TaggedJSONSerializer()\n    uid = UUID(\"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee\")\n    original = {\n        \"items\": [b\"hello\", (1, 2), uid],\n        \"meta\": Markup(\"<b>x</b>\"),\n        \"ts\": datetime(2023, 1, 1, 0, 0, 0),\n    }\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is dict\n    assert type(loaded[\"items\"]) is list\n    assert type(loaded[\"items\"][0]) is bytes\n    assert type(loaded[\"items\"][1]) is tuple\n    assert type(loaded[\"items\"][2]) is UUID\n    assert type(loaded[\"meta\"]) is Markup\n    assert type(loaded[\"ts\"]) is datetime\n\n\ndef test_dumps_returns_str():\n    s = TaggedJSONSerializer()\n    result = s.dumps({\"a\": 1})\n    assert isinstance(result, str)\n\n\ndef test_loads_returns_python_types():\n    s = TaggedJSONSerializer()\n    assert isinstance(s.loads('{\"m\":\"a\"}'), str)\n    assert isinstance(s.loads('{\"t\":[1]}'), tuple)\n    assert isinstance(s.loads('{\"b\":\"aA==\"}'), bytes)\n\n\n# ---------------------------------------------------------------------------\n# register – force and index\n# ---------------------------------------------------------------------------\n\n\ndef test_register_duplicate_raises():\n    s = TaggedJSONSerializer()\n\n    class MyTag(JSONTag):\n        key = \"m\"\n\n        def check(self, value):\n            return False\n\n        def to_json(self, value):\n            return value\n\n        def to_python(self, value):\n            return value\n\n    with pytest.raises(KeyError, match=\"already registered\"):\n        s.register(MyTag)\n\n\ndef test_register_force_overwrites():\n    s = TaggedJSONSerializer()\n\n    class MyTag(JSONTag):\n        key = \"m\"\n\n        def check(self, value):\n            return True\n\n        def to_json(self, value):\n            return \"OVERRIDDEN\"\n\n        def to_python(self, value):\n            return value\n\n    s.register(MyTag, force=True)\n    result = s.dumps(\"anything\")\n    # The custom tag should now handle all values\n    assert '\"OVERRIDDEN\"' in result\n\n\ndef test_register_with_index():\n    s = TaggedJSONSerializer()\n    initial_order = list(s.order)\n\n    class FrontTag(JSONTag):\n        key = \" zz\"\n\n        def check(self, value):\n            return True\n\n        def to_json(self, value):\n            return \"FRONT\"\n\n        def to_python(self, value):\n            return value\n\n    s.register(FrontTag, index=0)\n    assert s.order[0].key == \" zz\"\n\n\ndef test_register_appended_by_default():\n    s = TaggedJSONSerializer()\n    before_len = len(s.order)\n\n    class TailTag(JSONTag):\n        key = \" zz\"\n\n        def check(self, value):\n            return False\n\n        def to_json(self, value):\n            return value\n\n        def to_python(self, value):\n            return value\n\n    s.register(TailTag)\n    assert len(s.order) == before_len + 1\n    assert s.order[-1].key == \" zz\"\n\n\ndef test_register_key_none():\n    \"\"\"A tag with key=None is still added to order but not to tags dict.\"\"\"\n\n    class NoKeyTag(JSONTag):\n        key = None\n\n        def check(self, value):\n            return isinstance(value, str) and value == \"special\"\n\n        def to_json(self, value):\n            return value.upper()\n\n        def to_python(self, value):\n            return value\n\n    s = TaggedJSONSerializer()\n    s.register(NoKeyTag)\n    # key=None means it won't be in self.tags\n    assert \"None\" not in str(s.tags)\n    # but it should be in order\n    assert any(t.key is None for t in s.order)\n\n\ndef test_untag_non_tagged_dict():\n    \"\"\"A dict with more than 1 key is returned as-is.\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.untag({\"a\": 1, \"b\": 2})\n    assert result == {\"a\": 1, \"b\": 2}\n\n\ndef test_untag_unknown_key():\n    \"\"\"A dict with a single key not in tags is returned as-is.\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.untag({\"__unknown__\": \"value\"})\n    assert result == {\"__unknown__\": \"value\"}\n\n\ndef test_dumps_1item_dict_with_tag_key_roundtrip():\n    \"\"\"TagDict: 1-item dict whose key is a registered tag key round-trips.\"\"\"\n    s = TaggedJSONSerializer()\n    # \"b\" is the tag key for bytes\n    original = {\"b\": \"aGVsbG8=\"}\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is dict\n\n\ndef test_dumps_nested_dict_with_tuple_value():\n    s = TaggedJSONSerializer()\n    original = {\"data\": (1, 2, 3)}\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded[\"data\"]) is tuple\n\n\ndef test_loads_preserves_order_of_keys():\n    \"\"\"JSON object keys are preserved in Python dict.\"\"\"\n    s = TaggedJSONSerializer()\n    original = {\"z\": 1, \"a\": 2}\n    loaded = s.loads(s.dumps(original))\n    assert list(loaded.keys()) == [\"z\", \"a\"]\n",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 44,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t6_json_tag.py"
+  },
+  "ok": true,
+  "out_chars": 341,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 191,
+   "new_chars": 207,
+   "old_string": "def test_dumps_dict_tag_key():\n    \"\"\"A plain dict is tagged with 'm'.\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps({\"a\": 1})\n    assert '\"m\"' in result\n    assert '\"a\":1' in result",
+   "new_string": "def test_dumps_dict_no_wrapper_tag():\n    \"\"\"A plain dict is NOT wrapped in a tag dict; PassDict just recurses.\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps({\"a\": 1})\n    assert result == '{\"a\":1}'",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 235,
+   "new_chars": 237,
+   "old_string": "def test_dumps_markup_tag_key():\n    \"\"\"Markup (has __html__) is tagged with 'm'.\"\"\"\n    s = TaggedJSONSerializer()\n    m = Markup(\"<b>hello</b>\")\n    result = s.dumps(m)\n    assert '\"m\"' in result\n    assert '\"<b>hello</b>\"' in result",
+   "new_string": "def test_dumps_markup_tag_key():\n    \"\"\"Markup (has __html__) is tagged with ' m'.\"\"\"\n    s = TaggedJSONSerializer()\n    m = Markup(\"<b>hello</b>\")\n    result = s.dumps(m)\n    assert '\" m\"' in result\n    assert '\"<b>hello</b>\"' in result",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t6_json_tag.py"
+  },
+  "ok": true,
+  "out_chars": 348,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 158,
+   "new_chars": 160,
+   "old_string": "def test_dumps_tuple_tag_key():\n    \"\"\"A tuple is tagged with 't'.\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps((1, \"x\"))\n    assert '\"t\"' in result",
+   "new_string": "def test_dumps_tuple_tag_key():\n    \"\"\"A tuple is tagged with ' t'.\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps((1, \"x\"))\n    assert '\" t\"' in result",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 230,
+   "new_chars": 232,
+   "old_string": "def test_dumps_bytes_tag_key():\n    \"\"\"bytes are tagged with 'b' (base64-encoded).\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps(b\"hi\")\n    assert '\"b\"' in result\n    # b\"hi\" -> base64 \"aGk=\"\n    assert '\"aGk=\"' in result",
+   "new_string": "def test_dumps_bytes_tag_key():\n    \"\"\"bytes are tagged with ' b' (base64-encoded).\"\"\"\n    s = TaggedJSONSerializer()\n    result = s.dumps(b\"hi\")\n    assert '\" b\"' in result\n    # b\"hi\" -> base64 \"aGk=\"\n    assert '\"aGk=\"' in result",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 262,
+   "new_chars": 264,
+   "old_string": "def test_dumps_uuid_tag_key():\n    \"\"\"UUID is tagged with 'u'.\"\"\"\n    s = TaggedJSONSerializer()\n    uid = UUID(\"12345678-1234-5678-1234-567812345678\")\n    result = s.dumps(uid)\n    assert '\"u\"' in result\n    assert '\"12345678123456781234567812345678\"' in result",
+   "new_string": "def test_dumps_uuid_tag_key():\n    \"\"\"UUID is tagged with ' u'.\"\"\"\n    s = TaggedJSONSerializer()\n    uid = UUID(\"12345678-1234-5678-1234-567812345678\")\n    result = s.dumps(uid)\n    assert '\" u\"' in result\n    assert '\"12345678123456781234567812345678\"' in result",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 197,
+   "new_chars": 199,
+   "old_string": "def test_dumps_datetime_tag_key():\n    \"\"\"datetime is tagged with 'd'.\"\"\"\n    s = TaggedJSONSerializer()\n    dt = datetime(2023, 1, 15, 12, 0, 0)\n    result = s.dumps(dt)\n    assert '\"d\"' in result",
+   "new_string": "def test_dumps_datetime_tag_key():\n    \"\"\"datetime is tagged with ' d'.\"\"\"\n    s = TaggedJSONSerializer()\n    dt = datetime(2023, 1, 15, 12, 0, 0)\n    result = s.dumps(dt)\n    assert '\" d\"' in result",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 41,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_t6_json_tag.py"
+  },
+  "ok": true,
+  "out_chars": 436,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t6_json_tag.py",
+   "old_chars": 215,
+   "new_chars": 472,
+   "old_string": "def test_roundtrip_datetime():\n    s = TaggedJSONSerializer()\n    original = datetime(2023, 6, 15, 10, 30, 0)\n    loaded = s.loads(s.dumps(original))\n    assert loaded == original\n    assert type(loaded) is datetime",
+   "new_string": "def test_roundtrip_datetime():\n    s = TaggedJSONSerializer()\n    original = datetime(2023, 6, 15, 10, 30, 0)\n    loaded = s.loads(s.dumps(original))\n    # parse_date attaches UTC timezone\n    assert loaded.year == original.year\n    assert loaded.month == original.month\n    assert loaded.day == original.day\n    assert loaded.hour == original.hour\n    assert loaded.minute == original.minute\n    assert loaded.second == original.second\n    assert type(loaded) is datetime",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 42,
+  "truncated": 0
+ }
+]

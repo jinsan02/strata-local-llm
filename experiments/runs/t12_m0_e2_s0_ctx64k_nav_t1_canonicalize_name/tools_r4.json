@@ -1,0 +1,88 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 595,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 2,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_*.py"
+  },
+  "ok": true,
+  "out_chars": 422,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_t1_canonicalize_name.py",
+   "old_chars": 0,
+   "new_chars": 10630,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\n\"\"\"Tests that pin the current behaviour of canonicalize_name and is_normalized_name.\n\nThese tests are intentionally regression tests: they assert the *current*\nimplementation details so that anyone who changes the code will see the\ntests fail and know they have broken the API.\n\"\"\"\n\nimport pytest\n\nfrom packaging.utils import InvalidName, canonicalize_name, is_normalized_name\n\n\n# ---------------------------------------------------------------------------\n# canonicalize_name – basic normalisation\n# ---------------------------------------------------------------------------\n\n\nclass TestCanonicalizeNameBasics:\n    \"\"\"Lowercasing, separator normalisation, and repeat condensing.\"\"\"\n\n    def test_simple_lowercase(self):\n        assert canonicalize_name(\"Django\") == \"django\"\n\n    def test_already_lowercase(self):\n        assert canonicalize_name(\"requests\") == \"requests\"\n\n    def test_underscore_becomes_hyphen(self):\n        assert canonicalize_name(\"my_package\") == \"my-package\"\n\n    def test_dot_becomes_hyphen(self):\n        assert canonicalize_name(\"oslo.concurrency\") == \"oslo-concurrency\"\n\n    def test_underscore_and_dot_mixed(self):\n        assert canonicalize_name(\"my_package.name\") == \"my-package-name\"\n\n    def test_multiple_underscores(self):\n        assert canonicalize_name(\"my___package\") == \"my-package\"\n\n    def test_multiple_dots(self):\n        assert canonicalize_name(\"my...package\") == \"my-package\"\n\n    def test_mixed_separators(self):\n        assert canonicalize_name(\"a_b.c_d\") == \"a-b-c-d\"\n\n    def test_consecutive_hyphens_condensed(self):\n        assert canonicalize_name(\"my--package\") == \"my-package\"\n\n    def test_leading_hyphen_preserved(self):\n        # canonicalize_name does NOT strip leading hyphens\n        assert canonicalize_name(\"-package\") == \"-package\"\n\n    def test_trailing_hyphen_preserved(self):\n        # canonicalize_name does NOT strip trailing hyphens\n        assert canonicalize_name(\"package-\") == \"package-\"\n\n    def test_leading_and_trailing_hyphens(self):\n        assert canonicalize_name(\"-package-\") == \"-package-\"\n\n    def test_single_char(self):\n        assert canonicalize_name(\"a\") == \"a\"\n\n    def test_single_digit(self):\n        assert canonicalize_name(\"1\") == \"1\"\n\n    def test_mixed_case_with_separators(self):\n        assert canonicalize_name(\"My_Package.Name-2\") == \"my-package-name-2\"\n\n    def test_empty_string(self):\n        assert canonicalize_name(\"\") == \"\"\n\n    def test_only_separators(self):\n        assert canonicalize_name(\"---...___---\") == \"-\"\n\n\n# ---------------------------------------------------------------------------\n# canonicalize_name – validate option\n# ---------------------------------------------------------------------------\n\n\nclass TestCanonicalizeNameValidate:\n    \"\"\"When validate=True, invalid names raise InvalidName.\"\"\"\n\n    def test_valid_name_passes(self):\n        assert canonicalize_name(\"Django\", validate=True) == \"django\"\n\n    def test_valid_name_with_underscore(self):\n        assert canonicalize_name(\"my_package\", validate=True) == \"my-package\"\n\n    def test_valid_single_char(self):\n        assert canonicalize_name(\"a\", validate=True) == \"a\"\n\n    def test_valid_single_digit(self):\n        assert canonicalize_name(\"1\", validate=True) == \"1\"\n\n    def test_name_starting_with_underscore_raises(self):\n        with pytest.raises(InvalidName):\n            canonicalize_name(\"_not_legal\", validate=True)\n\n    def test_name_ending_with_underscore_raises(self):\n        with pytest.raises(InvalidName):\n            canonicalize_name(\"not_legal_\", validate=True)\n\n    def test_name_starting_with_dot_raises(self):\n        with pytest.raises(InvalidName):\n            canonicalize_name(\".not_legal\", validate=True)\n\n    def test_name_ending_with_dot_raises(self):\n        with pytest.raises(InvalidName):\n            canonicalize_name(\"not_legal.\", validate=True)\n\n    def test_name_starting_with_hyphen_raises(self):\n        with pytest.raises(InvalidName):\n            canonicalize_name(\"-not_legal\", validate=True)\n\n    def test_name_ending_with_hyphen_raises(self):\n        with pytest.raises(InvalidName):\n            canonicalize_name(\"not_legal-\", validate=True)\n\n    def test_name_with_spaces_raises(self):\n        with pytest.raises(InvalidName):\n            canonicalize_name(\"my package\", validate=True)\n\n    def test_name_with_uppercase_passes(self):\n        # The regex uses IGNORECASE, so uppercase is valid\n        assert canonicalize_name(\"Django\", validate=True) == \"django\"\n\n    def test_name_with_valid_hyphen(self):\n        assert canonicalize_name(\"my-package\", validate=True) == \"my-package\"\n\n    def test_name_with_valid_dot(self):\n        assert canonicalize_name(\"my.package\", validate=True) == \"my-package\"\n\n    def test_name_with_valid_underscore(self):\n        assert canonicalize_name(\"my_package\", validate=True) == \"my-package\"\n\n    def test_empty_string_raises(self):\n        with pytest.raises(InvalidName):\n            canonicalize_name(\"\", validate=True)\n\n    def test_validate_false_ignores_invalid(self):\n        # validate=False (default) should NOT raise even for invalid names\n        result = canonicalize_name(\"-not_legal\", validate=False)\n        assert result == \"-not-legal\"\n\n\n# ---------------------------------------------------------------------------\n# is_normalized_name\n# ---------------------------------------------------------------------------\n\n\nclass TestIsNormalizedName:\n    \"\"\"A normalized name matches ^[a-z0-9]+(-[a-z0-9]+)*$.\"\"\"\n\n    def test_simple_lowercase_is_normalized(self):\n        assert is_normalized_name(\"requests\") is True\n\n    def test_uppercase_is_not_normalized(self):\n        assert is_normalized_name(\"Django\") is False\n\n    def test_underscore_is_not_normalized(self):\n        assert is_normalized_name(\"my_package\") is False\n\n    def test_dot_is_not_normalized(self):\n        assert is_normalized_name(\"my.package\") is False\n\n    def test_hyphen_separated_is_normalized(self):\n        assert is_normalized_name(\"my-package\") is True\n\n    def test_leading_hyphen_is_not_normalized(self):\n        assert is_normalized_name(\"-package\") is False\n\n    def test_trailing_hyphen_is_not_normalized(self):\n        assert is_normalized_name(\"package-\") is False\n\n    def test_consecutive_hyphens_is_not_normalized(self):\n        assert is_normalized_name(\"my--package\") is False\n\n    def test_digit_only_is_normalized(self):\n        assert is_normalized_name(\"123\") is True\n\n    def test_mixed_alphanumeric_is_normalized(self):\n        assert is_normalized_name(\"a1b2c3\") is True\n\n    def test_single_char_is_normalized(self):\n        assert is_normalized_name(\"a\") is True\n\n    def test_single_digit_is_normalized(self):\n        assert is_normalized_name(\"1\") is True\n\n    def test_empty_string_is_not_normalized(self):\n        assert is_normalized_name(\"\") is False\n\n    def test_roundtrip_canonicalize_is_normalized(self):\n        # canonicalize_name(\"Django\") -> \"django\" which is normalized\n        name = canonicalize_name(\"Django\")\n        assert is_normalized_name(name) is True\n\n    def test_roundtrip_canonicalize_with_underscore_is_normalized(self):\n        name = canonicalize_name(\"My_Package\")\n        assert is_normalized_name(name) is True\n\n    def test_roundtrip_canonicalize_with_dot_is_normalized(self):\n        name = canonicalize_name(\"oslo.concurrency\")\n        assert is_normalized_name(name) is True\n\n    def test_roundtrip_canonicalize_preserves_leading_hyphen_not_normalized(self):\n        # canonicalize_name(\"-foo\") -> \"-foo\" which is NOT normalized\n        name = canonicalize_name(\"-foo\")\n        assert is_normalized_name(name) is False\n\n    def test_roundtrip_canonicalize_preserves_trailing_hyphen_not_normalized(self):\n        name = canonicalize_name(\"foo-\")\n        assert is_normalized_name(name) is False\n\n    def test_roundtrip_canonicalize_preserves_consecutive_hyphens_not_normalized(self):\n        name = canonicalize_name(\"foo--bar\")\n        assert is_normalized_name(name) is False\n\n    def test_validated_normalized_name(self):\n        name = canonicalize_name(\"Django\", validate=True)\n        assert is_normalized_name(name) is True\n\n    def test_uppercase_with_underscore_not_normalized(self):\n        assert is_normalized_name(\"My_Package\") is False\n\n    def test_uppercase_with_dot_not_normalized(self):\n        assert is_normalized_name(\"My.Package\") is False\n\n    def test_name_with_space_not_normalized(self):\n        assert is_normalized_name(\"my package\") is False\n\n    def test_name_with_special_chars_not_normalized(self):\n        assert is_normalized_name(\"my@package\") is False\n\n    def test_name_with_numbers_and_hyphens(self):\n        assert is_normalized_name(\"package-123-test\") is True\n\n    def test_name_with_only_hyphens_not_normalized(self):\n        assert is_normalized_name(\"---\") is False\n\n    def test_canonicalize_then_is_normalized_always_true_for_valid_names(self):\n        \"\"\"After canonicalize_name, is_normalized_name should return True\n        for all inputs that don't have leading/trailing hyphens or\n        consecutive hyphens (which canonicalize_name preserves).\"\"\"\n        # For names without leading/trailing hyphens or consecutive hyphens,\n        # canonicalize_name produces a normalized name.\n        test_names = [\n            \"Django\",\n            \"my_package\",\n            \"oslo.concurrency\",\n            \"a.b.c\",\n            \"A_B_C\",\n            \"package-1\",\n            \"123\",\n            \"a\",\n        ]\n        for name in test_names:\n            normalized = canonicalize_name(name)\n            assert is_normalized_name(normalized) is True, (\n                f\"canonicalize_name({name!r}) = {normalized!r} should be normalized\"\n            )\n\n    def test_name_from_docstring_example(self):\n        # From the docstring:\n        # >>> is_normalized_name(\"requests\")\n        # True\n        assert is_normalized_name(\"requests\") is True\n\n    def test_name_from_docstring_example_uppercase(self):\n        # >>> is_normalized_name(\"Django\")\n        # False\n        assert is_normalized_name(\"Django\") is False\n\n    def test_roundtrip_example_from_docstring(self):\n        # >>> canonicalize_name(\"_not_legal\")\n        # '-not-legal'\n        # >>> is_normalized_name(\"-not-legal\")  # roundtrips, but not a valid name\n        # False\n        result = canonicalize_name(\"_not_legal\")\n        assert result == \"-not-legal\"\n        assert is_normalized_name(\"-not-legal\") is False\n",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 53,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "pattern": "pytest",
+   "path_glob": "tests/*.py"
+  },
+  "ok": true,
+  "out_chars": 4638,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_t1_canonicalize_name.py"
+  },
+  "ok": true,
+  "out_chars": 34,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ }
+]
