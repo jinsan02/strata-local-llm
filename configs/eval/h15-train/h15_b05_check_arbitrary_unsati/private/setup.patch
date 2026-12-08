@@ -1,0 +1,13 @@
+diff --git a/src/packaging/specifiers.py b/src/packaging/specifiers.py
+index 80e1467..1e87d94 100644
+--- a/src/packaging/specifiers.py
++++ b/src/packaging/specifiers.py
+@@ -1221,7 +1221,7 @@ class SpecifierSet(BaseSpecifier):
+         # by contains() before the === string check even runs.
+         if (
+             self.prereleases is False
+-            and candidate is not None
++            and candidate is None
+             and candidate.is_prerelease
+         ):
+             return True

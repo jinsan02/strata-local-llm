@@ -1,0 +1,33 @@
+{
+ "task": "h15_t01_canonicalize_license_e",
+ "type": "H15 학습: 테스트 쓰기(돌연변이 채점)",
+ "repo": "packaging",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_h15_t01_canonicalize_license_e.py",
+ "write_allow": [
+  "tests/test_h15_t01_canonicalize_license_e.py"
+ ],
+ "kill_min": 7,
+ "required_files": [
+  "src/packaging/licenses/__init__.py"
+ ],
+ "regress": [
+  "tests/test_licenses.py"
+ ],
+ "ref_test": "private/ref_test.py",
+ "source": {
+  "file": "src/packaging/licenses/__init__.py",
+  "func": "canonicalize_license_expression",
+  "removed_tests": [
+   "test_license_parentheses_within_nesting_limit",
+   "test_license_parenthesis_limit_is_per_group",
+   "test_normalize_license_expression",
+   "test_licenseref_plus_suffix_is_invalid",
+   "test_invalid_spdx_with_or_licenseref_forms",
+   "test_licenseref_case_variants_use_first_spelling",
+   "test_licenseref_rejects_kelvin_sign",
+   "test_ascii_licenseref_preserves_spelling"
+  ]
+ }
+}

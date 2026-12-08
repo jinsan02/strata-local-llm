@@ -1,0 +1,831 @@
+diff --git a/tests/test_requirements.py b/tests/test_requirements.py
+index 3ef4af6..b5db2ab 100644
+--- a/tests/test_requirements.py
++++ b/tests/test_requirements.py
+@@ -72,169 +72,14 @@ DIFFERENT_DEPENDENCIES = [
+ ]
+ 
+ 
+-@pytest.mark.parametrize(
+-    "text",
+-    [
+-        "",
+-        "==1.0",
+-        "!=1.0.*",
+-        "~=1.2",
+-        ">1.0,<2",
+-        ">=1.0,<=2",
+-        "==01!1.0+ABC",
+-        ">=\n1.0",
+-        ">=1.0,>=1.0,",
+-        "===opaque,>=1.0",
+-    ],
+-)
+-@pytest.mark.parametrize("prereleases", [None, False, True])
+-def test_requirement_specifier_construction(
+-    text: str, prereleases: bool | None
+-) -> None:
+-    actual = Requirement(f"demo{text}").specifier
+-    expected = SpecifierSet(text)
+-    assert type(actual) is SpecifierSet
+-    assert str(actual) == str(expected)
+-    assert repr(actual) == repr(expected)
+-    assert hash(actual) == hash(expected)
+-    assert pickle.loads(pickle.dumps(actual)) == expected
+-    actual.prereleases = expected.prereleases = prereleases
+-    versions = ["1.0a1", "1.0", "1.1", "2.0", "2.1"]
+-    assert list(actual.filter(versions)) == list(expected.filter(versions))
+-    assert [actual.contains(v) for v in versions] == [
+-        expected.contains(v) for v in versions
+-    ]
+-
+-
+-def test_requirement_specifiers_are_independent() -> None:
+-    first = Requirement("demo>=1.0").specifier
+-    second = Requirement("demo>=1.0").specifier
+-    specifier = next(iter(first))
+-    specifier.prereleases = True
+-    assert first.prereleases is True
+-    assert second.prereleases is None
+-    assert next(iter(second)) is not specifier
+-
+-
+-@pytest.mark.parametrize("text", [",>=1.0", ">=1.0,,<2", ">=1.0, ,<2", ">=1.0,,"])
+-def test_requirement_specifier_empty_items(text: str) -> None:
+-    # SpecifierSet accepts these, but the grammar only allows a trailing comma.
+-    SpecifierSet(text)
+-    with pytest.raises(InvalidRequirement, match="Expected"):
+-        Requirement(f"demo{text}")
+-
+-
+-@pytest.mark.parametrize(
+-    "name",
+-    [
+-        "package",
+-        "pAcKaGe",
+-        "Package",
+-        "foo-bar.quux_bAz",
+-        "installer",
+-        "android12",
+-    ],
+-)
+-@pytest.mark.parametrize(
+-    "extras",
+-    [
+-        set(),
+-        {"a"},
+-        {"a", "b"},
+-        {"a", "B", "CDEF123"},
+-    ],
+-)
+-@pytest.mark.parametrize(
+-    ("url", "specifier"),
+-    [
+-        (None, ""),
+-        ("https://example.com/packagename.zip", ""),
+-        ("ssh://user:pass%20word@example.com/packagename.zip", ""),
+-        ("https://example.com/name;v=1.1/?query=foo&bar=baz#blah", ""),
+-        ("git+ssh://git.example.com/MyProject", ""),
+-        ("git+ssh://git@github.com:pypa/packaging.git", ""),
+-        ("git+https://git.example.com/MyProject.git@master", ""),
+-        ("git+https://git.example.com/MyProject.git@v1.0", ""),
+-        ("git+https://git.example.com/MyProject.git@refs/pull/123/head", ""),
+-        ("gopher:/foo/com", ""),
+-        (None, "==={ws}arbitrarystring"),
+-        (None, "({ws}==={ws}arbitrarystring{ws})"),
+-        (None, "=={ws}1.0"),
+-        (None, "({ws}=={ws}1.0{ws})"),
+-        (None, "=={ws}1.0-alpha"),
+-        (None, "<={ws}1!3.0.0.rc2"),
+-        (None, ">{ws}2.2{ws},{ws}<{ws}3"),
+-        (None, "(>{ws}2.2{ws},{ws}<{ws}3)"),
+-    ],
+-)
+-@pytest.mark.parametrize(
+-    "marker",
+-    [
+-        None,
+-        "python_version{ws}>={ws}'3.3'",
+-        '({ws}python_version{ws}>={ws}"3.4"{ws}){ws}and extra{ws}=={ws}"oursql"',
+-        (
+-            "sys_platform{ws}!={ws}'linux' and(os_name{ws}=={ws}'linux' or "
+-            "python_version{ws}>={ws}'3.3'{ws}){ws}"
+-        ),
+-    ],
+-)
+-@pytest.mark.parametrize("whitespace", ["", " ", "\t"])
+-def test_basic_valid_requirement_parsing(
+-    name: str,
+-    extras: set[str],
+-    specifier: str,
+-    url: str | None,
+-    marker: str,
+-    whitespace: str,
+-) -> None:
+-    # GIVEN
+-    parts = [name]
+-    if extras:
+-        parts.append("[")
+-        parts.append("{ws},{ws}".format(ws=whitespace).join(sorted(extras)))
+-        parts.append("]")
+-    if specifier:
+-        parts.append(specifier.format(ws=whitespace))
+-    if url is not None:
+-        parts.append("@")
+-        parts.append(url.format(ws=whitespace))
+-    if marker is not None:
+-        if url is not None:
+-            parts.append(" ;")
+-        else:
+-            parts.append(";")
+-        parts.append(marker.format(ws=whitespace))
+-
+-    to_parse = whitespace.join(parts)
+-
+-    # WHEN
+-    req = Requirement(to_parse)
+-
+-    # THEN
+-    assert req.name == name
+-    assert req.extras == extras
+-    assert req.url == url
+-    assert req.specifier == specifier.format(ws="").strip("()")
+-    assert req.marker == (Marker(marker.format(ws="")) if marker else None)
+-
+-
+-@pytest.mark.parametrize(
+-    ("input_req", "norm_req"),
+-    [
+-        (
+-            'mariadb>=1.0.1; extra == "mariadb_connector"',
+-            'mariadb>=1.0.1; extra == "mariadb-connector"',
+-        ),
+-        (
+-            'mariadb>=1.0.1; python_version >= "3" and extra == "mariadb_connector"',
+-            'mariadb>=1.0.1; python_version >= "3" and extra == "mariadb-connector"',
+-        ),
+-    ],
+-)
+-def test_normalized_requirements(input_req: str, norm_req: str) -> None:
+-    req = Requirement(input_req)
+-    assert str(req) == norm_req
++
++
++
++
++
++
++
++
+ 
+ 
+ def test_requirement_marker_with_embedded_double_quote_round_trips() -> None:
+@@ -287,20 +132,6 @@ class TestRequirementParsing:
+         # THEN
+         assert req.url == url
+ 
+-    @pytest.mark.parametrize("line_break", ["\n", "\r", "\r\n"])
+-    @pytest.mark.parametrize(
+-        "requirement",
+-        [
+-            "name>=1",
+-            'name; python_version >= "3"',
+-            "name @ https://example.com/name.whl",
+-        ],
+-    )
+-    def test_error_when_suffixed_with_line_break(
+-        self, requirement: str, line_break: str
+-    ) -> None:
+-        with pytest.raises(InvalidRequirement):
+-            Requirement(requirement + line_break)
+ 
+     @pytest.mark.parametrize("line_break", ["\n", "\r", "\r\n"])
+     def test_error_when_url_embeds_line_break(self, line_break: str) -> None:
+@@ -316,9 +147,6 @@ class TestRequirementParsing:
+         with pytest.raises(InvalidRequirement, match="nested more than"):
+             Requirement(f"name; {marker}")
+ 
+-    @pytest.mark.parametrize("whitespace", [" ", "\t", " \t"])
+-    def test_trailing_horizontal_whitespace(self, whitespace: str) -> None:
+-        assert Requirement("name>=1" + whitespace) == Requirement("name>=1")
+ 
+     def test_empty_extras(self) -> None:
+         # GIVEN
+@@ -331,33 +159,7 @@ class TestRequirementParsing:
+         assert req.name == "name"
+         assert req.extras == set()
+ 
+-    def test_empty_specifier(self) -> None:
+-        # GIVEN
+-        to_parse = "name()"
+-
+-        # WHEN
+-        req = Requirement(to_parse)
+-
+-        # THEN
+-        assert req.name == "name"
+-        assert req.specifier == ""
+ 
+-    @pytest.mark.parametrize(
+-        "specifier",
+-        [
+-            "===bar===",
+-            "===arbitrarystring,>=1",
+-            ">=1,===arbitrarystring",
+-            "===arbitrarystring,>= 1",
+-            "===arbitrarystring, >=1",
+-            "===arbitrarystring , != 1.0",
+-            " (===arbitrarystring,>= 1)",
+-            "===arbitrarystring,>= 1 ; python_version >= '3'",
+-        ],
+-    )
+-    def test_nonempty_arbitrary_version(self, specifier: str) -> None:
+-        req = Requirement(f"foo{specifier}")
+-        assert req.specifier == specifier.partition(";")[0].strip(" ()")
+ 
+     # ----------------------------------------------------------------------------------
+     # Everything below this (in this class) should be parsing failure modes
+@@ -365,13 +167,6 @@ class TestRequirementParsing:
+     # Start all method names with `test_error_`
+     # to make it easier to run these tests with `-k error`
+ 
+-    def test_error_when_specifier_set_rejects_parsed_specifier(self) -> None:
+-        # GIVEN
+-        to_parse = "demo===x,y"
+-
+-        # WHEN
+-        with pytest.raises(InvalidRequirement, match="Invalid specifier: 'y'"):
+-            Requirement(to_parse)
+ 
+     def test_error_syntax_details(self) -> None:
+         with pytest.raises(InvalidRequirement) as ctx:
+@@ -384,13 +179,6 @@ class TestRequirementParsing:
+         assert ctx.value.span == (4, 8)
+         assert str(ctx.value).startswith(ctx.value.message + "\n")
+ 
+-    def test_error_details_absent_for_non_syntax_error(self) -> None:
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement("demo===x,y")
+-
+-        assert ctx.value.message == str(ctx.value)
+-        assert ctx.value.source is None
+-        assert ctx.value.span is None
+ 
+     def test_error_details_pickle(self) -> None:
+         with pytest.raises(InvalidRequirement) as ctx:
+@@ -472,96 +260,10 @@ class TestRequirementParsing:
+             "                  ^"
+         )
+ 
+-    def test_error_when_parens_not_closed_correctly(self) -> None:
+-        # GIVEN
+-        to_parse = "name (>= 1.0"
+ 
+-        # WHEN
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement(to_parse)
+ 
+-        # THEN
+-        assert ctx.exconly() == (
+-            "packaging.requirements.InvalidRequirement: "
+-            "Expected matching RIGHT_PARENTHESIS for LEFT_PARENTHESIS, "
+-            "after version specifier\n"
+-            "    name (>= 1.0\n"
+-            "         ~~~~~~~^"
+-        )
+ 
+-    def test_error_when_prefix_match_is_used_incorrectly(self) -> None:
+-        # GIVEN
+-        to_parse = "black (>=20.*) ; extra == 'format'"
+ 
+-        # WHEN
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement(to_parse)
+-
+-        # THEN
+-        assert ctx.exconly() == (
+-            "packaging.requirements.InvalidRequirement: "
+-            ".* suffix can only be used with `==` or `!=` operators\n"
+-            "    black (>=20.*) ; extra == 'format'\n"
+-            "           ~~~~~^"
+-        )
+-
+-    @pytest.mark.parametrize("operator", ["==", "!="])
+-    def test_error_when_prefix_match_uses_post_release(self, operator: str) -> None:
+-        # GIVEN
+-        to_parse = f"name {operator} 1.2.3.post4.*"
+-        op_tilde = len(operator) * "~"
+-
+-        # WHEN
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement(to_parse)
+-
+-        # THEN
+-        assert ctx.exconly() == (
+-            "packaging.requirements.InvalidRequirement: "
+-            ".* suffix cannot be used with pre-release, post-release, "
+-            "dev or local versions\n"
+-            f"    name {operator} 1.2.3.post4.*\n"
+-            f"         {op_tilde}~~~~~~~~~~~~~^"
+-        )
+-
+-    def test_error_when_prefix_match_uses_post_release_without_spaces(
+-        self,
+-    ) -> None:
+-        # GIVEN
+-        to_parse = "name==1.2.3.post4.*"
+-
+-        # WHEN
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement(to_parse)
+-
+-        # THEN
+-        assert ctx.exconly() == (
+-            "packaging.requirements.InvalidRequirement: "
+-            ".* suffix cannot be used with pre-release, post-release, "
+-            "dev or local versions\n"
+-            "    name==1.2.3.post4.*\n"
+-            "        ~~~~~~~~~~~~~~^"
+-        )
+-
+-    @pytest.mark.parametrize("operator", [">=", "<=", ">", "<", "~="])
+-    def test_error_when_local_version_label_is_used_incorrectly(
+-        self, operator: str
+-    ) -> None:
+-        # GIVEN
+-        to_parse = f"name {operator} 1.0+local.version.label"
+-        op_tilde = len(operator) * "~"
+-
+-        # WHEN
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement(to_parse)
+-
+-        # THEN
+-        assert ctx.exconly() == (
+-            "packaging.requirements.InvalidRequirement: "
+-            "Local version label can only be used with `==` or `!=` operators\n"
+-            f"    name {operator} 1.0+local.version.label\n"
+-            f"         {op_tilde}~~~~^"
+-        )
+ 
+     def test_error_when_bracket_not_closed_correctly(self) -> None:
+         # GIVEN
+@@ -773,22 +475,6 @@ class TestRequirementParsing:
+             "                ^"
+         )
+ 
+-    def test_error_on_legacy_version_outside_triple_equals(self) -> None:
+-        # GIVEN
+-        to_parse = "name==1.0.org1"
+-
+-        # WHEN
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement(to_parse)
+-
+-        # THEN
+-        assert ctx.exconly() == (
+-            "packaging.requirements.InvalidRequirement: "
+-            "Expected comma (within version specifier), "
+-            "semicolon (after version specifier) or end\n"
+-            "    name==1.0.org1\n"
+-            "        ~~~~~^"
+-        )
+ 
+     def test_error_on_missing_version_after_op(self) -> None:
+         # GIVEN
+@@ -806,23 +492,6 @@ class TestRequirementParsing:
+             "        ^"
+         )
+ 
+-    @pytest.mark.parametrize(
+-        "requirement_string",
+-        [
+-            "foo===",
+-            "foo === ",
+-            "foo (=== )",
+-            'foo=== ; python_version >= "3"',
+-            "foo===,>=1",
+-            "foo>=1,===",
+-            "foo>=1,===,<=2",
+-            "foo===x,===",
+-            "foo===x,===,>=1",
+-        ],
+-    )
+-    def test_error_on_missing_arbitrary_version(self, requirement_string: str) -> None:
+-        with pytest.raises(InvalidRequirement, match="==="):
+-            Requirement(requirement_string)
+ 
+     def test_error_on_missing_op_after_name(self) -> None:
+         # GIVEN
+@@ -840,39 +509,7 @@ class TestRequirementParsing:
+             "         ^"
+         )
+ 
+-    def test_error_on_random_char_after_specifier(self) -> None:
+-        # GIVEN
+-        to_parse = "name >= 1.0 #"
+-
+-        # WHEN
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement(to_parse)
+-
+-        # THEN
+-        assert ctx.exconly() == (
+-            "packaging.requirements.InvalidRequirement: "
+-            "Expected comma (within version specifier), "
+-            "semicolon (after version specifier) or end\n"
+-            "    name >= 1.0 #\n"
+-            "         ~~~~~~~^"
+-        )
+ 
+-    def test_error_on_missing_comma_in_specifier(self) -> None:
+-        # GIVEN
+-        to_parse = "name >= 1.0 <= 2.0"
+-
+-        # WHEN
+-        with pytest.raises(InvalidRequirement) as ctx:
+-            Requirement(to_parse)
+-
+-        # THEN
+-        assert ctx.exconly() == (
+-            "packaging.requirements.InvalidRequirement: "
+-            "Expected comma (within version specifier), "
+-            "semicolon (after version specifier) or end\n"
+-            "    name >= 1.0 <= 2.0\n"
+-            "         ~~~~~~~^"
+-        )
+ 
+ 
+ class TestRequirementBehaviour:
+@@ -890,19 +527,6 @@ class TestRequirementBehaviour:
+         assert isinstance(req.specifier, SpecifierSet)
+         assert req.marker is None
+ 
+-    def test_types_with_specifier_and_marker(self) -> None:
+-        # GIVEN
+-        to_parse = "foobar[quux]<2,>=3; os_name=='a'"
+-
+-        # WHEN
+-        req = Requirement(to_parse)
+-
+-        # THEN
+-        assert isinstance(req.name, str)
+-        assert isinstance(req.extras, set)
+-        assert req.url is None
+-        assert isinstance(req.specifier, SpecifierSet)
+-        assert isinstance(req.marker, Marker)
+ 
+     def test_types_with_url(self) -> None:
+         req = Requirement("foobar @ http://foo.com")
+@@ -912,62 +536,10 @@ class TestRequirementBehaviour:
+         assert isinstance(req.specifier, SpecifierSet)
+         assert req.marker is None
+ 
+-    @pytest.mark.parametrize(
+-        "url_or_specifier",
+-        ["", " @ https://url ", "!=2.0", "==2.*"],
+-    )
+-    @pytest.mark.parametrize("extras", ["", "[a]", "[a,b]", "[a1,b1,b2]"])
+-    @pytest.mark.parametrize(
+-        "marker",
+-        ["", '; python_version == "3.11"', '; "3." not in python_version'],
+-    )
+-    def test_str_and_repr(
+-        self, extras: str, url_or_specifier: str, marker: str
+-    ) -> None:
+-        # GIVEN
+-        to_parse = f"name{extras}{url_or_specifier}{marker}"
+-
+-        # WHEN
+-        req = Requirement(to_parse)
+-
+-        # THEN
+-        assert str(req) == to_parse.strip()
+-        assert repr(req) == f"<Requirement({to_parse.strip()!r})>"
+-
+-    @pytest.mark.parametrize(("dep1", "dep2"), EQUAL_DEPENDENCIES)
+-    def test_equal_reqs_equal_hashes(self, dep1: str, dep2: str) -> None:
+-        """Requirement objects created from equal strings should be equal."""
+-        # GIVEN / WHEN
+-        req1, req2 = Requirement(dep1), Requirement(dep2)
+ 
+-        assert req1 == req2
+-        assert hash(req1) == hash(req2)
+ 
+-    @pytest.mark.parametrize(("dep1", "dep2"), EQUIVALENT_DEPENDENCIES)
+-    def test_equivalent_reqs_equal_hashes_unequal_strings(
+-        self, dep1: str, dep2: str
+-    ) -> None:
+-        """Requirement objects created from equivalent strings should be equal,
+-        even though their string representation will not."""
+-        # GIVEN / WHEN
+-        req1, req2 = Requirement(dep1), Requirement(dep2)
+-
+-        assert req1 == req2
+-        assert hash(req1) == hash(req2)
+-        assert str(req1) != str(req2)
+-
+-    @pytest.mark.parametrize(("dep1", "dep2"), DIFFERENT_DEPENDENCIES)
+-    def test_different_reqs_different_hashes(self, dep1: str, dep2: str) -> None:
+-        """Requirement objects created from non-equivalent strings should differ."""
+-        # GIVEN / WHEN
+-        req1, req2 = Requirement(dep1), Requirement(dep2)
+ 
+-        # THEN
+-        assert req1 != req2
+-        assert hash(req1) != hash(req2)
+ 
+-    def test_compare_with_string(self) -> None:
+-        assert Requirement("packaging>=21.3") != "packaging>=21.3"
+ 
+     @pytest.mark.parametrize(
+         "text",
+@@ -998,64 +570,12 @@ class TestRequirementBehaviour:
+         assert str(requirement) != original
+ 
+ 
+-def test_requirement_slots() -> None:
+-    # Requirement defines __slots__, so instances have no __dict__ and reject
+-    # unknown attributes.
+-    r = Requirement("requests>=2.0")
+-    assert not hasattr(r, "__dict__")
+-    with pytest.raises(AttributeError):
+-        r.nonexistent = 1  # type: ignore[attr-defined]
+-
+-
+-@pytest.mark.parametrize(
+-    "req_str",
+-    [
+-        "requests",
+-        "requests>=2.0",
+-        "requests>=2.0,<3.0",
+-        'requests>=2.0; python_version >= "3.8"',
+-        "requests[security,socks]>=2.0",
+-        "my-pkg @ https://example.com",
+-        'Django>=1.4.2,!=1.5.0,!=1.5.1; python_version < "3"',
+-    ],
+-)
+-def test_pickle_requirement_roundtrip(req_str: str) -> None:
+-    # Make sure equality and str() work between a pickle/unpickle round trip.
+-    r = Requirement(req_str)
+-    loaded = pickle.loads(pickle.dumps(r))
+-    assert loaded == r
+-    assert str(loaded) == str(r)
+-
+-
+-@pytest.mark.parametrize("prereleases", [None, True, False])
+-def test_pickle_requirement_preserves_prereleases(prereleases: bool | None) -> None:
+-    # The specifier's explicit prereleases override is not captured by the
+-    # requirement string, so it must be preserved separately across a pickle
+-    # round trip.  See https://github.com/pypa/packaging/issues/1204.
+-    r = Requirement("foo>=1.0")
+-    r.specifier.prereleases = prereleases
+-    loaded = pickle.loads(pickle.dumps(r))
+-    assert loaded.specifier._prereleases == prereleases
+-    assert loaded == r
+-
+-
+-@pytest.mark.parametrize(
+-    "roundtrip",
+-    [lambda r: pickle.loads(pickle.dumps(r)), copy.copy, copy.deepcopy],
+-    ids=["pickle", "copy", "deepcopy"],
+-)
+-def test_requirement_copy_preserves_inner_prereleases(
+-    roundtrip: Callable[[Requirement], Requirement],
+-) -> None:
+-    r = Requirement("demo")
+-    r.specifier = SpecifierSet([Specifier(">=1", prereleases=True)])
+-    loaded = roundtrip(r)
+-    assert list(loaded.specifier.filter(["1.1rc1", "1.1"])) == ["1.1rc1", "1.1"]
+-    assert loaded == r
+ 
+-    # The copy does not share mutable specifiers with the original.
+-    assert loaded.specifier is not r.specifier
+-    assert all(a is not b for a, b in zip(loaded.specifier, r.specifier, strict=True))
++
++
++
++
++
+ 
+ 
+ def test_pickle_requirement_state() -> None:
+@@ -1067,21 +587,6 @@ def test_pickle_requirement_state() -> None:
+     assert r.__getstate__() == ("foo<3,>=1.0", False, (None, True))
+ 
+ 
+-@pytest.mark.parametrize(
+-    "state",
+-    [
+-        ("foo>=1.0", None, ()),
+-        ("foo>=1.0", None, (True, False)),
+-        ("foo>=1.0", None, ("yes",)),
+-        ("foo>=1.0", None, [True]),
+-        ("foo>=1.0", "yes", (None,)),
+-        ("foo>=1.0", SpecifierSet(">=1.0")),
+-    ],
+-)
+-def test_pickle_requirement_setstate_rejects_bad_prereleases(state: object) -> None:
+-    r = Requirement.__new__(Requirement)
+-    with pytest.raises(TypeError, match="Cannot restore Requirement"):
+-        r.__setstate__(state)
+ 
+ 
+ def test_pickle_requirement_setstate_rejects_invalid_state() -> None:
+@@ -1093,17 +598,6 @@ def test_pickle_requirement_setstate_rejects_invalid_state() -> None:
+         r.__setstate__((1, 2, 3))
+ 
+ 
+-@pytest.mark.parametrize(
+-    "invalid_requirement",
+-    ["this is not a valid requirement", "demo===x,y"],
+-)
+-def test_pickle_requirement_setstate_rejects_invalid_string(
+-    invalid_requirement: str,
+-) -> None:
+-    # Cover the string branch where Requirement() raises InvalidRequirement.
+-    r = Requirement.__new__(Requirement)
+-    with pytest.raises(TypeError, match="Cannot restore Requirement"):
+-        r.__setstate__(invalid_requirement)
+ 
+ 
+ # Pickle bytes generated with packaging==26.1, Python 3.13.1, pickle protocol 2.
+@@ -1211,156 +705,28 @@ _PACKAGING_26_4_PICKLE_DEMO_GE_1_INNER_PRERELEASES = (
+ )
+ 
+ 
+-def test_pickle_requirement_26_4_format_preserves_inner_prereleases() -> None:
+-    r = pickle.loads(_PACKAGING_26_4_PICKLE_DEMO_GE_1_INNER_PRERELEASES)
+-    assert isinstance(r, Requirement)
+-    assert r == Requirement("demo>=1")
+-    assert list(r.specifier.filter(["1.1rc1", "1.1"])) == ["1.1rc1", "1.1"]
+-
+-
+-def test_pickle_requirement_old_format_preserves_prereleases() -> None:
+-    # A specifier prereleases override stored in a packaging <= 26.1 pickle
+-    # (plain __dict__) is preserved on load.
+-    r = pickle.loads(_PACKAGING_26_1_PICKLE_REQUESTS_GE_2_0_PRERELEASES)
+-    assert isinstance(r, Requirement)
+-    assert r == Requirement("requests>=2.0")
+-    assert r.specifier.prereleases is True
+-
+-
+-def test_pickle_requirement_26_2_format_loads() -> None:
+-    # A packaging 26.2 pickle uses the string-only format, which never stored
+-    # the prereleases override (the bug fixed in 26.3).  It must still load,
+-    # with prereleases defaulting back to None.
+-    r = pickle.loads(_PACKAGING_26_2_PICKLE_REQUESTS_GE_2_0_PRERELEASES)
+-    assert isinstance(r, Requirement)
+-    assert r == Requirement("requests>=2.0")
+-    assert r.specifier.prereleases is None
+-
+-
+-def test_pickle_requirement_new_format_preserves_prereleases() -> None:
+-    # A specifier prereleases override stored in a packaging 26.3+ pickle
+-    # ((requirement string, prereleases) tuple) is preserved on load.
+-    r = pickle.loads(_PACKAGING_26_3_PICKLE_REQUESTS_GE_2_0_PRERELEASES)
+-    assert isinstance(r, Requirement)
+-    assert r == Requirement("requests>=2.0")
+-    assert r.specifier.prereleases is True
+-
+-
+-def test_pickle_requirement_old_format_loads() -> None:
+-    # Verify that Requirement pickles created with packaging <= 26.1 (plain
+-    # __dict__, no __getstate__) can be loaded and produce correct objects.
+-    r = pickle.loads(_PACKAGING_26_1_PICKLE_REQUESTS_GE_2_0_WITH_MARKER)
+-    assert isinstance(r, Requirement)
+-    assert r.name == "requests"
+-    assert r.url is None
+-    assert r.extras == set()
+-    assert str(r.specifier) == ">=2.0"
+-    assert r.marker is not None
+-    assert str(r.marker) == 'python_version >= "3.8"'
+-    assert r == Requirement('requests>=2.0; python_version >= "3.8"')
+-
+-
+-def test_pickle_requirement_26_0_format_loads() -> None:
+-    # Verify that Requirement pickles created with packaging 26.0 (plain __dict__)
+-    # can be loaded and produce correct objects.
+-    r = pickle.loads(_PACKAGING_26_0_PICKLE_REQUESTS_GE_2_0)
+-    assert isinstance(r, Requirement)
+-    assert r.name == "requests"
+-    assert r.url is None
+-    assert r.extras == set()
+-    assert str(r.specifier) == ">=2.0"
+-    assert r.marker is None
+-    assert r == Requirement("requests>=2.0")
+-
+-
+-def test_pickle_requirement_25_0_format_loads() -> None:
+-    # Verify that Requirement pickles created with packaging 25.0 (plain __dict__)
+-    # can be loaded and produce correct objects.
+-    r = pickle.loads(_PACKAGING_25_0_PICKLE_REQUESTS_GE_2_0)
+-    assert isinstance(r, Requirement)
+-    assert r.name == "requests"
+-    assert r.url is None
+-    assert r.extras == set()
+-    assert str(r.specifier) == ">=2.0"
+-    assert r.marker is None
+-    assert r == Requirement("requests>=2.0")
+-
+-
+-def test_replace() -> None:
+-    r = Requirement('requests[security]>=2.0; python_version >= "3"')
+-    r2 = r.__replace__(name="flask")
+-    assert r2.name == "flask"
+-    assert r2.extras == r.extras
+-    assert r2.specifier == r.specifier
+-    assert r2.marker == r.marker
+-    # The original is untouched.
+-    assert r.name == "requests"
+-    # A URL requirement may not keep a version specifier, so clear it.
+-    r_url = r.__replace__(url="https://example.com/flask.zip", specifier=SpecifierSet())
+-    assert r_url.url == "https://example.com/flask.zip"
+-    assert not r_url.specifier
+-    # No changes gives an equal but distinct instance.
+-    r3 = r.__replace__()
+-    assert r3 == r
+-    assert r3 is not r
+-    with pytest.raises(TypeError):
+-        r.__replace__(nonexistent=1)  # type: ignore[call-arg]
+-
+-
+-def test_replace_validates_and_normalizes() -> None:
+-    r = Requirement("requests>=2.0")
+-    # Invalid fields are rejected by the parser round-trip.
+-    with pytest.raises(InvalidRequirement):
+-        r.__replace__(name="not a name!")
+-    # A field that would smuggle in extra syntax is rejected too.
+-    with pytest.raises(InvalidRequirement):
+-        r.__replace__(name="foo[bar]")
+-    with pytest.raises(InvalidRequirement):
+-        r.__replace__(extras={"a,b"})
+-    # Marker extras are normalized like they are when parsing.
+-    r2 = r.__replace__(marker=Marker('extra == "Foo_Bar"'))
+-    assert str(r2.marker) == 'extra == "foo-bar"'
+-    # An explicit prereleases override on the specifier is preserved.
+-    r3 = r.__replace__(specifier=SpecifierSet(">=2.0", prereleases=True))
+-    assert r3.specifier.prereleases is True
+-
+-
+-@pytest.mark.parametrize("new_specifier", [False, True])
+-def test_replace_keeps_inner_specifier_prereleases(new_specifier: bool) -> None:
+-    spec = SpecifierSet([Specifier(">=1", prereleases=True)])
+-    if new_specifier:
+-        r = Requirement("demo").__replace__(specifier=spec)
+-    else:
+-        orig = Requirement("demo")
+-        orig.specifier = spec
+-        r = orig.__replace__(name="other")
+-    assert list(r.specifier.filter(["1.1rc1", "1.1"])) == ["1.1rc1", "1.1"]
+-
+-    # The result does not share mutable specifiers with the input.
+-    assert r.specifier is not spec
+-    assert all(a is not b for a, b in zip(r.specifier, spec, strict=True))
+-
+-
+-def test_replace_keeps_subclass() -> None:
+-    class MyRequirement(Requirement):
+-        pass
+-
+-    r = MyRequirement("requests>=2.0").__replace__(name="flask")
+-    assert type(r) is MyRequirement
+-
+-
+-def test_replace_subclass_with_init_state() -> None:
+-    class TaggedRequirement(Requirement):
+-        def __init__(self, requirement_string: str) -> None:
+-            super().__init__(requirement_string)
+-            self.tag = "tagged"
+-
+-        def __str__(self) -> str:
+-            return f"{super().__str__()}  # {self.tag}"
+-
+-    r = TaggedRequirement("requests>=2.0").__replace__(name="flask")
+-    assert type(r) is TaggedRequirement
+-    assert str(r) == "flask>=2.0  # tagged"
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
++
+ 
+ 
+ @pytest.mark.skipif(

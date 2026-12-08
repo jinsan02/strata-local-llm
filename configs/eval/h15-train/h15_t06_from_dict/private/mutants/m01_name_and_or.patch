@@ -1,0 +1,13 @@
+diff --git a/src/packaging/direct_url.py b/src/packaging/direct_url.py
+index 87c2669..064566f 100644
+--- a/src/packaging/direct_url.py
++++ b/src/packaging/direct_url.py
+@@ -185,7 +185,7 @@ class ArchiveInfo:
+     @classmethod
+     def _from_dict(cls, d: Mapping[str, Any]) -> Self:
+         hashes = _get(d, Mapping, "hashes")  # type: ignore[type-abstract]
+-        if hashes is not None and not all(isinstance(h, str) for h in hashes.values()):
++        if hashes is not None or not all(isinstance(h, str) for h in hashes.values()):
+             raise DirectUrlValidationError(
+                 "Hash values must be strings", context="hashes"
+             )

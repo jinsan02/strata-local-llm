@@ -1,0 +1,30 @@
+{
+ "feedback": [
+  "h15_b01_android_platforms",
+  "h15_b02_register_template",
+  "h15_b03_ios_platforms",
+  "h15_b04_dispatch_request",
+  "h15_b05_check_arbitrary_unsati",
+  "h15_b06_validate_expression_sy",
+  "h15_b07_try_parse_specifier_se",
+  "h15_b08_prereleases",
+  "h15_f01_tighten_no_prereleases",
+  "h15_f02_find_package",
+  "h15_f03_sys_tags",
+  "h15_f04_url_for",
+  "h15_t01_canonicalize_license_e",
+  "h15_t02_register",
+  "h15_t03_from_dict",
+  "h15_t04_fast_match"
+ ],
+ "pareto": [
+  "h15_b09_is_direct",
+  "h15_b10_format_marker",
+  "h15_b11_send_static_file",
+  "h15_b12_static_url_path",
+  "h15_f05_dev_family_anchor",
+  "h15_f06_generic_tags",
+  "h15_t05_parse_version_many",
+  "h15_t06_from_dict"
+ ]
+}

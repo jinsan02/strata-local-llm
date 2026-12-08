@@ -1,0 +1,13 @@
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585d..aed5969c 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -323,7 +323,7 @@ class Blueprint(Scaffold):
+             )
+ 
+         # Merge blueprint data into parent.
+-        if first_bp_registration or first_name_registration:
++        if first_bp_registration and first_name_registration:
+ 
+             def extend(bp_dict, parent_dict):
+                 for key, values in bp_dict.items():

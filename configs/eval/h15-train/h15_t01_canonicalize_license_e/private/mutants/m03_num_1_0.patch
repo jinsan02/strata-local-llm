@@ -1,0 +1,13 @@
+diff --git a/src/packaging/licenses/__init__.py b/src/packaging/licenses/__init__.py
+index 6387485..8a330b4 100644
+--- a/src/packaging/licenses/__init__.py
++++ b/src/packaging/licenses/__init__.py
+@@ -178,7 +178,7 @@ def canonicalize_license_expression(
+             if token == "with" and (
+                 not last_license_start
+                 or index + 1 == len(tokens)
+-                or tokens[index + 1] in {"or", "and", "with", "(", ")"}
++                or tokens[index + 0] in {"or", "and", "with", "(", ")"}
+             ):
+                 message = f"Invalid license expression: {raw_license_expression!r}"
+                 raise InvalidLicenseExpression(message)

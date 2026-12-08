@@ -1,0 +1,48 @@
+{
+ "task": "h15_t02_register",
+ "type": "H15 학습: 테스트 쓰기(돌연변이 채점)",
+ "repo": "flask",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_h15_t02_register.py",
+ "write_allow": [
+  "tests/test_h15_t02_register.py"
+ ],
+ "kill_min": 7,
+ "required_files": [
+  "src/flask/blueprints.py"
+ ],
+ "regress": [
+  "tests/test_blueprints.py"
+ ],
+ "ref_test": "private/ref_test.py",
+ "source": {
+  "file": "src/flask/blueprints.py",
+  "func": "Blueprint.register",
+  "removed_tests": [
+   "test_blueprint_app_error_handling",
+   "test_template_filter",
+   "test_add_template_filter",
+   "test_template_filter_with_name",
+   "test_add_template_filter_with_name",
+   "test_template_filter_with_template",
+   "test_template_filter_after_route_with_template",
+   "test_add_template_filter_with_template",
+   "test_template_filter_with_name_and_template",
+   "test_add_template_filter_with_name_and_template",
+   "test_template_test",
+   "test_add_template_test",
+   "test_template_test_with_name",
+   "test_add_template_test_with_name",
+   "test_context_processing",
+   "test_template_global",
+   "test_app_request_processing",
+   "test_app_url_processors",
+   "test_nested_blueprint",
+   "test_nesting_url_prefixes",
+   "test_nesting_subdomains",
+   "test_child_and_parent_subdomain",
+   "test_blueprint_renaming"
+  ]
+ }
+}

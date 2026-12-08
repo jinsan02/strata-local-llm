@@ -3,7 +3,7 @@
 #        N0(MTP 제거)는 Q17 이 greedy 30회 후보로 남아 보류(MTP 가 다시 필요할 수 있음).
 #   G3 : H0 + card-coding, 6과제 x 2회(seed 42 · 43), 접두사 x3g3. 대조 = x3s1c 1 · 2회차(7/12, 다시 안 돌림). 탈락 = 대조보다 3 넘게 나쁨(< 4/12).
 # 순서: M0 PP → M1b(PP · X3) → M1a(PP · X3). 모델마다 서버는 한 번만 띄운다. 끝나면 서버 종료 · 밤 모드. 끝 표시 '[g3] done'.
-param([int]$Context = 32768, [int]$Reps = 2, [string[]]$Only = @(), [int]$RepStart = 1,   # 11-21 G4: -RepStart 3 -Reps 5 = G3 의 1 · 2회차에 3~5회차를 더해 30회(두 번 안 돌림)
+param([string]$Playbook = '', [int]$Context = 32768, [int]$Reps = 2, [string[]]$Only = @(), [int]$RepStart = 1,   # 11-21 G4: -RepStart 3 -Reps 5 = G3 의 1 · 2회차에 3~5회차를 더해 30회(두 번 안 돌림)
       [string]$Harness = 'H0', [string]$Prefix = 'x3g3', [ValidateSet('strict', 'lenient')][string]$EditApply = 'strict', [switch]$ForceX3, [switch]$Mask,
       [ValidateSet('none', 'low', 'medium', 'high', 'xhigh')][string]$Effort = 'none', [switch]$SyntaxCheck, [switch]$CodeTools, [ValidateSet('E0', 'E1', 'E2', 'E3')][string]$Engine = 'E0', [string[]]$TaskList = @(), [switch]$H8, [switch]$H9, [ValidateSet('x3', 'y', 'final-attrs', 'final-click', 'final-dateutil', 'final-pluggy', 't')][string]$TaskSet = 'x3', [switch]$RunTests, [ValidateSet('off', 'on', 'tests-only')][string]$RunTestsMode = 'off', [switch]$H13b, [switch]$H10, [switch]$H11, [switch]$Preload)   # 11-22 노력치 · T1 · T2(STATE 26)   # 11-21 H7: -Only M0 -ForceX3 -Harness H7 -Prefix x3h7 -EditApply lenient -Reps 5
 $ErrorActionPreference = 'Continue'
@@ -86,6 +86,7 @@ if ($RunTestsMode -ne 'off') { $hb += @('--run-tests', $RunTestsMode) }   # 12-0
 if ($H13b) { if ($RunTestsMode -ne 'tests-only') { throw '-H13b needs -RunTestsMode tests-only' }; $hb += @('--h13b', 'on') }   # 12-08 H13b   # 11-23 A안: 공개 테스트 · 자기가 쓴 테스트를 돌리는 run_tests 도구
 if ($H10) { $hb += @('--h10', 'on') }
 if ($H11) { $hb += @('--h11', 'on') }
+if ($Playbook) { if (-not (Test-Path $Playbook)) { throw "-Playbook 파일 없음: $Playbook" }; $hb += @('--playbook', $Playbook) }   # 12-08 H15 플레이북(docs/h15-plan-20261208.md)
 if ($Preload) { $hb += @('--preload-targets', 'on') }   # 12-02 대상 미리 넣기(docs/ontology-index-20261202.md)   # 11-24 H11: 편집 뒤 정의 안 된 이름 경고만   # 11-24 H10: 이미 적용된 블록 · 관대한 적용 문법 깨짐 거절 · 자기가 만든 파일 다시 쓰기
 "[g3] harness $Harness prefix $Prefix edit-apply $EditApply ctx $Context mask $([bool]$Mask) effort $Effort syntax $([bool]$SyntaxCheck) code-tools $([bool]$CodeTools) h8 $([bool]$H8) h9 $([bool]$H9) task-set $TaskSet run-tests $([bool]$RunTests)/$RunTestsMode h13b $([bool]$H13b) h10 $([bool]$H10) h11 $([bool]$H11) preload $([bool]$Preload)"
 foreach ($id in $models.Keys) {

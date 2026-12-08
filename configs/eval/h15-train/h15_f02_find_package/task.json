@@ -1,0 +1,20 @@
+{
+ "task": "h15_f02_find_package",
+ "type": "H15 학습: 기능 채우기",
+ "repo": "flask",
+ "setup_patch": "private/setup.patch",
+ "required_files": [
+  "src/flask/scaffold.py"
+ ],
+ "regress": [
+  "tests/test_blueprints.py",
+  "tests/test_views.py"
+ ],
+ "hidden_test": "private/test_x3_hidden.py",
+ "ref_patch": "private/ref.patch",
+ "bug_task": true,
+ "source": {
+  "file": "src/flask/scaffold.py",
+  "func": "find_package"
+ }
+}

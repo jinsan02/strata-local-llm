@@ -1,0 +1,13 @@
+diff --git a/src/packaging/specifiers.py b/src/packaging/specifiers.py
+index 80e1467..222430f 100644
+--- a/src/packaging/specifiers.py
++++ b/src/packaging/specifiers.py
+@@ -120,7 +120,7 @@ def _fast_match(specifier: Specifier, parsed: Version) -> bool | None:
+     if key[0] != spec_key[0] or key[1] != spec_key[1]:
+         return key < spec_key if op_str == "<" else key > spec_key
+ 
+-    if op_str == "<":
++    if op_str != "<":
+         # ``<V`` is ``< V.dev0`` unless V is a pre-release. Nothing with V's
+         # release sorts below a final V's ``.dev0``.
+         if spec_v._pre is not None or spec_v._dev is not None:

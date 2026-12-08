@@ -1,0 +1,13 @@
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585d..22a133e0 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -308,7 +308,7 @@ class Blueprint(Scaffold):
+                 f" provide a unique name."
+             )
+ 
+-        first_bp_registration = not any(bp is self for bp in app.blueprints.values())
++        first_bp_registration = any(bp is self for bp in app.blueprints.values())
+         first_name_registration = name not in app.blueprints
+ 
+         app.blueprints[name] = self

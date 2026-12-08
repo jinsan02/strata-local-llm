@@ -1,0 +1,33 @@
+{
+ "task": "h15_t06_from_dict",
+ "type": "H15 학습: 테스트 쓰기(돌연변이 채점)",
+ "repo": "packaging",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_h15_t06_from_dict.py",
+ "write_allow": [
+  "tests/test_h15_t06_from_dict.py"
+ ],
+ "kill_min": 6,
+ "required_files": [
+  "src/packaging/direct_url.py"
+ ],
+ "regress": [
+  "tests/test_direct_url.py"
+ ],
+ "ref_test": "private/ref_test.py",
+ "source": {
+  "file": "src/packaging/direct_url.py",
+  "func": "ArchiveInfo._from_dict",
+  "removed_tests": [
+   "test_direct_url_round_trips",
+   "test_legacy_hash_populates_hashes",
+   "test_validate_archive_info_hashes",
+   "test_validate_archive_info_hash_invalid_format",
+   "test_validate_archive_info_hash_missing_in_hashes",
+   "test_validate_archive_info_hash_different_in_hashes",
+   "test_validate_archive_info_hash_same_in_hashes",
+   "test_one_info_field"
+  ]
+ }
+}

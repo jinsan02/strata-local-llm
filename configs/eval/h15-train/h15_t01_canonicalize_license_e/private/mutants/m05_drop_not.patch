@@ -1,0 +1,13 @@
+diff --git a/src/packaging/licenses/__init__.py b/src/packaging/licenses/__init__.py
+index 6387485..efad956 100644
+--- a/src/packaging/licenses/__init__.py
++++ b/src/packaging/licenses/__init__.py
+@@ -187,7 +187,7 @@ def canonicalize_license_expression(
+             continue
+ 
+         if normalized_tokens and normalized_tokens[-1] == "WITH":
+-            if token not in EXCEPTIONS:
++            if token in EXCEPTIONS:
+                 message = f"Unknown license exception: {token!r}"
+                 raise InvalidLicenseExpression(message)
+ 

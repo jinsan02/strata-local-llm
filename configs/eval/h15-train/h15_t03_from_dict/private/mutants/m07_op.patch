@@ -1,0 +1,13 @@
+diff --git a/src/packaging/pylock.py b/src/packaging/pylock.py
+index 5421e88..54a71dc 100644
+--- a/src/packaging/pylock.py
++++ b/src/packaging/pylock.py
+@@ -526,7 +526,7 @@ class Package:
+             raise PylockValidationError(
+                 "None of vcs, directory, archive must be set if sdist or wheels are set"
+             )
+-        if distributions == 0 and direct_urls != 1:
++        if distributions != 0 and direct_urls != 1:
+             raise PylockValidationError(
+                 "Exactly one of vcs, directory, archive must be set "
+                 "if sdist and wheels are not set"

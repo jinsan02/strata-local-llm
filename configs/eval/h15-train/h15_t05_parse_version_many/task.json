@@ -1,0 +1,70 @@
+{
+ "task": "h15_t05_parse_version_many",
+ "type": "H15 학습: 테스트 쓰기(돌연변이 채점)",
+ "repo": "packaging",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_h15_t05_parse_version_many.py",
+ "write_allow": [
+  "tests/test_h15_t05_parse_version_many.py"
+ ],
+ "kill_min": 6,
+ "required_files": [
+  "src/packaging/_parser.py"
+ ],
+ "regress": [
+  "tests/test_requirements.py",
+  "tests/test_markers.py"
+ ],
+ "ref_test": "private/ref_test.py",
+ "source": {
+  "file": "src/packaging/_parser.py",
+  "func": "_parse_version_many",
+  "removed_tests": [
+   "test_requirement_specifier_construction",
+   "test_requirement_specifiers_are_independent",
+   "test_requirement_specifier_empty_items",
+   "test_basic_valid_requirement_parsing",
+   "test_normalized_requirements",
+   "TestRequirementParsing.test_error_when_suffixed_with_line_break",
+   "TestRequirementParsing.test_trailing_horizontal_whitespace",
+   "TestRequirementParsing.test_empty_specifier",
+   "TestRequirementParsing.test_nonempty_arbitrary_version",
+   "TestRequirementParsing.test_error_when_specifier_set_rejects_parsed_specifier",
+   "TestRequirementParsing.test_error_details_absent_for_non_syntax_error",
+   "TestRequirementParsing.test_error_when_parens_not_closed_correctly",
+   "TestRequirementParsing.test_error_when_prefix_match_is_used_incorrectly",
+   "TestRequirementParsing.test_error_when_prefix_match_uses_post_release",
+   "TestRequirementParsing.test_error_when_prefix_match_uses_post_release_without_spaces",
+   "TestRequirementParsing.test_error_when_local_version_label_is_used_incorrectly",
+   "TestRequirementParsing.test_error_on_legacy_version_outside_triple_equals",
+   "TestRequirementParsing.test_error_on_missing_arbitrary_version",
+   "TestRequirementParsing.test_error_on_random_char_after_specifier",
+   "TestRequirementParsing.test_error_on_missing_comma_in_specifier",
+   "TestRequirementBehaviour.test_types_with_specifier_and_marker",
+   "TestRequirementBehaviour.test_str_and_repr",
+   "TestRequirementBehaviour.test_equal_reqs_equal_hashes",
+   "TestRequirementBehaviour.test_equivalent_reqs_equal_hashes_unequal_strings",
+   "TestRequirementBehaviour.test_different_reqs_different_hashes",
+   "TestRequirementBehaviour.test_compare_with_string",
+   "test_requirement_slots",
+   "test_pickle_requirement_roundtrip",
+   "test_pickle_requirement_preserves_prereleases",
+   "test_requirement_copy_preserves_inner_prereleases",
+   "test_pickle_requirement_setstate_rejects_bad_prereleases",
+   "test_pickle_requirement_setstate_rejects_invalid_string",
+   "test_pickle_requirement_26_4_format_preserves_inner_prereleases",
+   "test_pickle_requirement_old_format_preserves_prereleases",
+   "test_pickle_requirement_26_2_format_loads",
+   "test_pickle_requirement_new_format_preserves_prereleases",
+   "test_pickle_requirement_old_format_loads",
+   "test_pickle_requirement_26_0_format_loads",
+   "test_pickle_requirement_25_0_format_loads",
+   "test_replace",
+   "test_replace_validates_and_normalizes",
+   "test_replace_keeps_inner_specifier_prereleases",
+   "test_replace_keeps_subclass",
+   "test_replace_subclass_with_init_state"
+  ]
+ }
+}

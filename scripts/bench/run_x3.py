@@ -82,7 +82,8 @@ COMMIT = "6a69a83d8d89c6a01d554a8ad1b420cbb45fb4bc"
 # 11-23 Y 세트(docs/new-tasks-plan-20261122.md · docs/y-set-20261123.md): 과제 세트 · 과제별 저장소 · setup_patch · 쓰기 허용 · 돌연변이 채점.
 # x3 세트는 예전과 같다(전역 SRC · COMMIT · PYX 를 그대로 쓴다).
 TASK_SETS = {"x3": TASKS, "y": rb.ROOT / "configs" / "eval" / "y-set",
-             "t": rb.ROOT / "configs" / "eval" / "t-set"}   # 12-07 H13: 테스트 작성 6과제(make_t.py)
+             "t": rb.ROOT / "configs" / "eval" / "t-set",   # 12-07 H13: 테스트 작성 6과제(make_t.py)
+             "h15": rb.ROOT / "configs" / "eval" / "h15-train"}   # 12-08 H15: 플레이북 학습 전용 24과제(make_h15.py). 판정에는 안 쓴다
 # 11-24 F1 최종 평가(docs/final-eval-spec-20261124.md): 과제는 final_eval/<저장소>/ (git 제외, 튜닝 담당은 내용을 보지 않는다)
 FINAL_REPOS = {"attrs": ("7bfc49e9b22d5ba25b6e429524c3d49fee27cb36", "python-attrs/attrs"),
                "click": ("cf19179e8e2fd54c601378cec9e0d21bb12b6fb1", "pallets/click"),
@@ -1614,7 +1615,8 @@ def chat_once(base_url: str, api_key: str, messages: list, max_tokens: int, time
 
 # ── 메인 ───────────────────────────────────────────────────────────────────
 def base_row(a, rid: str, workload: str, env_sha: str, commit: str, dirty: str, cfg_sha: str, engine_commit: str) -> dict:
-    return {"run_id": rid, "config_id": "X3", "phase": "eval", "origin": "local", "workload": workload, "model_id": a.model_id,
+    return {"run_id": rid, "config_id": "X3", "phase": "train" if getattr(a, "task_set", "") == "h15" else "eval",   # 12-08 H15: 학습 굴림은 판정 집계에서 빠지게
+            "origin": "local", "workload": workload, "model_id": a.model_id,
             "model_sha256": a.model_sha256, "engine_commit": engine_commit, "settings_id": a.settings_id, "ctx": a.ctx, "parallel": 1,
             "kv": "fp32", "mtp": "on", "thinking": "on", "cache_state": "cold", "git_commit": commit, "git_dirty": dirty,
             "config_sha256": cfg_sha, "env_sha256": env_sha}
@@ -1628,7 +1630,7 @@ def main() -> int:
     ap.add_argument("--budget", type=int, default=8192)
     ap.add_argument("--inputs", type=int, nargs="+", default=[0, 16384, 24320], help="preload 목표 입력 토큰. 0 = 필수 파일만")
     ap.add_argument("--tasks", nargs="+", default=["dg_group_names", "marker_extras", "version_bump"])
-    ap.add_argument("--task-set", choices=["x3", "y", "t", *[f"final-{k}" for k in FINAL_REPOS]], default="x3", help="11-23: y = Y 세트(configs/eval/y-set, 과제별 저장소 · setup_patch · 돌연변이 채점)")
+    ap.add_argument("--task-set", choices=["x3", "y", "t", "h15", *[f"final-{k}" for k in FINAL_REPOS]], default="x3", help="11-23: y = Y 세트(configs/eval/y-set, 과제별 저장소 · setup_patch · 돌연변이 채점)")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--rep-start", type=int, default=1, help="반복 번호 시작 (H0 · H1 을 번갈아 돌릴 때 _r<n> 이 겹치지 않게)")
     ap.add_argument("--prefix", default="x3")
@@ -1880,6 +1882,9 @@ def main() -> int:
                     rb.write_row(row)
                     (run_dir / f"answer_r{i}.md").write_text(final, encoding="utf-8")
                     (run_dir / f"tools_r{i}.json").write_text(json.dumps(tool_log, ensure_ascii=False, indent=1), encoding="utf-8")
+                    if a.task_set == "h15":   # 12-08 H15: 반성 단계가 읽는 채점 결과(학습 세트만, 숨은 테스트 로그 포함)
+                        (run_dir / f"grade_r{i}.json").write_text(json.dumps({"error_type": et, "hidden": row["tests_passed"], "public": gr["log"] if gr else "",
+                                                                              "full": gr["log_full"] if gr else "", "edit_errors": errs}, ensure_ascii=False, indent=1), encoding="utf-8")
                     if nr.get("h8") and nr["h8"]["state"] != "off":
                         (run_dir / f"h8_r{i}.json").write_text(json.dumps(nr["h8"], ensure_ascii=False, indent=1), encoding="utf-8")
                     if nr.get("mask_log"):

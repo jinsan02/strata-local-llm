@@ -1,0 +1,25 @@
+diff --git a/src/packaging/tags.py b/src/packaging/tags.py
+index e363987..cbd74b6 100644
+--- a/src/packaging/tags.py
++++ b/src/packaging/tags.py
+@@ -1020,7 +1020,19 @@ def sys_tags(*, warn: bool = False) -> Iterator[Tag]:
+         and ``musllinux`` tags (:issue:`160`).
+     """
+ 
+-    raise NotImplementedError
++    interp_name = interpreter_name()
++    if interp_name == "cp":
++        yield from cpython_tags(warn=warn)
++    else:
++        yield from generic_tags(warn=warn)
++
++    if interp_name == "pp":
++        interp = "pp3"
++    elif interp_name == "cp":
++        interp = "cp" + interpreter_version(warn=warn)
++    else:
++        interp = None
++    yield from compatible_tags(interpreter=interp)
+ 
+ 
+ def create_compatible_tags_selector(

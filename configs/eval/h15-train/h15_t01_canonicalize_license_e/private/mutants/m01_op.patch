@@ -1,0 +1,13 @@
+diff --git a/src/packaging/licenses/__init__.py b/src/packaging/licenses/__init__.py
+index 6387485..9c00553 100644
+--- a/src/packaging/licenses/__init__.py
++++ b/src/packaging/licenses/__init__.py
+@@ -211,7 +211,7 @@ def canonicalize_license_expression(
+                 if final_token not in LICENSES:
+                     message = f"Unknown license: {final_token!r}"
+                     raise InvalidLicenseExpression(message)
+-                normalized_tokens.append(LICENSES[final_token]["id"] + suffix)
++                normalized_tokens.append(LICENSES[final_token]["id"] - suffix)
+             last_license_start = True
+ 
+     normalized_expression = " ".join(normalized_tokens)

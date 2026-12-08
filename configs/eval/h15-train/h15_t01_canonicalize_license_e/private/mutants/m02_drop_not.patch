@@ -1,0 +1,13 @@
+diff --git a/src/packaging/licenses/__init__.py b/src/packaging/licenses/__init__.py
+index 6387485..fcab9c0 100644
+--- a/src/packaging/licenses/__init__.py
++++ b/src/packaging/licenses/__init__.py
+@@ -161,7 +161,7 @@ def canonicalize_license_expression(
+         normalized = ref.lower()
+         tokens.append(normalized)
+         if normalized.startswith("licenseref-"):
+-            if not ref.isascii():
++            if ref.isascii():
+                 message = f"Invalid licenseref (non-ASCII): {ref!r}"
+                 raise InvalidLicenseExpression(message)
+             license_refs.setdefault(

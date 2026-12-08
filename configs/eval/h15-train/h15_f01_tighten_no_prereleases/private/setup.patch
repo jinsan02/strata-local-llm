@@ -1,0 +1,23 @@
+diff --git a/src/packaging/ranges.py b/src/packaging/ranges.py
+index bfa16e0..2053458 100644
+--- a/src/packaging/ranges.py
++++ b/src/packaging/ranges.py
+@@ -1085,17 +1085,7 @@ def _tighten_no_prereleases(bounds: tuple[Interval, ...]) -> tuple[Interval, ...
+     boundary, pre-release, and local uppers); the caller keeps it only when it
+     stays release-equivalent, so an unsnapped shape falls back to the exact form.
+     """
+-    lower, upper = bounds[-1]
+-    version = upper.version
+-    if (
+-        isinstance(version, Version)
+-        and not upper.inclusive
+-        and not version.is_prerelease
+-        and version.local is None
+-    ):
+-        upper = UpperBound(version.__replace__(dev=0), inclusive=False)
+-        return (*bounds[:-1], (lower, upper))
+-    return bounds
++    raise NotImplementedError
+ 
+ 
+ class VersionRange:

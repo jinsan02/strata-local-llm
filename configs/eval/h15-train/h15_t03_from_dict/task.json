@@ -1,0 +1,44 @@
+{
+ "task": "h15_t03_from_dict",
+ "type": "H15 학습: 테스트 쓰기(돌연변이 채점)",
+ "repo": "packaging",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_h15_t03_from_dict.py",
+ "write_allow": [
+  "tests/test_h15_t03_from_dict.py"
+ ],
+ "kill_min": 7,
+ "required_files": [
+  "src/packaging/pylock.py"
+ ],
+ "regress": [
+  "tests/test_pylock.py"
+ ],
+ "ref_test": "private/ref_test.py",
+ "source": {
+  "file": "src/packaging/pylock.py",
+  "func": "Package._from_dict",
+  "removed_tests": [
+   "test_toml_roundtrip",
+   "test_pylock_packages_without_dist",
+   "test_pylock_packages_with_dist_and_archive",
+   "test_pylock_packages_with_archive_directory_and_vcs",
+   "test_pylock_basic_package",
+   "test_pylock_vcs_package",
+   "test_pylock_mixed_path_separators",
+   "test_pylock_invalid_wheel_filename",
+   "test_pylock_inconsistent_wheel_name",
+   "test_pylock_inconsistent_wheel_version",
+   "test_pylock_invalid_sdist_filename",
+   "test_pylock_inconsistent_sdist_name",
+   "test_pylock_inconsistent_sdist_version",
+   "test_pylock_tool",
+   "test_validate",
+   "test_validate_attestation_identity_missing_kind",
+   "test_validate_attestation_identity_invalid_kind",
+   "test_pickle_roundtrip",
+   "test_pickle_old_dict_state_loads"
+  ]
+ }
+}

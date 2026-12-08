@@ -1,0 +1,13 @@
+diff --git a/src/packaging/pylock.py b/src/packaging/pylock.py
+index 5421e88..96d9219 100644
+--- a/src/packaging/pylock.py
++++ b/src/packaging/pylock.py
+@@ -520,7 +520,7 @@ class Package:
+         )
+         distributions = bool(package.sdist) + len(package.wheels or [])
+         direct_urls = (
+-            bool(package.vcs) + bool(package.directory) + bool(package.archive)
++            bool(package.vcs) - bool(package.directory) + bool(package.archive)
+         )
+         if distributions > 0 and direct_urls > 0:
+             raise PylockValidationError(

@@ -1,0 +1,13 @@
+diff --git a/src/packaging/pylock.py b/src/packaging/pylock.py
+index 5421e88..60ff5cf 100644
+--- a/src/packaging/pylock.py
++++ b/src/packaging/pylock.py
+@@ -545,7 +545,7 @@ class Package:
+                     f"package name {package.name!r}",
+                     context=f"wheels[{i}]",
+                 )
+-            if package.version and version != package.version:
++            if package.version or version != package.version:
+                 raise PylockValidationError(
+                     f"Version in {wheel.filename!r} is not consistent with "
+                     f"package version {str(package.version)!r}",

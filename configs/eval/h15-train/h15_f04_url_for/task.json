@@ -1,0 +1,19 @@
+{
+ "task": "h15_f04_url_for",
+ "type": "H15 학습: 기능 채우기",
+ "repo": "flask",
+ "setup_patch": "private/setup.patch",
+ "required_files": [
+  "src/flask/helpers.py"
+ ],
+ "regress": [
+  "tests/test_helpers.py"
+ ],
+ "hidden_test": "private/test_x3_hidden.py",
+ "ref_patch": "private/ref.patch",
+ "bug_task": true,
+ "source": {
+  "file": "src/flask/helpers.py",
+  "func": "url_for"
+ }
+}

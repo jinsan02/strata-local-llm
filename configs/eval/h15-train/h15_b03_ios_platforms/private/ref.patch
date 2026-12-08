@@ -1,0 +1,13 @@
+diff --git a/src/packaging/tags.py b/src/packaging/tags.py
+index dc0fdc2..cbd74b6 100644
+--- a/src/packaging/tags.py
++++ b/src/packaging/tags.py
+@@ -839,7 +839,7 @@ def ios_platforms(
+ 
+     # Consider every minor version from X.0 to the minor version prior to the
+     # version requested by the platform.
+-    for minor in range(version[1] + 1, -1, -1):
++    for minor in range(version[1] - 1, -1, -1):
+         yield ios_platform_template.format(
+             major=version[0], minor=minor, multiarch=multiarch
+         )

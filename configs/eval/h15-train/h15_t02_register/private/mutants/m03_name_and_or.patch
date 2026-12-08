@@ -1,0 +1,13 @@
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585d..63b73ab5 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -379,7 +379,7 @@ class Blueprint(Scaffold):
+             if bp_subdomain is None:
+                 bp_subdomain = blueprint.subdomain
+ 
+-            if state.subdomain is not None and bp_subdomain is not None:
++            if state.subdomain is not None or bp_subdomain is not None:
+                 bp_options["subdomain"] = bp_subdomain + "." + state.subdomain
+             elif bp_subdomain is not None:
+                 bp_options["subdomain"] = bp_subdomain

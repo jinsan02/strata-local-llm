@@ -1,0 +1,13 @@
+diff --git a/src/packaging/direct_url.py b/src/packaging/direct_url.py
+index 87c2669..3866c90 100644
+--- a/src/packaging/direct_url.py
++++ b/src/packaging/direct_url.py
+@@ -190,7 +190,7 @@ class ArchiveInfo:
+                 "Hash values must be strings", context="hashes"
+             )
+         legacy_hash = _get(d, str, "hash")
+-        if legacy_hash is not None:
++        if legacy_hash is None:
+             if "=" not in legacy_hash:
+                 raise DirectUrlValidationError(
+                     "Invalid hash format (expected '<algorithm>=<hash>')",

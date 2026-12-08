@@ -1,0 +1,170 @@
+{
+ "h15_b01_android_platforms": {
+  "repo": "packaging",
+  "file": "src/packaging/tags.py",
+  "func": "android_platforms",
+  "failed": 4,
+  "hidden_from": "tests/test_tags.py"
+ },
+ "h15_b02_register_template": {
+  "repo": "flask",
+  "file": "src/flask/blueprints.py",
+  "func": "Blueprint.add_app_template_test.register_template",
+  "failed": 4,
+  "hidden_from": "tests/test_blueprints.py"
+ },
+ "h15_b03_ios_platforms": {
+  "repo": "packaging",
+  "file": "src/packaging/tags.py",
+  "func": "ios_platforms",
+  "failed": 3,
+  "hidden_from": "tests/test_tags.py"
+ },
+ "h15_b04_dispatch_request": {
+  "repo": "flask",
+  "file": "src/flask/views.py",
+  "func": "MethodView.dispatch_request",
+  "failed": 1,
+  "hidden_from": "tests/test_views.py"
+ },
+ "h15_b05_check_arbitrary_unsati": {
+  "repo": "packaging",
+  "file": "src/packaging/specifiers.py",
+  "func": "SpecifierSet._check_arbitrary_unsatisfiable",
+  "failed": 3,
+  "hidden_from": "tests/test_specifiers.py"
+ },
+ "h15_b06_validate_expression_sy": {
+  "repo": "packaging",
+  "file": "src/packaging/licenses/__init__.py",
+  "func": "_validate_expression_syntax",
+  "failed": 2,
+  "hidden_from": "tests/test_licenses.py"
+ },
+ "h15_b07_try_parse_specifier_se": {
+  "repo": "packaging",
+  "file": "src/packaging/_parser.py",
+  "func": "_try_parse_specifier_set",
+  "failed": 4,
+  "hidden_from": "tests/test_requirements.py"
+ },
+ "h15_b08_prereleases": {
+  "repo": "packaging",
+  "file": "src/packaging/specifiers.py",
+  "func": "Specifier.prereleases",
+  "failed": 1,
+  "hidden_from": "tests/test_specifiers.py"
+ },
+ "h15_b09_is_direct": {
+  "repo": "packaging",
+  "file": "src/packaging/pylock.py",
+  "func": "Package.is_direct",
+  "failed": 1,
+  "hidden_from": "tests/test_pylock.py"
+ },
+ "h15_b10_format_marker": {
+  "repo": "packaging",
+  "file": "src/packaging/markers.py",
+  "func": "_format_marker",
+  "failed": 7,
+  "hidden_from": "tests/test_markers.py"
+ },
+ "h15_b11_send_static_file": {
+  "repo": "flask",
+  "file": "src/flask/scaffold.py",
+  "func": "Scaffold.send_static_file",
+  "failed": 2,
+  "hidden_from": "tests/test_blueprints.py"
+ },
+ "h15_b12_static_url_path": {
+  "repo": "flask",
+  "file": "src/flask/scaffold.py",
+  "func": "Scaffold.static_url_path",
+  "failed": 3,
+  "hidden_from": "tests/test_blueprints.py"
+ },
+ "h15_f01_tighten_no_prereleases": {
+  "repo": "packaging",
+  "file": "src/packaging/ranges.py",
+  "func": "_tighten_no_prereleases",
+  "failed": 8,
+  "hidden_from": "tests/test_ranges.py"
+ },
+ "h15_f02_find_package": {
+  "repo": "flask",
+  "file": "src/flask/scaffold.py",
+  "func": "find_package",
+  "failed": 3,
+  "hidden_from": "tests/test_blueprints.py"
+ },
+ "h15_f03_sys_tags": {
+  "repo": "packaging",
+  "file": "src/packaging/tags.py",
+  "func": "sys_tags",
+  "failed": 10,
+  "hidden_from": "tests/test_tags.py"
+ },
+ "h15_f04_url_for": {
+  "repo": "flask",
+  "file": "src/flask/helpers.py",
+  "func": "url_for",
+  "failed": 5,
+  "hidden_from": "tests/test_helpers.py"
+ },
+ "h15_f05_dev_family_anchor": {
+  "repo": "packaging",
+  "file": "src/packaging/ranges.py",
+  "func": "_dev_family_anchor",
+  "failed": 7,
+  "hidden_from": "tests/test_ranges.py"
+ },
+ "h15_f06_generic_tags": {
+  "repo": "packaging",
+  "file": "src/packaging/tags.py",
+  "func": "generic_tags",
+  "failed": 10,
+  "hidden_from": "tests/test_tags.py"
+ },
+ "h15_t01_canonicalize_license_e": {
+  "repo": "packaging",
+  "file": "src/packaging/licenses/__init__.py",
+  "func": "canonicalize_license_expression",
+  "mutants": 10,
+  "removed": 8
+ },
+ "h15_t02_register": {
+  "repo": "flask",
+  "file": "src/flask/blueprints.py",
+  "func": "Blueprint.register",
+  "mutants": 10,
+  "removed": 23
+ },
+ "h15_t03_from_dict": {
+  "repo": "packaging",
+  "file": "src/packaging/pylock.py",
+  "func": "Package._from_dict",
+  "mutants": 10,
+  "removed": 19
+ },
+ "h15_t04_fast_match": {
+  "repo": "packaging",
+  "file": "src/packaging/specifiers.py",
+  "func": "_fast_match",
+  "mutants": 10,
+  "removed": 23
+ },
+ "h15_t05_parse_version_many": {
+  "repo": "packaging",
+  "file": "src/packaging/_parser.py",
+  "func": "_parse_version_many",
+  "mutants": 8,
+  "removed": 44
+ },
+ "h15_t06_from_dict": {
+  "repo": "packaging",
+  "file": "src/packaging/direct_url.py",
+  "func": "ArchiveInfo._from_dict",
+  "mutants": 8,
+  "removed": 8
+ }
+}

@@ -1,0 +1,21 @@
+diff --git a/src/packaging/ranges.py b/src/packaging/ranges.py
+index bfa16e0..354600d 100644
+--- a/src/packaging/ranges.py
++++ b/src/packaging/ranges.py
+@@ -634,15 +634,7 @@ def _dev_family_anchor(family: Version) -> list[str] | None:
+     base its ``_clean_lower`` family-floor spelling (``!=0.*`` ...); an ``X.post0``
+     base ``>=X,!=X``. A pre-release base has no prerelease-free spelling.
+     """
+-    if family <= MIN_VERSION:
+-        return []
+-    clean = _clean_lower(family)
+-    if clean is not None:
+-        return clean
+-    if family.pre is None and family.post == 0:
+-        base = family.__replace__(post=None, dev=None)
+-        return [f">={base}", f"!={base}"]
+-    return None
++    raise NotImplementedError
+ 
+ 
+ def _encode_lower(lower: LowerBound, keep_dev0: bool) -> list[str] | None:

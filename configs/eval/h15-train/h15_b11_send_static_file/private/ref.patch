@@ -1,0 +1,13 @@
+diff --git a/src/flask/scaffold.py b/src/flask/scaffold.py
+index e4e53906..bb583e4c 100644
+--- a/src/flask/scaffold.py
++++ b/src/flask/scaffold.py
+@@ -307,7 +307,7 @@ class Scaffold:
+ 
+         .. versionadded:: 0.5
+         """
+-        if self.has_static_folder:
++        if not self.has_static_folder:
+             raise RuntimeError("'static_folder' must be set to serve static_files.")
+ 
+         # send_file only knows to call get_send_file_max_age on the app,

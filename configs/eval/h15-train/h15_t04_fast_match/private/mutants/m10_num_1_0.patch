@@ -1,0 +1,13 @@
+diff --git a/src/packaging/specifiers.py b/src/packaging/specifiers.py
+index 80e1467..7a794ee 100644
+--- a/src/packaging/specifiers.py
++++ b/src/packaging/specifiers.py
+@@ -117,7 +117,7 @@ def _fast_match(specifier: Specifier, parsed: Version) -> bool | None:
+     # ``<V``/``>V`` carve out V's family (pre/dev/post); that only matters
+     # when parsed shares V's epoch and trimmed release, the first two key
+     # items. Otherwise a direct comparison is correct.
+-    if key[0] != spec_key[0] or key[1] != spec_key[1]:
++    if key[0] != spec_key[0] or key[1] != spec_key[0]:
+         return key < spec_key if op_str == "<" else key > spec_key
+ 
+     if op_str == "<":

@@ -1,0 +1,48 @@
+{
+ "task": "h15_t04_fast_match",
+ "type": "H15 학습: 테스트 쓰기(돌연변이 채점)",
+ "repo": "packaging",
+ "grade": "mutants",
+ "setup_patch": "private/setup.patch",
+ "test_file": "tests/test_h15_t04_fast_match.py",
+ "write_allow": [
+  "tests/test_h15_t04_fast_match.py"
+ ],
+ "kill_min": 7,
+ "required_files": [
+  "src/packaging/specifiers.py"
+ ],
+ "regress": [
+  "tests/test_specifiers.py"
+ ],
+ "ref_test": "private/ref_test.py",
+ "source": {
+  "file": "src/packaging/specifiers.py",
+  "func": "_fast_match",
+  "removed_tests": [
+   "TestSpecifier.test_replace_parts",
+   "TestSpecifier.test_specifiers",
+   "TestSpecifier.test_specifier_prereleases_set",
+   "TestSpecifier.test_specifiers_prereleases",
+   "TestSpecifierInternal.test_spec_version_cache_consistency",
+   "TestSpecifierSet.test_replace_specifiers_and_prereleases",
+   "TestSpecifierSet.test_iterable_plain_strings_are_usable",
+   "TestSpecifierSet.test_specifier_prereleases_explicit",
+   "TestSpecifierSet.test_specifier_contains_installed_prereleases",
+   "TestSpecifierSet.test_contains_exclusionary_bridges",
+   "TestSpecifierSet.test_contains_post_release_boundary_intersection",
+   "TestSpecifierSet.test_contains_arbitrary_equality_contains",
+   "TestSpecifierSet.test_contains_arbitrary_equality_normalization",
+   "TestIsUnsatisfiable.test_unsatisfiable",
+   "TestIsUnsatisfiable.test_satisfiable",
+   "TestIsUnsatisfiable.test_contains_identical_across_canonicalization",
+   "test_pickle_specifierset_25_0_format_loads",
+   "test_pickle_specifierset_26_0_slots_format_loads",
+   "test_pickle_specifierset_26_1_slots_format_loads",
+   "test_pickle_specifierset_26_2_tuple_format_loads",
+   "test_specifier_filter_with_version_iterable_warms_then_reuses_cache",
+   "test_boundary_closure_short_release",
+   "TestSpecifierSetToRangeEquivalence.test_to_specifier_set_roundtrip_matches"
+  ]
+ }
+}

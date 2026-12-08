@@ -1,0 +1,13 @@
+diff --git a/src/packaging/specifiers.py b/src/packaging/specifiers.py
+index 80e1467..7d903b9 100644
+--- a/src/packaging/specifiers.py
++++ b/src/packaging/specifiers.py
+@@ -109,7 +109,7 @@ def _fast_match(specifier: Specifier, parsed: Version) -> bool | None:
+         return key >= spec_key
+     if op_str == "<=":
+         return key <= spec_key
+-    if op_str == "==":
++    if op_str != "==":
+         return key == spec_key
+     if op_str == "!=":
+         return key != spec_key

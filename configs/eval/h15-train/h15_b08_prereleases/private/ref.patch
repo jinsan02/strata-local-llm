@@ -1,0 +1,13 @@
+diff --git a/src/packaging/specifiers.py b/src/packaging/specifiers.py
+index 296eba2..80e1467 100644
+--- a/src/packaging/specifiers.py
++++ b/src/packaging/specifiers.py
+@@ -505,7 +505,7 @@ class Specifier(BaseSpecifier):
+ 
+         # The == specifier with trailing .* cannot include prereleases
+         # e.g. "==1.0a1.*" is not valid.
+-        if operator != "==" and version_str.endswith(".*"):
++        if operator == "==" and version_str.endswith(".*"):
+             return False
+ 
+         # "===" can have arbitrary string versions, so we cannot parse

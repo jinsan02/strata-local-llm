@@ -1,0 +1,13 @@
+diff --git a/src/packaging/direct_url.py b/src/packaging/direct_url.py
+index 87c2669..e814914 100644
+--- a/src/packaging/direct_url.py
++++ b/src/packaging/direct_url.py
+@@ -208,7 +208,7 @@ class ArchiveInfo:
+                         f"is not present in hashes field",
+                         context="hashes",
+                     )
+-                if hashes[hash_algorithm] != hash_value:
++                if hashes[hash_algorithm] == hash_value:
+                     raise DirectUrlValidationError(
+                         f"Algorithm {hash_algorithm!r} used in hash field "
+                         f"has different value in hashes field",

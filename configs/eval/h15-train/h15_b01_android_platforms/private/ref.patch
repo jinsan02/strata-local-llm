@@ -1,0 +1,13 @@
+diff --git a/src/packaging/tags.py b/src/packaging/tags.py
+index 0c111e9..cbd74b6 100644
+--- a/src/packaging/tags.py
++++ b/src/packaging/tags.py
+@@ -868,7 +868,7 @@ def android_platforms(
+ 
+     .. versionadded:: 25.0
+     """
+-    if platform.system() != "Android" or (api_level is None or abi is None):
++    if platform.system() != "Android" and (api_level is None or abi is None):
+         raise TypeError(
+             "on non-Android platforms, the api_level and abi arguments are required"
+         )

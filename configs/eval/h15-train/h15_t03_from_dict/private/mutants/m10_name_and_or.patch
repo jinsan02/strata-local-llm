@@ -1,0 +1,13 @@
+diff --git a/src/packaging/pylock.py b/src/packaging/pylock.py
+index 5421e88..0ee6079 100644
+--- a/src/packaging/pylock.py
++++ b/src/packaging/pylock.py
+@@ -565,7 +565,7 @@ class Package:
+                     f"package name {package.name!r}",
+                     context="sdist",
+                 )
+-            if package.version and version != package.version:
++            if package.version or version != package.version:
+                 raise PylockValidationError(
+                     f"Version in {package.sdist.filename!r} is not consistent with "
+                     f"package version {str(package.version)!r}",

@@ -1,0 +1,13 @@
+diff --git a/src/flask/scaffold.py b/src/flask/scaffold.py
+index d5092c43..bb583e4c 100644
+--- a/src/flask/scaffold.py
++++ b/src/flask/scaffold.py
+@@ -270,7 +270,7 @@ class Scaffold:
+ 
+     @static_url_path.setter
+     def static_url_path(self, value: t.Optional[str]) -> None:
+-        if value is None:
++        if value is not None:
+             value = value.rstrip("/")
+ 
+         self._static_url_path = value

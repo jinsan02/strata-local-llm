@@ -1,0 +1,13 @@
+diff --git a/src/packaging/specifiers.py b/src/packaging/specifiers.py
+index 80e1467..f95b135 100644
+--- a/src/packaging/specifiers.py
++++ b/src/packaging/specifiers.py
+@@ -129,7 +129,7 @@ def _fast_match(specifier: Specifier, parsed: Version) -> bool | None:
+ 
+     # Only ``>`` is left. ``>V`` excludes the post-releases of a final or
+     # pre-release V; those are the later versions that share V's pre segment.
+-    if spec_v._dev is not None or spec_v._post is not None:
++    if spec_v._dev is not None and spec_v._post is not None:
+         return key > spec_key
+     return key > spec_key and parsed._pre != spec_v._pre
+ 

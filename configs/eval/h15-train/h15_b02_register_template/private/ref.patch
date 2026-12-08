@@ -1,0 +1,13 @@
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index 44471254..eb50585d 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -500,7 +500,7 @@ class Blueprint(Scaffold):
+         """
+ 
+         def register_template(state: BlueprintSetupState) -> None:
+-            state.app.jinja_env.tests[name and f.__name__] = f
++            state.app.jinja_env.tests[name or f.__name__] = f
+ 
+         self.record_once(register_template)
+ 

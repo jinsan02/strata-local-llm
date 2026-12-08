@@ -1,0 +1,21 @@
+{
+ "task": "h15_b04_dispatch_request",
+ "type": "H15 학습: 버그 고치기(실패 테스트)",
+ "repo": "flask",
+ "setup_patch": "private/setup.patch",
+ "required_files": [
+  "src/flask/views.py"
+ ],
+ "regress": [
+  "tests/test_views.py"
+ ],
+ "hidden_test": "private/test_x3_hidden.py",
+ "ref_patch": "private/ref.patch",
+ "bug_task": true,
+ "source": {
+  "file": "src/flask/views.py",
+  "func": "MethodView.dispatch_request",
+  "op": "name and->or",
+  "line": 184
+ }
+}

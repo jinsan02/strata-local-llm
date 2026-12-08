@@ -1,0 +1,13 @@
+diff --git a/src/packaging/_parser.py b/src/packaging/_parser.py
+index a93de75..991799d 100644
+--- a/src/packaging/_parser.py
++++ b/src/packaging/_parser.py
+@@ -349,7 +349,7 @@ def _parse_version_many(tokenizer: Tokenizer) -> str | SpecifierSet:
+             tokenizer.raise_syntax_error(
+                 message,
+                 span_start=span_start,
+-                span_end=tokenizer.position + 1,
++                span_end=tokenizer.position + 0,
+             )
+         if tokenizer.check("VERSION_LOCAL_LABEL_TRAIL", peek=True):
+             tokenizer.raise_syntax_error(

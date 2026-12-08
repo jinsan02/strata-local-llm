@@ -1,0 +1,13 @@
+diff --git a/src/packaging/markers.py b/src/packaging/markers.py
+index b230c76..82e162e 100644
+--- a/src/packaging/markers.py
++++ b/src/packaging/markers.py
+@@ -247,7 +247,7 @@ def _format_marker(
+ 
+     # Unwrap a redundant [[...]] wrapper, but keep the nesting context so a
+     # nested group keeps the parentheses its and/or precedence needs.
+-    if len(marker) == 1 and isinstance(marker[0], _GROUP_TYPES):
++    if len(marker) == 0 and isinstance(marker[0], _GROUP_TYPES):
+         return _format_marker(marker[0], first=first)
+ 
+     inner = [_format_marker(m, first=False) for m in marker]

@@ -1,0 +1,476 @@
+diff --git a/tests/test_pylock.py b/tests/test_pylock.py
+index 7139f73..b614605 100644
+--- a/tests/test_pylock.py
++++ b/tests/test_pylock.py
+@@ -48,15 +48,6 @@ def test_pylock_file_name(file_name: str, valid: bool) -> None:
+     assert is_valid_pylock_path(Path(file_name)) is valid
+ 
+ 
+-def test_toml_roundtrip() -> None:
+-    pep751_example = (
+-        Path(__file__).parent / "pylock" / "pylock.spec-example.toml"
+-    ).read_text()
+-    pylock_dict = tomllib.loads(pep751_example)
+-    pylock = Pylock.from_dict(pylock_dict)
+-    # Check that the roundrip via Pylock dataclasses produces the same TOML
+-    # output, modulo TOML serialization differences.
+-    assert tomli_w.dumps(pylock.to_dict()) == tomli_w.dumps(pylock_dict)
+ 
+ 
+ @pytest.mark.parametrize("version", ["1.0", "1.1"])
+@@ -163,127 +154,14 @@ def test_pylock_missing_packages() -> None:
+     assert str(exc_info.value) == "Missing required value in 'packages'"
+ 
+ 
+-def test_pylock_packages_without_dist() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [{"name": "example", "version": "1.0"}],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Exactly one of vcs, directory, archive must be set "
+-        "if sdist and wheels are not set "
+-        "in 'packages[0]'"
+-    )
+ 
+ 
+-def test_pylock_packages_with_dist_and_archive() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "example",
+-                "version": "1.0",
+-                "archive": {
+-                    "path": "example.tar.gz",
+-                    "hashes": {"sha256": "f" * 40},
+-                },
+-                "sdist": {
+-                    "path": "example-1.0.tar.gz",
+-                    "hashes": {"sha256": "f" * 40},
+-                },
+-            }
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "None of vcs, directory, archive must be set "
+-        "if sdist or wheels are set "
+-        "in 'packages[0]'"
+-    )
+ 
+ 
+-def test_pylock_packages_with_archive_directory_and_vcs() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "example",
+-                "version": "1.0",
+-                "archive": {
+-                    "path": "example.tar.gz",
+-                    "hashes": {"sha256": "f" * 40},
+-                },
+-                "vcs": {
+-                    "type": "git",
+-                    "url": "https://githhub/pypa/packaging",
+-                    "commit-id": "...",
+-                },
+-                "directory": {
+-                    "path": ".",
+-                    "editable": False,
+-                },
+-            }
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Exactly one of vcs, directory, archive must be set "
+-        "if sdist and wheels are not set "
+-        "in 'packages[0]'"
+-    )
+ 
+ 
+-def test_pylock_basic_package() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "requires-python": ">=3.10",
+-        "environments": ['os_name == "posix"'],
+-        "packages": [
+-            {
+-                "name": "example",
+-                "version": "1.0",
+-                "marker": 'os_name == "posix"',
+-                "requires-python": "!=3.10.1,>=3.10",
+-                "directory": {
+-                    "path": ".",
+-                    "editable": False,
+-                },
+-            }
+-        ],
+-    }
+-    pylock = Pylock.from_dict(data)
+-    assert pylock.environments == [Marker('os_name == "posix"')]
+-    package = pylock.packages[0]
+-    assert package.version == Version("1.0")
+-    assert package.marker == Marker('os_name == "posix"')
+-    assert package.requires_python == SpecifierSet(">=3.10, !=3.10.1")
+-    assert pylock.to_dict() == data
+ 
+ 
+-def test_pylock_vcs_package() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "packaging",
+-                "vcs": {
+-                    "type": "git",
+-                    "url": "https://githhub/pypa/packaging",
+-                    "commit-id": "...",
+-                },
+-            }
+-        ],
+-    }
+-    pylock = Pylock.from_dict(data)
+-    assert pylock.to_dict() == data
+ 
+ 
+ def test_pylock_invalid_archive() -> None:
+@@ -460,32 +338,6 @@ def test_dist_filename(
+     assert dist.filename == expected_filename
+ 
+ 
+-@pytest.mark.parametrize(
+-    "directory", ["dist/files\\", "dist\\files/", "C:/dist\\", "C:\\dist/"]
+-)
+-@pytest.mark.parametrize(
+-    ("kind", "filename"),
+-    [("sdist", "example-1.0.tar.gz"), ("wheels", "example-1.0-py3-none-any.whl")],
+-)
+-def test_pylock_mixed_path_separators(directory: str, kind: str, filename: str) -> None:
+-    artifact = {"path": directory + filename, "hashes": {"sha256": "f" * 64}}
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "example",
+-                "version": "1.0",
+-                kind: [artifact] if kind == "wheels" else artifact,
+-            }
+-        ],
+-    }
+-    pylock = Pylock.from_dict(data)
+-    package = pylock.packages[0]
+-    dist = package.wheels[0] if package.wheels else package.sdist
+-    assert dist is not None
+-    assert dist.filename == filename
+-    assert pylock.to_dict() == data
+ 
+ 
+ def test_missing_sdist_filename() -> None:
+@@ -500,142 +352,16 @@ def test_missing_wheel_filename() -> None:
+     assert str(exc_info.value) == "Cannot determine wheel filename"
+ 
+ 
+-def test_pylock_invalid_wheel_filename() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "example",
+-                "wheels": [
+-                    {
+-                        "url": "http://example.com/example-1.0.whl",
+-                        "hashes": {"sha256": "f" * 40},
+-                    }
+-                ],
+-            }
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Invalid wheel filename 'example-1.0.whl' in 'packages[0].wheels[0]'"
+-    )
+ 
+ 
+-def test_pylock_inconsistent_wheel_name() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "foo",
+-                "wheels": [
+-                    {
+-                        "url": "http://example.com/bar-1.0-py3-none-any.whl",
+-                        "hashes": {"sha256": "f" * 40},
+-                    }
+-                ],
+-            }
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Name in 'bar-1.0-py3-none-any.whl' is not consistent "
+-        "with package name 'foo' in 'packages[0].wheels[0]'"
+-    )
+ 
+ 
+-def test_pylock_inconsistent_wheel_version() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "bar",
+-                "version": "2.0",
+-                "wheels": [
+-                    {
+-                        "url": "http://example.com/bar-1.0-py3-none-any.whl",
+-                        "hashes": {"sha256": "f" * 40},
+-                    }
+-                ],
+-            }
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Version in 'bar-1.0-py3-none-any.whl' is not consistent "
+-        "with package version '2.0' in 'packages[0].wheels[0]'"
+-    )
+ 
+ 
+-def test_pylock_invalid_sdist_filename() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "example",
+-                "sdist": {
+-                    "path": "./example.tar.gz",
+-                    "hashes": {"sha256": "f" * 40},
+-                },
+-            },
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Invalid sdist filename 'example.tar.gz' in 'packages[0].sdist'"
+-    )
+ 
+ 
+-def test_pylock_inconsistent_sdist_name() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "foo",
+-                "sdist": {
+-                    "path": "./bar-1.0.tar.gz",
+-                    "hashes": {"sha256": "f" * 40},
+-                },
+-            },
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Name in 'bar-1.0.tar.gz' is not consistent "
+-        "with package name 'foo' in 'packages[0].sdist'"
+-    )
+ 
+ 
+-def test_pylock_inconsistent_sdist_version() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "bar",
+-                "version": "2.0",
+-                "sdist": {
+-                    "path": "./bar-1.0.tar.gz",
+-                    "hashes": {"sha256": "f" * 40},
+-                },
+-            },
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Version in 'bar-1.0.tar.gz' is not consistent "
+-        "with package version '2.0' in 'packages[0].sdist'"
+-    )
+ 
+ 
+ def test_pylock_invalid_wheel() -> None:
+@@ -716,30 +442,6 @@ def test_pylock_extras_and_groups() -> None:
+     assert pylock.default_groups == ["dev"]
+ 
+ 
+-def test_pylock_tool() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "example",
+-                "sdist": {
+-                    "name": "example-1.0.tar.gz",
+-                    "path": "./example-1.0.tar.gz",
+-                    "upload-time": datetime.datetime(
+-                        2023, 10, 1, 0, 0, tzinfo=datetime.timezone.utc
+-                    ),
+-                    "hashes": {"sha256": "f" * 40},
+-                },
+-                "tool": {"pip": {"foo": "bar"}},
+-            }
+-        ],
+-        "tool": {"pip": {"version": "25.2"}},
+-    }
+-    pylock = Pylock.from_dict(data)
+-    assert pylock.tool == {"pip": {"version": "25.2"}}
+-    package = pylock.packages[0]
+-    assert package.tool == {"pip": {"foo": "bar"}}
+ 
+ 
+ def test_pylock_package_not_a_table() -> None:
+@@ -827,46 +529,6 @@ def test_is_direct() -> None:
+     assert not wheel_package.is_direct
+ 
+ 
+-def test_validate() -> None:
+-    pylock = Pylock(
+-        lock_version=Version("1.0"),
+-        created_by="some_tool",
+-        packages=[
+-            Package(
+-                name=NormalizedName("example-package"),
+-                version=Version("1.0.0"),
+-                wheels=[
+-                    PackageWheel(
+-                        url="https://example.com/example_package-1.0.0-py3-none-any.whl",
+-                        hashes={"sha256": "0fd.."},
+-                    )
+-                ],
+-            )
+-        ],
+-    )
+-    pylock.validate()  # Should not raise any exceptions
+-    pylock = Pylock(
+-        lock_version=Version("1.0"),
+-        created_by="some_tool",
+-        packages=[
+-            Package(
+-                name=NormalizedName("example_package"),  # not normalized
+-                version=Version("1.0.0"),
+-                wheels=[
+-                    PackageWheel(
+-                        url="https://example.com/example_package-1.0.0-py3-none-any.whl",
+-                        hashes={"sha256": "0fd.."},
+-                    )
+-                ],
+-            )
+-        ],
+-    )
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        pylock.validate()
+-    assert (
+-        str(exc_info.value)
+-        == "Name 'example_package' is not normalized in 'packages[0].name'"
+-    )
+ 
+ 
+ def test_validate_sequence_of_str() -> None:
+@@ -883,59 +545,8 @@ def test_validate_sequence_of_str() -> None:
+     )
+ 
+ 
+-def test_validate_attestation_identity_missing_kind() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "example",
+-                "version": "1.0",
+-                "directory": {
+-                    "path": ".",
+-                },
+-                "attestation-identities": [
+-                    {
+-                        # missing "kind" field
+-                        "value": "some-value",
+-                    }
+-                ],
+-            }
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Missing required value in 'packages[0].attestation-identities[0].kind'"
+-    )
+ 
+ 
+-def test_validate_attestation_identity_invalid_kind() -> None:
+-    data = {
+-        "lock-version": "1.0",
+-        "created-by": "pip",
+-        "packages": [
+-            {
+-                "name": "example",
+-                "version": "1.0",
+-                "directory": {
+-                    "path": ".",
+-                },
+-                "attestation-identities": [
+-                    {
+-                        "kind": 123,
+-                        "value": "some-value",
+-                    }
+-                ],
+-            }
+-        ],
+-    }
+-    with pytest.raises(PylockValidationError) as exc_info:
+-        Pylock.from_dict(data)
+-    assert str(exc_info.value) == (
+-        "Unexpected type int (expected str) "
+-        "in 'packages[0].attestation-identities[0].kind'"
+-    )
+ 
+ 
+ def _pickle_example() -> Pylock:
+@@ -977,13 +588,5 @@ def _pickle_example() -> Pylock:
+     )
+ 
+ 
+-def test_pickle_roundtrip() -> None:
+-    pylock = _pickle_example()
+-    assert pickle.loads(pickle.dumps(pylock)) == pylock
+-    assert copy.deepcopy(pylock) == pylock
+ 
+ 
+-def test_pickle_old_dict_state_loads() -> None:
+-    pylock = _pickle_example()
+-    # Dataclass equality also checks the type of each nested object.
+-    assert pickle.loads(pickle.dumps(_dict_state(pylock))) == pylock

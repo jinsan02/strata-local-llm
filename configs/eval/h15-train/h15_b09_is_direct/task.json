@@ -1,0 +1,21 @@
+{
+ "task": "h15_b09_is_direct",
+ "type": "H15 학습: 버그 고치기(실패 테스트)",
+ "repo": "packaging",
+ "setup_patch": "private/setup.patch",
+ "required_files": [
+  "src/packaging/pylock.py"
+ ],
+ "regress": [
+  "tests/test_pylock.py"
+ ],
+ "hidden_test": "private/test_x3_hidden.py",
+ "ref_patch": "private/ref.patch",
+ "bug_task": true,
+ "source": {
+  "file": "src/packaging/pylock.py",
+  "func": "Package.is_direct",
+  "op": "drop not",
+  "line": 587
+ }
+}

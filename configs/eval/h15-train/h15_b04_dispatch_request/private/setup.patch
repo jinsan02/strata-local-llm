@@ -1,0 +1,13 @@
+diff --git a/src/flask/views.py b/src/flask/views.py
+index f86172b4..9f12ab22 100644
+--- a/src/flask/views.py
++++ b/src/flask/views.py
+@@ -181,7 +181,7 @@ class MethodView(View):
+ 
+         # If the request method is HEAD and we don't have a handler for it
+         # retry with GET.
+-        if meth is None and request.method == "HEAD":
++        if meth is None or request.method == "HEAD":
+             meth = getattr(self, "get", None)
+ 
+         assert meth is not None, f"Unimplemented method {request.method!r}"

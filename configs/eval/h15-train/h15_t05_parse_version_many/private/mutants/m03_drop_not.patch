@@ -1,0 +1,13 @@
+diff --git a/src/packaging/_parser.py b/src/packaging/_parser.py
+index a93de75..681539d 100644
+--- a/src/packaging/_parser.py
++++ b/src/packaging/_parser.py
+@@ -340,7 +340,7 @@ def _parse_version_many(tokenizer: Tokenizer) -> str | SpecifierSet:
+         if tokenizer.check("VERSION_PREFIX_TRAIL", peek=True):
+             message = ".* suffix can only be used with `==` or `!=` operators"
+             if specifier.startswith("!=") or (
+-                specifier.startswith("==") and not specifier.startswith("===")
++                specifier.startswith("==") and specifier.startswith("===")
+             ):
+                 message = (
+                     ".* suffix cannot be used with pre-release, post-release, "

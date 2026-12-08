@@ -1,0 +1,13 @@
+diff --git a/src/packaging/pylock.py b/src/packaging/pylock.py
+index 5421e88..4d37874 100644
+--- a/src/packaging/pylock.py
++++ b/src/packaging/pylock.py
+@@ -584,7 +584,7 @@ class Package:
+ 
+     @property
+     def is_direct(self) -> bool:
+-        return not (self.sdist or self.wheels)
++        return (self.sdist or self.wheels)
+ 
+ 
+ @dict_state_pickle_compat

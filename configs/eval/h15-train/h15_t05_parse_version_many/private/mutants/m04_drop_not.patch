@@ -1,0 +1,13 @@
+diff --git a/src/packaging/_parser.py b/src/packaging/_parser.py
+index a93de75..956e0fc 100644
+--- a/src/packaging/_parser.py
++++ b/src/packaging/_parser.py
+@@ -329,7 +329,7 @@ def _parse_version_many(tokenizer: Tokenizer) -> str | SpecifierSet:
+     if tokenizer.position == len(tokenizer.source):
+         return ""
+     specifier_set = _try_parse_specifier_set(tokenizer)
+-    if specifier_set is not None:
++    if specifier_set is None:
+         return specifier_set
+ 
+     parsed_specifiers = ""

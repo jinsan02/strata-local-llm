@@ -1,0 +1,20 @@
+diff --git a/src/flask/helpers.py b/src/flask/helpers.py
+index 62506b1a..939508d2 100644
+--- a/src/flask/helpers.py
++++ b/src/flask/helpers.py
+@@ -220,7 +220,14 @@ def url_for(
+     .. versionchanged:: 0.9
+        Calls ``app.handle_url_build_error`` on build errors.
+     """
+-    raise NotImplementedError
++    return current_app.url_for(
++        endpoint,
++        _anchor=_anchor,
++        _method=_method,
++        _scheme=_scheme,
++        _external=_external,
++        **values,
++    )
+ 
+ 
+ def redirect(

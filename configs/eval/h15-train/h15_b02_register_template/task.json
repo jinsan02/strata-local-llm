@@ -1,0 +1,21 @@
+{
+ "task": "h15_b02_register_template",
+ "type": "H15 학습: 버그 고치기(실패 테스트)",
+ "repo": "flask",
+ "setup_patch": "private/setup.patch",
+ "required_files": [
+  "src/flask/blueprints.py"
+ ],
+ "regress": [
+  "tests/test_blueprints.py"
+ ],
+ "hidden_test": "private/test_x3_hidden.py",
+ "ref_patch": "private/ref.patch",
+ "bug_task": true,
+ "source": {
+  "file": "src/flask/blueprints.py",
+  "func": "Blueprint.add_app_template_test.register_template",
+  "op": "name or->and",
+  "line": 503
+ }
+}

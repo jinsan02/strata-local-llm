@@ -1,0 +1,13 @@
+diff --git a/src/packaging/_parser.py b/src/packaging/_parser.py
+index 0772fd8..a93de75 100644
+--- a/src/packaging/_parser.py
++++ b/src/packaging/_parser.py
+@@ -314,7 +314,7 @@ def _try_parse_specifier_set(tokenizer: Tokenizer) -> SpecifierSet | None:
+     if len(specifiers) != commas + 1 and not (
+         specifiers
+         and len(specifiers) == commas
+-        or token.text.rstrip(" \t").endswith(",")
++        and token.text.rstrip(" \t").endswith(",")
+     ):
+         return None
+ 

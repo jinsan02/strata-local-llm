@@ -1,0 +1,13 @@
+diff --git a/src/flask/blueprints.py b/src/flask/blueprints.py
+index eb50585d..a53d366e 100644
+--- a/src/flask/blueprints.py
++++ b/src/flask/blueprints.py
+@@ -389,7 +389,7 @@ class Blueprint(Scaffold):
+             if bp_url_prefix is None:
+                 bp_url_prefix = blueprint.url_prefix
+ 
+-            if state.url_prefix is not None and bp_url_prefix is not None:
++            if state.url_prefix is None and bp_url_prefix is not None:
+                 bp_options["url_prefix"] = (
+                     state.url_prefix.rstrip("/") + "/" + bp_url_prefix.lstrip("/")
+                 )
