@@ -4,10 +4,13 @@
 
 ## 지금
 
-- 마지막 갱신: 2026-12-06
+- 마지막 갱신: 2026-12-10
 - 단계: **X4(실사용 흐름) 진행 중.** 하네스 · 샘플링 · 양자화(Q1 종료) · 엔진(E2 채택, E1 보류, E3 미채택 11-24) · 문맥 길이(64K) 탐색은 끝났다. **F1 최종 평가 끝(11-25): 68/90 (75.6%)** — [`docs/f1-results-20261125.md`](docs/f1-results-20261125.md). (12-06 에 65/90 으로 적었던 것은 점검 오류로 12-07 되돌림 — [`docs/grader-integrity-20261206.md`](docs/grader-integrity-20261206.md) 4절.) **라우팅 실사용 시연 끝(11-26)**: 요청 5건 중 2건을 티켓 5개로 나눠 위임 → done 5/5, 1건은 위임 전 확인이 거절해 직접 — [`docs/route-demo-20261126.md`](docs/route-demo-20261126.md). 남은 것 = 최종 보고 정리. 이전 '지금' 문단 원문은 [`docs/state-archive-20261124.md`](docs/state-archive-20261124.md)
 - **운영 설정**: M0(Qwen3.6-35B-A3B UD-Q4_K_XL) · E2(E2a 켬) · 서버 64K · 노력치 high(강제 턴 55,296 · 호출 20) · 하네스 **H12**(H9 + H10 + H11, 11-25 채택 — [`docs/h12-results-20261125.md`](docs/h12-results-20261125.md)) · card-coding · **H13a**(테스트 작성 과제에만 run_tests, 12-08 채택). 워커 `configs/worker.json` 도 H12 (9b2e80d)
 - **기준선**: X3 `x3h12` 23/30 · Y `y12` 24/30 → H13a 로 Y3 0/5 → 3/5(`y13a`)라 Y 27/30 · 테스트 작성 T 세트 `t13a` 27/30 (이전 H9: `x3h9` 24/30 · `y9` 21/30). 약점은 flask 여러 곳 1/5, X3 metadata 2/5
+- **H15 무학습 강화학습 3종 (12-08~, 브랜치 exp/h15)**: 플레이북(글로 된 지침)을 프롬프트에 넣는 ACE → TF-GRPO → GEPA 를 같은 틀로 비교([`docs/h15-plan-20261208.md`](docs/h15-plan-20261208.md)). 학습 세트 24과제(`configs/eval/h15-train`, 평가 세트와 분리) · `run_x3 --playbook`. **단계 1 ACE 기각**: X3 x3ace 15/23 vs 같은 23회 x3h12 17/23, 시간 +18%, 23회에서 사용자 중단([`docs/h15-ace-results-20261208.md`](docs/h15-ace-results-20261208.md)). 다음 TF-GRPO 는 코드 작성 전 — 규모(굴림 수)와 기준선 재측정 여부가 사용자 결정
+- **12-08 블루스크린 · 12-10 업데이트**: 서버 기동 중 0xD1(nvlddmkm, T-033). 12-10 사용자가 GPU 드라이버 616.92 → 621.47 · Windows 업데이트 → 이후 측정은 기준선들과 드라이버가 다르다
+- **공개 데이터셋 (12-08)**: 허깅페이스 `haribomalibu/strata-coding-tasks`(Apache-2.0, v1.0) — X3 · Y · T(test) · H15 학습 세트(train) 42과제, F1 은 넣지 않음. 내보내기 스크립트는 `work/stage/hf`(저장소 밖)
 - **사용 형태 (11-24)**: 본체 안에서 쓴다. 서버 127.0.0.1(`scripts/local/strata-up.ps1` · `strata-status.ps1` · `strata-down.ps1`), 주 경로 = 워커(MCP `delegate_code_task`), 대화형 = 본체 Claude Code(`scripts/local/claude-desk.ps1 -TestEnv packaging|flask`, 모델이 pytest 실행 가능 · 인터넷 차단). 노트북에서 쓰려면 `strata-up.ps1 -Tailscale`
 - **X4 (11-24)**: A 노트북 Claude Code 4/16(도구가 Read · Edit 뿐 — 비교 제외). X4b(본체 Claude Code · pytest 허용) 16건 통과 3 · 숨은 합 75%(A 58%, 하네스 기대 약 14/16) → 실사용 주 경로는 워커. 상세 [`docs/x4-results-20261124.md`](docs/x4-results-20261124.md)
 - **11-24 오후**: E3 미채택(규칙대로 E2, [`docs/e3-results-20261124.md`](docs/e3-results-20261124.md)). F1 문제 30개 Codex 출제 완료 → 검증 대기([`docs/final-eval-spec-20261124.md`](docs/final-eval-spec-20261124.md)). 라우팅 A안: 쪼개기 · 위임 판단은 지휘자, 워커는 위임 전 확인 · 실패 넘기기([`docs/delegation-20261124.md`](docs/delegation-20261124.md))
@@ -105,6 +108,11 @@
 
 | 날짜 | 결정 | 근거 |
 | --- | --- | --- |
+| 12-10 | **GPU 드라이버 621.47 · Windows 업데이트 (사용자)**. 12-08 블루스크린(T-033) 뒤. 이후 측정은 기준선과 드라이버가 달라, 다음 측정 전에 기준선 재측정 여부를 정한다 | 12-10 대화, T-033 |
+| 12-08 | **H15 ACE 기각**: x3ace 15/23 vs 같은 23회 x3h12 17/23. 22회째에 남은 8회를 다 통과해도 23/30(= 기준)이라 사용자가 23회에서 중단 | `docs/h15-ace-results-20261208.md` |
+| 12-08 | **블루스크린 뒤 드라이버 그대로 X3 만 재측정 (사용자 '그대로 진행')**. critconn 동의 뒤 19:13 시작 | T-033 |
+| 12-08 | **허깅페이스 데이터셋 공개 (사용자: Apache-2.0)**. X3 · Y · T · H15 학습 세트, F1 제외. 카드에 기준 성적 · 채점 방법 · canary GUID · SWE-bench 호환 필드 | 12-08 대화 |
+| 12-08 | **H15 설계 확정 (사용자: 추천안)**: 학습 세트 24과제 · 반성 모델 로컬 · 문턱 X3 +3(26/30) · 순서 ACE → TF-GRPO → GEPA, 둘 다 기준 이하면 GEPA 전에 멈춤 | `docs/h15-plan-20261208.md` |
 | 12-02 | **배치 묶음 점검 (실험 브랜치 `exp/batch-plan`)**: `batch.py` 가 시작 전 티켓 겹침(같은 함수 = high)을 보고 `--plan` · `--strict` 를 받는다. 끝난 뒤 done diff 를 기준 커밋에 차례로 적용해 충돌 티켓을 적고, 모두 들어가면 `all.diff`. 워커 입력은 그대로. 실사용 수치는 첫 줄 배치 측정 때 | `docs/batch-plan-20261202.md` |
 | 12-02 | **워커 대상 미리 넣기 켬 (사용자)**: `configs/worker.json` preload_targets on. 근거 x3h12p(정확도 규칙 통과, 짧은 과제 입력 −38~59%). 첫 줄 '대상:' 을 쓴 위임에만 적용. exp/ontology-index 를 main 에 합침 | `docs/ontology-index-20261202.md` 6절 |
 | 12-02 | **X3 대상 미리 넣기 측정 (x3h12p)**: 23/30 vs x3h12 23/30(짝 4:4), 숨은 512 vs 500, 누적 입력 −8.5%, 모델 시간 +9.4%(metadata 1→3 이 더 읽음). 정확도 규칙은 통과. 워커에서 켤지는 사용자 결정 대기 | `docs/ontology-index-20261202.md` 6절 |
@@ -202,6 +210,9 @@
 - 2026-12-08 · Claude Code · **H13a 측정**(2927ce4): T 세트 대조 t12 8/30 vs t13a 27/30, 짝 19:0, 잡은 돌연변이 68 -> 222/260, 회당 시간 중앙 3.7 -> 2.6분 — 미리 정한 기준 4개 모두 넘음. Y3 확인 y13a 3/5(대조 y12 0/5, 실패 = 원본에서 실패한 채 끝냄 1 · 호출 상한 1). 비테스트 과제는 도구 목록이 같아 X3 23/30 그대로. 채택 여부 · H13b 측정 여부는 사용자 결정 대기. H13b 는 T 에서 +3 문턱을 넘을 여지가 없음(최대 30/30).
 - 2026-12-08 · 사용자 결정 · **H13a 채택, H13b 측정 건너뜀.** 다음은 워커 반영(테스트 작성 티켓에 run_tests). 남은 실패 5건(t13a 3 · y13a 2) = 확인 없이 끝냄 3(마지막 편집 뒤 다시 안 돌림 2 · 실패를 본 채 끝냄 1, 12-08 기록 재확인으로 문구 정정) · 호출 상한 20 소진 2. 결과 보고서 docs/h13-results-20261208.md. 호출 상한 상향은 미정(11-22 xhigh 55K/30 은 X3 20/30 vs 21/30 으로 두지 않았음).
 - 2026-12-08 · Claude Code · **H13a 워커 반영**(0412985): configs/worker.json `run_tests_mode: tests-only`, 테스트 작성 티켓(위임 전 확인과 같은 판정)에만 run_tests. 위임 기준 docs/delegation-20261124.md 4절 갱신(테스트 작성도 맡김, 원본 버그 함수는 제외). 워커 자체 점검 10/10 · tests 120 통과. 호출 상한은 그대로(사용자 결정). H13 마무리 남은 것: exp/h13 를 main 에 합쳐 push(승인 필요), velog 7·8편.
+- 2026-12-08 · Claude Code · **H15 단계 0**(dfbf9ae · a3d3a1a · 2edab1d, 브랜치 exp/h15): 설계안, `run_x3 --playbook`(상한 4,500자 · 평가 이름 131개 누출 검사 · 원장 해시, tests/test_h15.py), 학습 세트 24과제(mine_h15 · make_h15 · validate_h15, 검증 24/24), ACE 학습 스크립트 train_h15.py. 허깅페이스 데이터셋 공개(v1.0).
+- 2026-12-08 · Claude Code · **H15 ACE**: 학습 굴림 32회(15:51~18:47, 학습 세트 13 → 12/16) → 지침 27개 · 2,345자. 18:47 X3 서버 기동 중 블루스크린(T-033) → 19:13 X3 만 재측정 → 22:34 23회에서 사용자 중단, 15/23 vs x3h12 17/23 → 기각. 측정 시간 예측 실수 C-056.
+- 2026-12-10 · Claude Code · H15 ACE 기록: 결과 보고서 docs/h15-ace-results-20261208.md, 원장 h15ace(train 32) · x3ace(eval 23), 지침 사본 experiments/h15/ace, T-033, COLLAB-LOG C-054~056. 사용자가 드라이버 621.47 · Windows 업데이트. 남은 것: TF-GRPO 규모 · 기준선 재측정 결정, exp/h15 를 main 에 합쳐 push(승인 필요).
 
 - 2026-12-07 · Claude Code · F1 정정 되돌림(사용자 승인): 12-06 의 'F1 65/90' 은 내 점검 오류였다. f6 attrs 의 9/10 · 8/10 · 9/10 은 테스트 작성 과제의 잡은 돌연변이 수로 기준을 넘은 정상 통과이고, 새 규칙에서 바뀐다는 증거가 없다(재채점은 편집 원문이 없어 불가). README · f1-results · grader-integrity 4절 · 위키를 68/90 · 테스트 작성 5/12 로 되돌리고 정정 문단을 남김. COLLAB-LOG C-052.
 - 2026-12-07 · Claude Code · GPU 없이 측정 준비(브랜치 exp/log-edits, docs/grader-integrity-20261206.md 6절): 채점 pytest 낡은 .pyc 방지(4a3d4b5), 도구 기록에 edit_file 원문 · 재생(e799a48), 보호 이름은 측정에서만 · testing/ 도 금지(사용자 결정, d710b2b), flask 원본 다시 받아 Y5 · Y6 검증 통과. tests 108.
