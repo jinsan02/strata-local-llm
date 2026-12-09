@@ -1,0 +1,3 @@
+수정 내용: `src/flask/views.py`의 `MethodView.dispatch_request` 메서드에서 HEAD 요청 처리 조건을 `if meth is None or request.method == "HEAD":` 에서 `if meth is None and request.method == "HEAD":` 로 변경했다.
+
+기존 로직은 HEAD 메서드가 정의되어 있더라도 항상 GET 메서드로 대체해버리는 문제가 있었다. 테스트 `test_explicit_head`는 `head` 메서드를 명시적으로 정의한 View를 사용하고 있으며, HEAD 요청 시 해당 `head` 메서드가 호출되어 `"X-Method": "HEAD"` 헤더가 반환되기를 기대한다. 수정 후 HEAD 메서드가 정의되어 있으면 그대로 HEAD를 호출하고, 정의되어 있지 않을 때만 GET으로 폴백하도록 했다.

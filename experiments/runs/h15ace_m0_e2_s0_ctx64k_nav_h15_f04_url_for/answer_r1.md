@@ -1,0 +1,1 @@
+`src/flask/helpers.py`의 `url_for` 함수를 구현했다. 기존 `raise NotImplementedError`를 `current_app.url_for(...)` 호출로 대체하여, Flask 앱 인스턴스의 `url_for` 메서드를 통해 실제 URL 생성 로직을 위임하도록 했다. 문서 문자열과 함수 시그니처는 이미 올바르게 작성되어 있어 수정이 필요 없었다.

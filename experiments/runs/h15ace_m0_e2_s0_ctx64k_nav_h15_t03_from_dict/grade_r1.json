@@ -1,0 +1,7 @@
+{
+ "error_type": "import_or_syntax",
+ "hidden": "0/10",
+ "public": "쓴 테스트(공개): 원본에서 0 passed, 0 failed, 종료 코드 5; 돌연변이(비공개, 내용 미공개) 0/10 잡음 (기준 7)\n--- 쓴 테스트 로그 ---\n\nno tests ran in 0.14s\n\n기존 테스트(공개): 모두 통과",
+ "full": "쓴 테스트(공개): 원본에서 0 passed, 0 failed, 종료 코드 5; 돌연변이(비공개, 내용 미공개) 0/10 잡음 (기준 7)\n\n\nno tests ran in 0.14s\n",
+ "edit_errors": []
+}

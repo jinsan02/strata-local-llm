@@ -1,0 +1,276 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "**/licenses*.py"
+  },
+  "ok": true,
+  "out_chars": 84,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/licenses/__init__.py"
+  },
+  "ok": true,
+  "out_chars": 9967,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/licenses/_spdx.py"
+  },
+  "ok": true,
+  "out_chars": 28630,
+  "truncated": 16630
+ },
+ {
+  "step": 2,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "license"
+  },
+  "ok": true,
+  "out_chars": 2188,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/licenses/_spdx.py",
+   "pattern": "EXCEPTIONS"
+  },
+  "ok": true,
+  "out_chars": 77,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "end_line": 800,
+   "path": "src/packaging/licenses/_spdx.py",
+   "start_line": 718
+  },
+  "ok": true,
+  "out_chars": 7111,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py",
+   "old_chars": 0,
+   "new_chars": 10026,
+   "old_string": "",
+   "new_string": "\"\"\"Tests for packaging.licenses.canonicalize_license_expression.\n\nThese tests capture the current behavior of canonicalize_license_expression\nso that any regression will be caught.\n\"\"\"\nimport pytest\n\nfrom packaging.licenses import InvalidLicenseExpression\nfrom packaging.licenses import canonicalize_license_expression\n\n\nclass TestSimpleLicenses:\n    \"\"\"Single license identifiers are uppercased.\"\"\"\n\n    def test_lowercase(self):\n        assert canonicalize_license_expression(\"mit\") == \"MIT\"\n\n    def test_uppercase(self):\n        assert canonicalize_license_expression(\"MIT\") == \"MIT\"\n\n    def test_mixed_case(self):\n        assert canonicalize_license_expression(\"MiT\") == \"MIT\"\n\n    def test_bsd_2_clause(self):\n        assert canonicalize_license_expression(\"bsd-2-clause\") == \"BSD-2-Clause\"\n\n    def test_apache_2_0(self):\n        assert canonicalize_license_expression(\"apache-2.0\") == \"Apache-2.0\"\n\n    def test_gpl_3_0_only(self):\n        assert canonicalize_license_expression(\"gpl-3.0-only\") == \"GPL-3.0-only\"\n\n\nclass TestLicenseWithPlusSuffix:\n    \"\"\"Licences ending with '+' keep the suffix.\"\"\"\n\n    def test_apache_plus(self):\n        assert canonicalize_license_expression(\"apache-2.0+\") == \"Apache-2.0+\"\n\n    def test_mit_plus(self):\n        assert canonicalize_license_expression(\"mit+\") == \"MIT+\"\n\n    def test_uppercase_plus(self):\n        assert canonicalize_license_expression(\"Apache-2.0+\") == \"Apache-2.0+\"\n\n\nclass TestOperators:\n    \"\"\"AND, OR, WITH operators are uppercased.\"\"\"\n\n    def test_and(self):\n        result = canonicalize_license_expression(\"mit and bsd\")\n        assert result == \"MIT AND BSD\"\n\n    def test_or(self):\n        result = canonicalize_license_expression(\"mit or bsd\")\n        assert result == \"MIT OR BSD\"\n\n    def test_with(self):\n        result = canonicalize_license_expression(\"gpl-2.0-with-classpath-exception-2.0\")\n        assert result == \"GPL-2.0-only WITH Classpath-exception-2.0\"\n\n    def test_complex_expression(self):\n        result = canonicalize_license_expression(\n            \"mit and (apache-2.0 or bsd-2-clause)\"\n        )\n        assert result == \"MIT AND (Apache-2.0 OR BSD-2-Clause)\"\n\n    def test_nested_parens(self):\n        result = canonicalize_license_expression(\n            \"(mit and apache-2.0) or bsd\"\n        )\n        assert result == \"(MIT AND Apache-2.0) OR BSD\"\n\n    def test_deeply_nested_parens(self):\n        result = canonicalize_license_expression(\n            \"(((mit)))\"\n        )\n        assert result == \"MIT\"\n\n    def test_multiple_operators(self):\n        result = canonicalize_license_expression(\n            \"mit and apache-2.0 or bsd\"\n        )\n        assert result == \"MIT AND Apache-2.0 OR BSD\"\n\n\nclass TestLicenseRef:\n    \"\"\"LicenseRef- identifiers are handled specially.\"\"\"\n\n    def test_simple_licenseref(self):\n        result = canonicalize_license_expression(\"LicenseRef-MyLicense\")\n        assert result == \"LicenseRef-MyLicense\"\n\n    def test_lowercase_licenseref_prefix(self):\n        result = canonicalize_license_expression(\"licenseref-mylicense\")\n        assert result == \"LicenseRef-mylicense\"\n\n    def test_mixed_case_licenseref(self):\n        result = canonicalize_license_expression(\"LiCeNsErEf-MyLicense\")\n        assert result == \"LicenseRef-MyLicense\"\n\n    def test_first_occurrence_spelling(self):\n        \"\"\"The first occurrence's casing is preserved for the LicenseRef id.\"\"\"\n        result = canonicalize_license_expression(\n            \"LicenseRef-First AND licenseref-first\"\n        )\n        assert result == \"LicenseRef-First AND LicenseRef-First\"\n\n    def test_licenseref_with_dots_and_dashes(self):\n        result = canonicalize_license_expression(\"LicenseRef-My.License-1\")\n        assert result == \"LicenseRef-My.License-1\"\n\n    def test_licenseref_in_expression(self):\n        result = canonicalize_license_expression(\n            \"LicenseRef-Proprietary AND MIT\"\n        )\n        assert result == \"LicenseRef-Proprietary AND MIT\"\n\n\nclass TestWithException:\n    \"\"\"WITH operator requires a valid exception.\"\"\"\n\n    def test_valid_exception(self):\n        result = canonicalize_license_expression(\n            \"gpl-2.0-only WITH Classpath-exception-2.0\"\n        )\n        assert result == \"GPL-2.0-only WITH Classpath-exception-2.0\"\n\n    def test_exception_case_insensitive(self):\n        result = canonicalize_license_expression(\n            \"gpl-2.0-only with CLASSPATH-EXCEPTION-2.0\"\n        )\n        assert result == \"GPL-2.0-only WITH Classpath-exception-2.0\"\n\n    def test_exception_with_plus(self):\n        result = canonicalize_license_expression(\n            \"gpl-2.0-only+ WITH Classpath-exception-2.0\"\n        )\n        assert result == \"GPL-2.0-only+ WITH Classpath-exception-2.0\"\n\n    def test_multiple_exceptions(self):\n        result = canonicalize_license_expression(\n            \"gpl-2.0-only WITH Classpath-exception-2.0 AND bsd-2-clause WITH GCC-exception-2.0\"\n        )\n        assert result == \"GPL-2.0-only WITH Classpath-exception-2.0 AND BSD-2-Clause WITH GCC-exception-2.0\"\n\n\nclass TestEmptyAndWhitespace:\n    \"\"\"Empty or whitespace-only strings raise InvalidLicenseExpression.\"\"\"\n\n    def test_empty_string(self):\n        with pytest.raises(InvalidLicenseExpression, match=\"Invalid license expression\"):\n            canonicalize_license_expression(\"\")\n\n    def test_whitespace_only(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"   \")\n\n\nclass TestInvalidSyntax:\n    \"\"\"Malformed license expressions raise InvalidLicenseExpression.\"\"\"\n\n    def test_unclosed_paren(self):\n        with pytest.raises(InvalidLicenseExpression, match=\"Invalid license expression\"):\n            canonicalize_license_expression(\"(mit\")\n\n    def test_double_open_paren(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"((mit)\")\n\n    def test_trailing_operator(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"mit and\")\n\n    def test_leading_operator(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"and mit\")\n\n    def test_double_operator(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"mit and or bsd\")\n\n    def test_closing_paren_at_start(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\")\")\n\n    def test_double_closing_paren(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"())\")\n\n    def test_operator_between_parens(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"(mit) and (apache-2.0\")\n\n    def test_with_no_exception(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"mit with\")\n\n    def test_with_nothing_after(self):\n        with pytest.raises(InvalidLicenseExpression):\n            canonicalize_license_expression(\"mit with bsd and\")\n\n\nclass TestUnknownLicense:\n    \"\"\"Unknown license identifiers raise InvalidLicenseExpression.\"\"\"\n\n    def test_unknown_license(self):\n        with pytest.raises(InvalidLicenseExpression, match=\"Unknown license\"):\n            canonicalize_license_expression(\"Use-it-after-midnight\")\n\n    def test_unknown_license_in_expression(self):\n        with pytest.raises(InvalidLicenseExpression, match=\"Unknown license\"):\n            canonicalize_license_expression(\"mit and invalid\")\n\n    def test_unknown_exception(self):\n        with pytest.raises(InvalidLicenseExpression, match=\"Unknown license exception\"):\n            canonicalize_license_expression(\"mit with NonExistent-Exception\")\n\n\nclass TestLicenseRefValidation:\n    \"\"\"LicenseRef identifiers have specific validation rules.\"\"\"\n\n    def test_licenseref_non_ascii(self):\n        with pytest.raises(InvalidLicenseExpression, match=\"Invalid licenseref\"):\n            canonicalize_license_expression(\"LicenseRef-café\")\n\n    def test_licenseref_invalid_char(self):\n        \"\"\"LicenseRef id with invalid characters (e.g. spaces, special chars).\"\"\"\n        with pytest.raises(InvalidLicenseExpression, match=\"Invalid licenseref\"):\n            canonicalize_license_expression(\"LicenseRef-My License\")\n\n    def test_licenseref_with_plus(self):\n        \"\"\"LicenseRef cannot have a + suffix.\"\"\"\n        with pytest.raises(InvalidLicenseExpression, match=\"Invalid licenseref\"):\n            canonicalize_license_expression(\"LicenseRef-MyLicense+\")\n\n    def test_licenseref_empty_id(self):\n        \"\"\"LicenseRef- with empty id.\"\"\"\n        with pytest.raises(InvalidLicenseExpression, match=\"Invalid licenseref\"):\n            canonicalize_license_expression(\"LicenseRef-\")\n\n\nclass TestWhitespaceHandling:\n    \"\"\"Extra whitespace is normalized.\"\"\"\n\n    def test_extra_spaces(self):\n        result = canonicalize_license_expression(\"  mit   and   bsd  \")\n        assert result == \"MIT AND BSD\"\n\n    def test_paren_with_spaces(self):\n        result = canonicalize_license_expression(\"mit  and  (  apache-2.0  )\")\n        assert result == \"MIT AND (Apache-2.0)\"\n\n\nclass TestKnownLicenseIds:\n    \"\"\"Test a variety of known license IDs from the SPDX list.\"\"\"\n\n    def test_0bsd(self):\n        assert canonicalize_license_expression(\"0bsd\") == \"0BSD\"\n\n    def test_cc_by_4_0(self):\n        assert canonicalize_license_expression(\"cc-by-4.0\") == \"CC-BY-4.0\"\n\n    def test_bsl_1_0(self):\n        assert canonicalize_license_expression(\"bsl-1.0\") == \"BSL-1.0\"\n\n    def test_blue_oak(self):\n        assert canonicalize_license_expression(\"blueoak-1.0.0\") == \"BlueOak-1.0.0\"\n\n    def test_any_osi(self):\n        assert canonicalize_license_expression(\"any-osi\") == \"any-OSI\"\n\n    def test_blessing(self):\n        assert canonicalize_license_expression(\"blessing\") == \"blessing\"\n\n    def test_gpl_3_0_or_later(self):\n        assert canonicalize_license_expression(\"gpl-3.0-or-later\") == \"GPL-3.0-or-later\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 63,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py"
+  },
+  "ok": true,
+  "out_chars": 11965,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py"
+  },
+  "ok": true,
+  "out_chars": 617,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/licenses/_spdx.py",
+   "pattern": "'bsd':"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py",
+   "old_chars": 251,
+   "new_chars": 287,
+   "old_string": "    def test_and(self):\n        result = canonicalize_license_expression(\"mit and bsd\")\n        assert result == \"MIT AND BSD\"\n\n    def test_or(self):\n        result = canonicalize_license_expression(\"mit or bsd\")\n        assert result == \"MIT OR BSD\"",
+   "new_string": "    def test_and(self):\n        result = canonicalize_license_expression(\"mit and bsd-2-clause\")\n        assert result == \"MIT AND BSD-2-Clause\"\n\n    def test_or(self):\n        result = canonicalize_license_expression(\"mit or bsd-2-clause\")\n        assert result == \"MIT OR BSD-2-Clause\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 60,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py",
+   "old_chars": 540,
+   "new_chars": 576,
+   "old_string": "    def test_nested_parens(self):\n        result = canonicalize_license_expression(\n            \"(mit and apache-2.0) or bsd\"\n        )\n        assert result == \"(MIT AND Apache-2.0) OR BSD\"\n\n    def test_deeply_nested_parens(self):\n        result = canonicalize_license_expression(\n            \"(((mit)))\"\n        )\n        assert result == \"MIT\"\n\n    def test_multiple_operators(self):\n        result = canonicalize_license_expression(\n            \"mit and apache-2.0 or bsd\"\n        )\n        assert result == \"MIT AND Apache-2.0 OR BSD\"",
+   "new_string": "    def test_nested_parens(self):\n        result = canonicalize_license_expression(\n            \"(mit and apache-2.0) or bsd-2-clause\"\n        )\n        assert result == \"(MIT AND Apache-2.0) OR BSD-2-Clause\"\n\n    def test_deeply_nested_parens(self):\n        result = canonicalize_license_expression(\n            \"(((mit)))\"\n        )\n        assert result == \"MIT\"\n\n    def test_multiple_operators(self):\n        result = canonicalize_license_expression(\n            \"mit and apache-2.0 or bsd-2-clause\"\n        )\n        assert result == \"MIT AND Apache-2.0 OR BSD-2-Clause\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 62,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "read_file",
+  "args": {
+   "end_line": 90,
+   "path": "tests/test_h15_t01_canonicalize_license_e.py",
+   "start_line": 47
+  },
+  "ok": true,
+  "out_chars": 1778,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/licenses/_spdx.py",
+   "pattern": "'gpl-2.0':"
+  },
+  "ok": true,
+  "out_chars": 90,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_h15_t01_canonicalize_license_e.py",
+   "pattern": "bsd"
+  },
+  "ok": true,
+  "out_chars": 1436,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py",
+   "old_chars": 143,
+   "new_chars": 161,
+   "old_string": "    def test_extra_spaces(self):\n        result = canonicalize_license_expression(\"  mit   and   bsd  \")\n        assert result == \"MIT AND BSD\"",
+   "new_string": "    def test_extra_spaces(self):\n        result = canonicalize_license_expression(\"  mit   and   bsd-2-clause  \")\n        assert result == \"MIT AND BSD-2-Clause\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 60,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py"
+  },
+  "ok": true,
+  "out_chars": 701,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py",
+   "old_chars": 182,
+   "new_chars": 187,
+   "old_string": "    def test_with(self):\n        result = canonicalize_license_expression(\"gpl-2.0-with-classpath-exception-2.0\")\n        assert result == \"GPL-2.0-only WITH Classpath-exception-2.0\"",
+   "new_string": "    def test_with(self):\n        result = canonicalize_license_expression(\"gpl-2.0-only with classpath-exception-2.0\")\n        assert result == \"GPL-2.0-only WITH Classpath-exception-2.0\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 60,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py"
+  },
+  "ok": true,
+  "out_chars": 435,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py",
+   "old_chars": 155,
+   "new_chars": 161,
+   "old_string": "    def test_deeply_nested_parens(self):\n        result = canonicalize_license_expression(\n            \"(((mit)))\"\n        )\n        assert result == \"MIT\"",
+   "new_string": "    def test_deeply_nested_parens(self):\n        result = canonicalize_license_expression(\n            \"(((mit)))\"\n        )\n        assert result == \"(((MIT)))\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 60,
+  "truncated": 0
+ },
+ {
+  "step": 17,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py"
+  },
+  "ok": true,
+  "out_chars": 650,
+  "truncated": 0
+ },
+ {
+  "step": 18,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t01_canonicalize_license_e.py",
+   "old_chars": 276,
+   "new_chars": 268,
+   "old_string": "    def test_licenseref_invalid_char(self):\n        \"\"\"LicenseRef id with invalid characters (e.g. spaces, special chars).\"\"\"\n        with pytest.raises(InvalidLicenseExpression, match=\"Invalid licenseref\"):\n            canonicalize_license_expression(\"LicenseRef-My License\")",
+   "new_string": "    def test_licenseref_invalid_char(self):\n        \"\"\"LicenseRef id with invalid characters (e.g. special chars).\"\"\"\n        with pytest.raises(InvalidLicenseExpression, match=\"Invalid licenseref\"):\n            canonicalize_license_expression(\"LicenseRef-My@License\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 60,
+  "truncated": 0
+ }
+]

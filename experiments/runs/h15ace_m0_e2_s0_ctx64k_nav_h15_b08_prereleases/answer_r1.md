@@ -1,0 +1,3 @@
+수정 내용: `src/packaging/specifiers.py`의 `Specifier.prereleases` 속성(508행)에서 `operator != "=="` 조건을 `operator not in {"==", "==="}`으로 변경했습니다.
+
+이유: `===` 연산자는 임의의 문자열 버전을 허용하므로 `===1.*`에서도 와일드카드(`.*`)가 `prereleases`를 `False`로 강제하면 안 됩니다. 기존 코드는 `==` 외의 모든 연산자에 `.*`이 있으면 `prereleases=False`를 반환했는데, `===`도 이 조건에 걸려 `False`를 반환하고 있었습니다. 이제 `===`는 이 조건을 우회해 `_get_spec_version()`이 `None`을 반환하므로 `prereleases`도 `None`이 됩니다.

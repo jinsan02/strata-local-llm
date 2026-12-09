@@ -1,0 +1,1 @@
+`_tighten_no_prereleases` 함수를 구현했습니다. 마지막 인터벌의 exclusive 상한이 최종 릴리스(`V`)일 경우, `prereleases=False` 환경에서 `[V.dev0, V)` 구간이 필터링되므로 상한을 `V.dev0` (exclusive)으로 '스냅'하여 반환합니다. 이를 통해 `to_specifier_set`가 `<V`와 같은 간결한 표기법을 생성할 수 있도록 했습니다. 빈 바운즈나 경계/프리/로컬 버전 상한은 변경하지 않고 원본을 반환합니다. 다른 수정은 없습니다.
