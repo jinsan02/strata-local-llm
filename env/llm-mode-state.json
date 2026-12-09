@@ -1,9 +1,14 @@
 ﻿{
     "stopped":  [
+                    "XboxService",
                     "GamingServices",
                     "GamingServicesNet",
+                    "GameInputRedistService",
+                    "ClickToRunSvc",
+                    "LGHUBUpdaterService",
+                    "KollusSvr",
                     "CodexSandboxService.OpenAI.Codex",
                     "WSearch"
                 ],
-    "ts":  "2026-11-24T01:57:57"
+    "ts":  "2026-12-08T19:13:44"
 }
