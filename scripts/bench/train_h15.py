@@ -4,6 +4,7 @@
 반성 · 정리는 같은 로컬 모델(서버 /v1/chat/completions)이 한다. 서버는 이 스크립트 밖에서 띄워 둔다.
 
     python scripts/bench/train_h15.py ace [--epochs 2] [--out work/stage/h15/ace] [--resume]
+    python scripts/bench/train_h15.py tfgrpo --out work/stage/h15/tfg [--resume]   # 8과제 x G=4 (12-10)
 
 단계마다 state.json · log.jsonl 을 저장하므로 끊겨도 --resume 으로 이어 간다.
 """
@@ -258,16 +259,166 @@ def ace(a):
     print("[h15] ace done items", len(book.items), "chars", len(final), flush=True)
 
 
+# ── TF-GRPO: 과제마다 G개 굴림 → 성공 · 실패가 섞인 묶음만 비교 → 경험 목록 추가 · 수정 · 삭제 ──
+# 12-10 사용자 결정: 32굴림 = 8과제 x G=4 x 1에폭. 과제는 ACE 기록(h15ace)으로 골랐다: 한 번이라도 실패한 5개 +
+# 두 번 다 통과했지만 평균 시간이 가장 긴 3개. 두 번 다 짧게 통과한 과제는 G=4 도 전부 통과할 가능성이 높아 비교 신호가 없다.
+TFG_TASKS = ["h15_f02_find_package", "h15_f03_sys_tags", "h15_t02_register", "h15_t03_from_dict", "h15_t04_fast_match",
+             "h15_f01_tighten_no_prereleases", "h15_t01_canonicalize_license_e", "h15_b07_try_parse_specifier_se"]
+TFG_G = 4
+TFG_MAX_ITEMS = 12      # ACE 27개가 일반론 · 중복으로 흐른 것을 막는다
+TFG_ITEM_MAX = 160
+TFG_OPS_MAX = 3
+TOOLS = ("list_files", "grep", "read_file", "edit_file", "run_tests")
+TOOL_ARGS = ("old_string", "new_string")
+TOOL_FACTS = ("에이전트가 쓸 수 있는 도구는 list_files · grep · read_file · edit_file 넷뿐이고, 테스트 작성 과제에만 run_tests 가 더 있다. "
+              "새 파일도 edit_file 로 만든다(old_string 을 빈 문자열로). 셸 · 파일 생성 전용 도구 · 테스트 직접 실행(다른 과제)은 없다. "
+              "도구 호출 수에는 상한이 있다.")
+
+
+class Lib(Book):
+    """TF-GRPO 경험 목록. ACE 의 Book 검사에 더해 개수 상한 · 없는 도구 · 식별자 거부, 수정 · 삭제."""
+
+    def check(self, text: str, skip: str | None = None) -> str | None:
+        if not text or len(text) > TFG_ITEM_MAX:
+            return "길이"
+        if X.playbook_leaks(text, self.eval_terms):
+            return "평가 세트 이름"
+        if any(re.search(r"(?<![\w.])" + re.escape(n) + r"(?!\w)", text) for n in self.train_terms):
+            return "학습 과제 이름"
+        ids = [w for w in re.findall(r"\b[A-Za-z][A-Za-z0-9]*_[A-Za-z0-9_]+\b", text, re.A) if w not in TOOLS + TOOL_ARGS]
+        if ids:
+            return f"식별자 {ids[0]}"
+        if "도구" in text and not any(t in text for t in TOOLS):
+            return "이름 없는 도구"
+        for it in self.items:
+            if it["id"] != skip and difflib.SequenceMatcher(None, it["text"], text).ratio() >= DUP_RATIO:
+                return f"중복 {it['id']}"
+        return None
+
+    def next_id(self):
+        return f"E{max([int(i['id'][1:]) for i in self.items] + [0]) + 1:02d}"
+
+    def apply(self, ops: list, origin: str) -> tuple[list, list]:
+        """ops = [{"op": "add|modify|delete", "id": "E01", "text": "..."}]. 삭제 → 수정 → 추가 순으로 적용."""
+        done, rejected = [], []
+        ops = [o for o in ops if isinstance(o, dict)][:TFG_OPS_MAX]
+        ids = {i["id"] for i in self.items}
+        for o in sorted(ops, key=lambda o: {"delete": 0, "modify": 1, "add": 2}.get(str(o.get("op")), 3)):
+            op, iid, text = str(o.get("op")), str(o.get("id", "")), str(o.get("text", "")).strip()
+            if op == "delete" and iid in ids:
+                self.items = [i for i in self.items if i["id"] != iid]
+                ids.discard(iid)
+                done.append(f"delete {iid}")
+            elif op == "modify" and iid in ids:
+                why = self.check(text, skip=iid)
+                if why:
+                    rejected.append(f"{why}: modify {iid} {text}")
+                    continue
+                for it in self.items:
+                    if it["id"] == iid:
+                        it["text"], it["origin"] = text, origin
+                done.append(f"modify {iid}")
+            elif op == "add":
+                why = "개수 상한" if len(self.items) >= TFG_MAX_ITEMS else self.check(text)
+                if why:
+                    rejected.append(f"{why}: {text}")
+                    continue
+                nid = self.next_id()
+                self.items.append({"id": nid, "text": text, "helpful": 0, "harmful": 0, "origin": origin})
+                ids.add(nid)
+                done.append(f"add {nid}")
+            else:
+                rejected.append(f"모름: {json.dumps(o, ensure_ascii=False)[:120]}")
+        return done, rejected
+
+    def render(self) -> str:
+        return "\n".join(f"- {i['text']}" for i in self.items)
+
+
+def is_mixed(results: list[dict]) -> bool:
+    p = sum(1 for r in results if r["pass"])
+    return 0 < p < len(results)
+
+
+TFG_SYS = ("너는 코딩 에이전트의 여러 시도를 비교해 경험을 뽑는 담당이다. 같은 과제를 같은 지침으로 여러 번 풀었고, 일부는 성공 · 일부는 실패했다. "
+           "성공한 시도와 실패한 시도의 행동 차이에서, 다른 저장소 · 다른 과제에도 통하는 경험을 고친다. " + TOOL_FACTS +
+           " 특정 파일 · 함수 · 테스트 이름이나 코드 식별자는 쓰지 않는다. 답은 JSON 하나로만.")
+TFG_USER = """### 과제
+{task}
+
+### 지금 경험 목록 (번호 붙음, 최대 {max_items}개)
+{book}
+
+### 시도들 (같은 지침, 다른 seed)
+{trials}
+
+1) 성공한 시도와 실패한 시도가 어디서 갈렸는지 행동으로 짚어라(무엇을 읽었나 · 언제 편집했나 · 무엇을 확인했나 · 어떻게 끝냈나).
+2) 그 차이를 경험 목록에 반영할 작업을 0~{ops_max}개 내라. 경험은 한 문장, {item_max}자 이내, '언제 무엇을 한다' 꼴의 구체적 행동이어야 한다.
+   '꼼꼼히 확인하라' · '먼저 탐색하라' 같은 일반론은 넣지 않는다. 이미 있는 경험과 뜻이 같으면 새로 넣지 말고 modify 로 고친다.
+   목록이 차 있으면 add 대신 가장 쓸모없는 항목을 delete 하거나 modify 한다.
+{{"difference": "갈린 지점 2~4문장",
+  "ops": [{{"op": "add", "text": "..."}}, {{"op": "modify", "id": "E01", "text": "..."}}, {{"op": "delete", "id": "E02"}}]}}"""
+
+
+def tfgrpo(a):
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    lib = Lib(out / "state.json")
+    logp = out / "log.jsonl"
+    if not a.resume and logp.exists():
+        raise SystemExit(f"{logp} 가 이미 있다. 이어 가려면 --resume")
+    recs = [json.loads(ln) for ln in logp.read_text(encoding="utf-8").splitlines()] if logp.exists() else []
+    order = TFG_TASKS[:]
+    random.Random(1210).shuffle(order)
+    for task in order:
+        if any(r.get("kind") == "update" and r["task"] == task for r in recs):
+            continue
+        pb_file = out / "playbook.md"
+        txt = lib.render()
+        pb_file.write_text(txt + "\n", encoding="utf-8")
+        results = [r for r in recs if r.get("kind") == "rollout" and r["task"] == task]
+        for rep in range(len(results) + 1, TFG_G + 1):
+            r = rollout(task, rep, a.prefix, pb_file if txt.strip() else None)
+            rec = {"kind": "rollout", "task": task, "rep": rep, "pass": r["pass"], "error_type": r["error_type"],
+                   "hidden": r.get("hidden"), "wall_s": r["wall_s"], "playbook_chars": len(txt), "trace": trace_text(r, 3500)}
+            with logp.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            results.append(rec)
+            print(json.dumps({k: rec[k] for k in ("task", "rep", "pass", "error_type", "wall_s")}, ensure_ascii=False), flush=True)
+        upd = {"kind": "update", "task": task, "passes": sum(r["pass"] for r in results), "mixed": is_mixed(results)}
+        if upd["mixed"]:
+            trials = "\n\n".join(f"#### 시도 {r['rep']} — {'성공' if r['pass'] else '실패'}\n{r['trace']}" for r in results)
+            raw = llm(TFG_SYS, TFG_USER.format(task=task_text(task), book=lib.with_ids(), trials=trials, max_items=TFG_MAX_ITEMS,
+                                               ops_max=TFG_OPS_MAX, item_max=TFG_ITEM_MAX))
+            js = parse_json(raw) or {}
+            ops = js.get("ops") if isinstance(js, dict) else None
+            done, rejected = lib.apply(ops if isinstance(ops, list) else [], task)
+            upd.update({"difference": js.get("difference") if isinstance(js, dict) else None, "done": done, "rejected": rejected,
+                        "parse_ok": bool(js)})
+        lib.save()
+        upd["items"] = len(lib.items)
+        with logp.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(upd, ensure_ascii=False) + "\n")
+        recs.append(upd)
+        print(json.dumps({k: upd.get(k) for k in ("task", "passes", "mixed", "done", "items")}, ensure_ascii=False), flush=True)
+    final = lib.render()
+    (out / "playbook.md").write_text(final + "\n", encoding="utf-8")
+    if final.strip():
+        X.load_playbook(out / "playbook.md")   # 길이 · 누출 최종 확인 (어기면 멈춤)
+    print("[h15] tfgrpo done items", len(lib.items), "chars", len(final), flush=True)
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("method", choices=["ace"])
+    ap.add_argument("method", choices=["ace", "tfgrpo"])
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--out", default=str(ROOT / "work" / "stage" / "h15" / "ace"))
-    ap.add_argument("--prefix", default="h15ace")
+    ap.add_argument("--prefix", default=None, help="기본 h15ace · h15tfg")
     ap.add_argument("--resume", action="store_true")
     a = ap.parse_args()
+    a.prefix = a.prefix or {"ace": "h15ace", "tfgrpo": "h15tfg"}[a.method]
     X.apply_sampling("card-coding")
-    {"ace": ace}[a.method](a)
+    {"ace": ace, "tfgrpo": tfgrpo}[a.method](a)
 
 
 if __name__ == "__main__":
