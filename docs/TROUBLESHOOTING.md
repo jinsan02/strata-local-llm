@@ -9,7 +9,7 @@
 
 | # | 날짜 | 제목 | 영역 | 상태 |
 | --- | --- | --- | --- | --- |
-| T-033 | 12-08 | 서버 기동 중 블루스크린 0xD1 (NVIDIA 드라이버 nvlddmkm) → X3 측정이 시작 전에 끊김 | infra · env | 조치 중 (12-10 드라이버 621.47 · Windows 업데이트, 재발 감시) |
+| T-033 | 12-08 | 서버 기동 중 블루스크린 0xD1 (NVIDIA 드라이버 nvlddmkm) → X3 측정이 시작 전에 끊김 | infra · env | 조치 중 (12-10 드라이버 621.47 · Windows 업데이트 뒤 12시간 체인 재발 없음, 감시) |
 | T-032 | 11-26 | 읽기 전용 위임에서 워커가 최종 본문 없이 끝나 summary 가 빔 (2회) | worker | 보류 (티켓 문구로 대응, 코드 그대로) |
 | T-031 | 11-26 | 배치 실행기가 diff 를 CRLF 로 저장해 git apply 가 모두 실패 | worker | 해결 (newline="", b2f8e47) |
 | T-030 | 11-26 | selftest_y 3단계(Y6 flask)가 원본 폴더 없음으로 멈춤 | eval | 보류 (본체 정리 때 지운 것으로 보임) |
@@ -63,7 +63,7 @@
 ## T-033 서버 기동 중 블루스크린 0xD1 (NVIDIA 드라이버 nvlddmkm) → X3 측정이 시작 전에 끊김
 
 - 날짜 · 단계 · 영역: 12-08 · H15 ACE X3 측정 · infra · env
-- 상태: 조치 중 (12-10 드라이버 621.47 · Windows 업데이트, 재발 감시)
+- 상태: 조치 중 (12-10 드라이버 621.47 · Windows 업데이트 뒤 12시간 체인 재발 없음, 감시)
 ### 발생 로그
 ACE 학습이 18:47:21 에 끝나고 서버를 내린 뒤, g3-chain 이 18:47:58 에 X3 용 서버를 다시 띄웠다. 엔진 로그 `engine\strata-qwen36-ctx65536-g3-m0.log` 의 마지막 줄은 `context 65536 cells, prompt chunk 2048, MTP block loaded, 4.93 GiB of VRAM free`(18:48:03 시작). 정상이면 다음 줄이 `hybrid experts: 42 of 256 per layer in VRAM (3.08 GiB), all 18.75 GiB in pageable host memory … staging` 이다.
 System 로그: 41(Kernel-Power, BugcheckCode 209 = 0xD1) · 6008 · 1001 `0x000000d1 (0xfffff801b179c160, 0x2, 0x8, 0xfffff801b179c160)`, 재부팅 18:48:48. 미니덤프 `C:\Windows\Minidump\120826-13265-01.dmp`.
@@ -82,6 +82,7 @@ System 로그: 41(Kernel-Power, BugcheckCode 209 = 0xD1) · 6008 · 1001 `0x0000
 ### 재발 방지
 - 재발하면 새 덤프의 인자와 오류 주소(nvlddmkm 오프셋 · 섹션)를 critconn 과 대조한다.
 - 측정 실행기는 strata 프로세스가 남아 있으면 시작하지 않는다(launch_x3ace.ps1 에 넣음).
+- 12-10 TF-GRPO 체인은 서버를 내릴 때마다 60초 기다리고 남은 메모리를 기록했다(24.7 · 27.1 · 26.1 GB). 서버를 세 번 띄우고 09:13~21:16 동안 재발 없음.
 
 ---
 
