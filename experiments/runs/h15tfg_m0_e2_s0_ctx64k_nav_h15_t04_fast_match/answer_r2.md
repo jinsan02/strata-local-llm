@@ -1,0 +1,4 @@
+- `test_defers_when_parsed_has_complex_local`: 유효하지 않은 버전 문자열(`'abc'` 등)을 PEP 440 형식(`'1.0+abc'` 등)으로 수정.
+- `test_ge_direct_comparison`: PEP 440 비교 순서(`dev < pre < release < post`)에 따라 `>=1.0a1` vs `1.0.dev0` 기대값을 `False`로 수정.
+- `test_lt_pre_release`: 동일 순서에 따라 `<1.0a1` vs `1.0.dev0` 기대값을 `True`로 수정.
+- 현재 고정 커밋의 구현 기준 모든 테스트가 통과하도록 작성/보정 완료. 기존 테스트 및 소스 파일은 수정하지 않음.

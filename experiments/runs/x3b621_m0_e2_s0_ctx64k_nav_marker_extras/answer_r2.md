@@ -1,0 +1,3 @@
+`src/packaging/markers.py`에 `Marker.referenced_extras()` 메서드와 내부 헬퍼 `_collect_extras()`를 추가했다. 마커 트리를 재귀적으로 순회하며 `extra` 변수와의 비교(`==`, `!=`)와 `extras` 집합에 대한 멤버십 테스트(`in`, `not in`)에서 쓰인 리터럴 문자열을 모두 수집해 정규화된 이름들의 `frozenset`으로 반환한다. `NormalizedName` 타입을 import했다.
+
+`src/packaging/requirements.py`에 `Requirement.marker_extras` 속성(property)을 추가했다. 마커가 없으면 빈 `frozenset`을, 있으면 해당 마커의 `referenced_extras()` 결과를 반환한다.

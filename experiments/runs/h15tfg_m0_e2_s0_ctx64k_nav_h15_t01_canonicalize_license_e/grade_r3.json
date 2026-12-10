@@ -1,0 +1,7 @@
+{
+ "error_type": "pass",
+ "hidden": "9/10",
+ "public": "쓴 테스트(공개): 원본에서 55 passed, 0 failed, 종료 코드 0; 돌연변이(비공개, 내용 미공개) 9/10 잡음 (기준 7)\n기존 테스트(공개): 모두 통과",
+ "full": "쓴 테스트(공개): 원본에서 55 passed, 0 failed, 종료 코드 0; 돌연변이(비공개, 내용 미공개) 9/10 잡음 (기준 7)\nm01_op: 잡음\nm02_drop_not: 잡음\nm03_num_1_0: 잡음\nm04_op: 잡음\nm05_drop_not: 잡음\nm06_drop_not: 잡음\nm07_name_or_and: 놓침\nm08_op: 잡음\nm09_op: 잡음\nm10_num_1_0: 잡음",
+ "edit_errors": []
+}

@@ -1,0 +1,3 @@
+수정 내용: `src/packaging/_parser.py`의 `_try_parse_specifier_set` 함수에서 specifier list의 빈 항목(empty items)을 감지하는 로직을 수정했습니다. 기존 코드는 `SpecifierSet`이 빈 항목을 자동으로 건너뛰는 특성을 이용해 간접적으로 검신했으나, 이 방식이 모든 경우(예: `,>=1.0`, `>=1.0,,<2`, `>=1.0, ,<2`, `>=1.0,,`)를 올바르게 검출하지 못했습니다.
+
+수정된 코드는 `,`로 split 후 각 부분을 strip한 뒤, trailing comma에 의한 마지막 빈 부분을 제외하고 나머지 부분에 빈 문자열이 있는지 직접 검사하여 빈 항목이 있으면 `None`을 반환하도록 했습니다. 이렇게 하면 `_parse_version_many`의 폴백 경로에서 적절한 구문 오류를 일으키게 됩니다.

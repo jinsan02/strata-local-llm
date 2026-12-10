@@ -1,0 +1,1 @@
+수정 내용: `src/packaging/_parser.py`의 `_try_parse_specifier_set` 함수에서 빈 specifier 항목을 검증하는 조건에서 `or`를 `and`로 변경했습니다. 기존 로직은 `>=1.0,,<2` 같은 중간에 빈 항목이 있는 경우에도 `len(specifiers) == commas` 조건이 참이면 통과시키는 오류가 있었습니다. `and`로 변경하여 "trailing comma만 허용"한다는 원래 의도대로, 중간에 빈 항목이 있으면 `_try_parse_specifier_set`이 `None`을 반환하고, 이후 토큰 파싱 단계에서 구문 오류로 처리되도록 했습니다.

@@ -1,0 +1,1 @@
+`src/packaging/specifiers.py`의 `SpecifierSet` 클래스에 `bounds()` 메서드를 추가했습니다. 각 specifier의 연산자에 따라 하한/상한 경계를 추출하고, 여러 specifier가 존재할 경우 하한은 최대, 상한은 최소를 선택하며 버전이 같을 경우 `inclusive=False`를 우선하도록 병합 로직을 구현했습니다. `===`가 포함되면 `ValueError`를 던지고, 빈 세트는 `(None, None)`을 반환합니다. 와일드카드(`==V.*`)와 `~=`의 상한은 epoch와 release 숫자만으로 생성되도록 처리했습니다. 기존 테스트 파일은 수정하지 않았습니다.

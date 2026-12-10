@@ -1,0 +1,274 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/*.py"
+  },
+  "ok": true,
+  "out_chars": 595,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 793,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/utils.py"
+  },
+  "ok": true,
+  "out_chars": 14867,
+  "truncated": 2867
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/tags.py"
+  },
+  "ok": true,
+  "out_chars": 15956,
+  "truncated": 3956
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/errors.py"
+  },
+  "ok": true,
+  "out_chars": 3370,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "end_line": 350,
+   "path": "src/packaging/tags.py",
+   "start_line": 300
+  },
+  "ok": true,
+  "out_chars": 1999,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "grep",
+  "args": {
+   "pattern": "parse_wheel_filename",
+   "path_glob": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_*.py"
+  },
+  "ok": true,
+  "out_chars": 422,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_utils.py",
+   "pattern": "parse_wheel_filename"
+  },
+  "ok": true,
+  "out_chars": 424,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "end_line": 260,
+   "path": "tests/test_utils.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 9712,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "edit_file",
+  "args": {
+   "path": "src/packaging/utils.py",
+   "old_chars": 266,
+   "new_chars": 303,
+   "old_string": "from __future__ import annotations\n\n__lazy_modules__ = {f\"{__spec__.parent}.tags\", f\"{__spec__.parent}.version\"}\n\nimport re\nfrom typing import NewType, cast\n\nfrom .tags import InvalidTag, Tag, UnsortedTagsError, parse_tag\nfrom .version import InvalidVersion, Version",
+   "new_string": "from __future__ import annotations\n\n__lazy_modules__ = {f\"{__spec__.parent}.tags\", f\"{__spec__.parent}.version\"}\n\nimport re\nfrom collections.abc import Iterable\nfrom typing import NewType, cast\n\nfrom .tags import InvalidTag, Tag, UnsortedTagsError, parse_tag\nfrom .version import InvalidVersion, Version",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 39,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "src/packaging/utils.py",
+   "old_chars": 206,
+   "new_chars": 407,
+   "old_string": "# PEP 427: Valid characters for an escaped project name in a wheel filename.\n# Requires at least one character so an empty project name is rejected.\n_wheel_name_regex = re.compile(r\"^[\\w._]+\\Z\", re.UNICODE)",
+   "new_string": "# PEP 427: Valid characters for an escaped project name in a wheel filename.\n# Requires at least one character so an empty project name is rejected.\n_wheel_name_regex = re.compile(r\"^[\\w._]+\\Z\", re.UNICODE)\n\n\ndef _normalize_platform(platform: str) -> str:\n    \"\"\"Normalize a platform name the same way packaging.tags does.\"\"\"\n    return platform.replace(\".\", \"_\").replace(\"-\", \"_\").replace(\" \", \"_\").lower()",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 38,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "read_file",
+  "args": {
+   "end_line": 320,
+   "path": "src/packaging/utils.py",
+   "start_line": 200
+  },
+  "ok": true,
+  "out_chars": 5291,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "edit_file",
+  "args": {
+   "path": "src/packaging/utils.py",
+   "old_chars": 3848,
+   "new_chars": 5247,
+   "old_string": "def parse_wheel_filename(\n    filename: str,\n    *,\n    validate_order: bool = False,\n) -> tuple[NormalizedName, Version, BuildTag, frozenset[Tag]]:\n    \"\"\"\n    This function takes the filename of a wheel file, and parses it,\n    returning a tuple of name, version, build number, and tags.\n\n    The name part of the tuple is normalized and typed as\n    :class:`NormalizedName`. The version portion is an instance of\n    :class:`~packaging.version.Version`. The build number is ``()`` if\n    there is no build number in the wheel filename, otherwise a\n    two-item tuple of an integer for the leading digits and\n    a string for the rest of the build number. The tags portion is a\n    frozen set of :class:`~packaging.tags.Tag` instances (as the tag\n    string format allows multiple tags to be combined into a single\n    string).\n\n    If **validate_order** is true, compressed tag set components are\n    checked to be in sorted order as required by PEP 425.\n\n    :param str filename: The name of the wheel file.\n    :param bool validate_order: Check whether compressed tag set components\n        are in sorted order.\n    :raises InvalidWheelFilename: If the filename in question\n        does not follow the :ref:`wheel specification\n        <pypug:binary-distribution-format>`.\n\n    >>> from packaging.utils import parse_wheel_filename\n    >>> from packaging.tags import Tag\n    >>> from packaging.version import Version\n    >>> name, ver, build, tags = parse_wheel_filename(\"foo-1.0-py3-none-any.whl\")\n    >>> name\n    'foo'\n    >>> ver == Version('1.0')\n    True\n    >>> tags == {Tag(\"py3\", \"none\", \"any\")}\n    True\n    >>> not build\n    True\n\n    .. versionadded:: 20.9\n\n    .. versionchanged:: 23.2\n       Raises :class:`InvalidWheelFilename` when the version component is invalid.\n\n    .. versionadded:: 26.1\n       The *validate_order* parameter.\n\n    .. versionchanged:: 26.3\n       Raises :class:`InvalidWheelFilename` when an interpreter component is\n       not an identifier, a tag set component is empty, or the project name is\n       empty.\n    \"\"\"\n    if not filename.endswith(\".whl\"):\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (extension must be '.whl'): {filename!r}\"\n        )\n\n    filename = filename[:-4]\n    dashes = filename.count(\"-\")\n    if dashes not in (4, 5):\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (wrong number of parts): {filename!r}\"\n        )\n\n    parts = filename.split(\"-\", dashes - 2)\n    name_part = parts[0]\n    # See PEP 427 for the rules on escaping the project name.\n    if \"__\" in name_part or _wheel_name_regex.match(name_part) is None:\n        raise InvalidWheelFilename(f\"Invalid project name: {filename!r}\")\n    name = canonicalize_name(name_part)\n\n    try:\n        version = Version(parts[1])\n    except InvalidVersion as e:\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (invalid version): {filename!r}\"\n        ) from e\n\n    if dashes == 5:\n        build_part = parts[2]\n        build_match = _build_tag_regex.match(build_part)\n        if build_match is None:\n            raise InvalidWheelFilename(\n                f\"Invalid build number: {build_part} in {filename!r}\"\n            )\n        build = cast(\"BuildTag\", (int(build_match.group(1)), build_match.group(2)))\n    else:\n        build = ()\n    tag_str = parts[-1]\n    try:\n        tags = parse_tag(tag_str, validate_order=validate_order)\n    except UnsortedTagsError:\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (compressed tag set components must be in \"\n            f\"sorted order per PEP 425): {filename!r}\"\n        ) from None\n    except InvalidTag:\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (invalid tag component): {filename!r}\"\n        ) from None\n    return (name, version, build, tags)",
+   "new_string": "def parse_wheel_filename(\n    filename: str,\n    *,\n    validate_order: bool = False,\n    platforms: Iterable[str] | None = None,\n) -> tuple[NormalizedName, Version, BuildTag, frozenset[Tag]]:\n    \"\"\"\n    This function takes the filename of a wheel file, and parses it,\n    returning a tuple of name, version, build number, and tags.\n\n    The name part of the tuple is normalized and typed as\n    :class:`NormalizedName`. The version portion is an instance of\n    :class:`~packaging.version.Version`. The build number is ``()`` if\n    there is no build number in the wheel filename, otherwise a\n    two-item tuple of an integer for the leading digits and\n    a string for the rest of the build number. The tags portion is a\n    frozen set of :class:`~packaging.tags.Tag` instances (as the tag\n    string format allows multiple tags to be combined into a single\n    string).\n\n    If **validate_order** is true, compressed tag set components are\n    checked to be in sorted order as required by PEP 425.\n\n    If **platforms** is not ``None``, the wheel's platform tags are\n    checked against the given iterable of platform names. A wheel passes\n    if any of its platform tags matches one of the given platform names\n    (after normalization: ``.``, ``-``, and space are replaced with ``_``,\n    and the result is lowercased). A platform tag of ``any`` always passes.\n    If **platforms** is given as a ``str`` (not an iterable of strings),\n    a ``TypeError`` is raised.\n\n    :param str filename: The name of the wheel file.\n    :param bool validate_order: Check whether compressed tag set components\n        are in sorted order.\n    :param platforms: An iterable of platform name strings to validate\n        against. Pass ``None`` to skip platform validation.\n    :raises TypeError: If **platforms** is a ``str``.\n    :raises InvalidWheelFilename: If the filename in question\n        does not follow the :ref:`wheel specification\n        <pypug:binary-distribution-format>`, or if no platform tag\n        matches the given **platforms**.\n\n    >>> from packaging.utils import parse_wheel_filename\n    >>> from packaging.tags import Tag\n    >>> from packaging.version import Version\n    >>> name, ver, build, tags = parse_wheel_filename(\"foo-1.0-py3-none-any.whl\")\n    >>> name\n    'foo'\n    >>> ver == Version('1.0')\n    True\n    >>> tags == {Tag(\"py3\", \"none\", \"any\")}\n    True\n    >>> not build\n    True\n\n    .. versionadded:: 20.9\n\n    .. versionchanged:: 23.2\n       Raises :class:`InvalidWheelFilename` when the version component is invalid.\n\n    .. versionadded:: 26.1\n       The *validate_order* parameter.\n\n    .. versionchanged:: 26.3\n       Raises :class:`InvalidWheelFilename` when an interpreter component is\n       not an identifier, a tag set component is empty, or the project name is\n       empty.\n\n    .. versionadded:: 26.4\n       The *platforms* parameter.\n    \"\"\"\n    if isinstance(platforms, str):\n        raise TypeError(\n            \"platforms must be an iterable of strings, not str\"\n        )\n\n    if not filename.endswith(\".whl\"):\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (extension must be '.whl'): {filename!r}\"\n        )\n\n    filename = filename[:-4]\n    dashes = filename.count(\"-\")\n    if dashes not in (4, 5):\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (wrong number of parts): {filename!r}\"\n        )\n\n    parts = filename.split(\"-\", dashes - 2)\n    name_part = parts[0]\n    # See PEP 427 for the rules on escaping the project name.\n    if \"__\" in name_part or _wheel_name_regex.match(name_part) is None:\n        raise InvalidWheelFilename(f\"Invalid project name: {filename!r}\")\n    name = canonicalize_name(name_part)\n\n    try:\n        version = Version(parts[1])\n    except InvalidVersion as e:\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (invalid version): {filename!r}\"\n        ) from e\n\n    if dashes == 5:\n        build_part = parts[2]\n        build_match = _build_tag_regex.match(build_part)\n        if build_match is None:\n            raise InvalidWheelFilename(\n                f\"Invalid build number: {build_part} in {filename!r}\"\n            )\n        build = cast(\"BuildTag\", (int(build_match.group(1)), build_match.group(2)))\n    else:\n        build = ()\n    tag_str = parts[-1]\n    try:\n        tags = parse_tag(tag_str, validate_order=validate_order)\n    except UnsortedTagsError:\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (compressed tag set components must be in \"\n            f\"sorted order per PEP 425): {filename!r}\"\n        ) from None\n    except InvalidTag:\n        raise InvalidWheelFilename(\n            f\"Invalid wheel filename (invalid tag component): {filename!r}\"\n        ) from None\n\n    if platforms is not None:\n        normalized_platforms = frozenset(\n            _normalize_platform(p) for p in platforms\n        )\n        if not any(\n            tag.platform == \"any\" or _normalize_platform(tag.platform) in normalized_platforms\n            for tag in tags\n        ):\n            raise InvalidWheelFilename(\n                f\"Invalid wheel filename (platform tag(s) not in {platforms!r}): {filename!r}\"\n            )\n\n    return (name, version, build, tags)",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 42,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "read_file",
+  "args": {
+   "end_line": 350,
+   "path": "src/packaging/utils.py",
+   "start_line": 200
+  },
+  "ok": true,
+  "out_chars": 6696,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_utils.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 9712,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_utils.py",
+   "old_chars": 444,
+   "new_chars": 6375,
+   "old_string": "@pytest.mark.parametrize(\n    (\"filename\"),\n    [\n        (\"foo-1.0.xz\"),  # Incorrect extension\n        (\"foo1.0.tar.gz\"),  # Missing separator\n        (\"foo-1.x.tar.gz\"),  # Invalid version\n        (\"-1.0.tar.gz\"),  # Empty project name\n        (\"-1.0.zip\"),  # Empty project name (zip)\n    ],\n)\ndef test_parse_sdist_invalid_filename(filename: str) -> None:\n    with pytest.raises(InvalidSdistFilename):\n        parse_sdist_filename(filename)",
+   "new_string": "@pytest.mark.parametrize(\n    (\"filename\"),\n    [\n        (\"foo-1.0.xz\"),  # Incorrect extension\n        (\"foo1.0.tar.gz\"),  # Missing separator\n        (\"foo-1.x.tar.gz\"),  # Invalid version\n        (\"-1.0.tar.gz\"),  # Empty project name\n        (\"-1.0.zip\"),  # Empty project name (zip)\n    ],\n)\ndef test_parse_sdist_invalid_filename(filename: str) -> None:\n    with pytest.raises(InvalidSdistFilename):\n        parse_sdist_filename(filename)\n\n\n# Tests for the platforms parameter of parse_wheel_filename\n\n\nclass TestParseWheelFilenamePlatforms:\n    \"\"\"Tests for the platforms keyword-only argument of parse_wheel_filename.\"\"\"\n\n    def test_platforms_none_default(self):\n        \"\"\"When platforms is None (default), behavior is unchanged.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\"foo-1.0-py3-none-any.whl\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n        assert build == ()\n        assert tags == frozenset({Tag(\"py3\", \"none\", \"any\")})\n\n    def test_platforms_str_raises_typeerror(self):\n        \"\"\"Passing a str directly as platforms raises TypeError.\"\"\"\n        with pytest.raises(TypeError, match=\"platforms must be an iterable of strings\"):\n            parse_wheel_filename(\"foo-1.0-py3-none-any.whl\", platforms=\"linux_x86_64\")\n\n    def test_platforms_list_match(self):\n        \"\"\"A list of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=[\"linux_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_list_no_match(self):\n        \"\"\"A list of platform names that doesn't match raises InvalidWheelFilename.\"\"\"\n        with pytest.raises(InvalidWheelFilename):\n            parse_wheel_filename(\n                \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n                platforms=[\"macosx_10_15_x86_64\"],\n            )\n\n    def test_platforms_tuple_match(self):\n        \"\"\"A tuple of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=(\"linux_x86_64\", \"manylinux1_x86_64\"),\n        )\n        assert name == \"foo\"\n\n    def test_platforms_set_match(self):\n        \"\"\"A set of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms={\"linux_x86_64\", \"manylinux1_x86_64\"},\n        )\n        assert name == \"foo\"\n\n    def test_platforms_generator_match(self):\n        \"\"\"A generator of platform names that matches passes.\"\"\"\n        def gen():\n            yield \"linux_x86_64\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=gen(),\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_dots(self):\n        \"\"\"Platform names with dots are normalized (dots -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-macosx_11_0_arm64.whl\",\n            platforms=[\"macosx-11.0-arm64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_dashes(self):\n        \"\"\"Platform names with dashes are normalized (dashes -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-win_amd64.whl\",\n            platforms=[\"WIN-AMD64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_spaces(self):\n        \"\"\"Platform names with spaces are normalized (spaces -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-win_amd64.whl\",\n            platforms=[\"WIN AMD64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_any_always_passes(self):\n        \"\"\"A wheel with platform 'any' passes regardless of platforms value.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            platforms=[\"linux_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_any_passes_empty_iterable(self):\n        \"\"\"A wheel with platform 'any' passes even with an empty platforms iterable.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            platforms=[],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_no_any_no_match(self):\n        \"\"\"A wheel without platform 'any' fails with empty platforms.\"\"\"\n        with pytest.raises(InvalidWheelFilename):\n            parse_wheel_filename(\n                \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n                platforms=[],\n            )\n\n    def test_platforms_compressed_tags(self):\n        \"\"\"Platform matching works with compressed tag sets.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-2-py2.py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl\",\n            platforms=[\"manylinux2014_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_one_of_many_matches(self):\n        \"\"\"If any platform tag matches, the wheel passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-2-py2.py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl\",\n            platforms=[\"manylinux_2_17_x86_64\", \"win_amd64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_invalid_filename_checked_first(self):\n        \"\"\"Invalid filename errors are raised before platform check.\"\"\"\n        with pytest.raises(InvalidWheelFilename, match=\"extension\"):\n            parse_wheel_filename(\n                \"foo-1.0-py3-none-any.tar.gz\",\n                platforms=[\"any\"],\n            )\n\n    def test_platforms_validate_order_compatible(self):\n        \"\"\"platforms works alongside validate_order.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            validate_order=False,\n            platforms=[\"any\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_build_number_compatible(self):\n        \"\"\"platforms works with wheels that have a build number.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-1000-py3-none-any.whl\",\n            platforms=[\"any\"],\n        )\n        assert name == \"foo\"\n        assert build == (1000, \"\")",
+   "how": "exact"
+  },
+  "ok": false,
+  "out_chars": 55,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_*.py"
+  },
+  "ok": true,
+  "out_chars": 422,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_utils.py",
+   "old_chars": 444,
+   "new_chars": 6375,
+   "old_string": "@pytest.mark.parametrize(\n    (\"filename\"),\n    [\n        (\"foo-1.0.xz\"),  # Incorrect extension\n        (\"foo1.0.tar.gz\"),  # Missing separator\n        (\"foo-1.x.tar.gz\"),  # Invalid version\n        (\"-1.0.tar.gz\"),  # Empty project name\n        (\"-1.0.zip\"),  # Empty project name (zip)\n    ],\n)\ndef test_parse_sdist_invalid_filename(filename: str) -> None:\n    with pytest.raises(InvalidSdistFilename):\n        parse_sdist_filename(filename)",
+   "new_string": "@pytest.mark.parametrize(\n    (\"filename\"),\n    [\n        (\"foo-1.0.xz\"),  # Incorrect extension\n        (\"foo1.0.tar.gz\"),  # Missing separator\n        (\"foo-1.x.tar.gz\"),  # Invalid version\n        (\"-1.0.tar.gz\"),  # Empty project name\n        (\"-1.0.zip\"),  # Empty project name (zip)\n    ],\n)\ndef test_parse_sdist_invalid_filename(filename: str) -> None:\n    with pytest.raises(InvalidSdistFilename):\n        parse_sdist_filename(filename)\n\n\n# Tests for the platforms parameter of parse_wheel_filename\n\n\nclass TestParseWheelFilenamePlatforms:\n    \"\"\"Tests for the platforms keyword-only argument of parse_wheel_filename.\"\"\"\n\n    def test_platforms_none_default(self):\n        \"\"\"When platforms is None (default), behavior is unchanged.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\"foo-1.0-py3-none-any.whl\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n        assert build == ()\n        assert tags == frozenset({Tag(\"py3\", \"none\", \"any\")})\n\n    def test_platforms_str_raises_typeerror(self):\n        \"\"\"Passing a str directly as platforms raises TypeError.\"\"\"\n        with pytest.raises(TypeError, match=\"platforms must be an iterable of strings\"):\n            parse_wheel_filename(\"foo-1.0-py3-none-any.whl\", platforms=\"linux_x86_64\")\n\n    def test_platforms_list_match(self):\n        \"\"\"A list of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=[\"linux_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_list_no_match(self):\n        \"\"\"A list of platform names that doesn't match raises InvalidWheelFilename.\"\"\"\n        with pytest.raises(InvalidWheelFilename):\n            parse_wheel_filename(\n                \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n                platforms=[\"macosx_10_15_x86_64\"],\n            )\n\n    def test_platforms_tuple_match(self):\n        \"\"\"A tuple of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=(\"linux_x86_64\", \"manylinux1_x86_64\"),\n        )\n        assert name == \"foo\"\n\n    def test_platforms_set_match(self):\n        \"\"\"A set of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms={\"linux_x86_64\", \"manylinux1_x86_64\"},\n        )\n        assert name == \"foo\"\n\n    def test_platforms_generator_match(self):\n        \"\"\"A generator of platform names that matches passes.\"\"\"\n        def gen():\n            yield \"linux_x86_64\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=gen(),\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_dots(self):\n        \"\"\"Platform names with dots are normalized (dots -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-macosx_11_0_arm64.whl\",\n            platforms=[\"macosx-11.0-arm64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_dashes(self):\n        \"\"\"Platform names with dashes are normalized (dashes -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-win_amd64.whl\",\n            platforms=[\"WIN-AMD64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_spaces(self):\n        \"\"\"Platform names with spaces are normalized (spaces -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-win_amd64.whl\",\n            platforms=[\"WIN AMD64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_any_always_passes(self):\n        \"\"\"A wheel with platform 'any' passes regardless of platforms value.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            platforms=[\"linux_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_any_passes_empty_iterable(self):\n        \"\"\"A wheel with platform 'any' passes even with an empty platforms iterable.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            platforms=[],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_no_any_no_match(self):\n        \"\"\"A wheel without platform 'any' fails with empty platforms.\"\"\"\n        with pytest.raises(InvalidWheelFilename):\n            parse_wheel_filename(\n                \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n                platforms=[],\n            )\n\n    def test_platforms_compressed_tags(self):\n        \"\"\"Platform matching works with compressed tag sets.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-2-py2.py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl\",\n            platforms=[\"manylinux2014_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_one_of_many_matches(self):\n        \"\"\"If any platform tag matches, the wheel passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-2-py2.py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl\",\n            platforms=[\"manylinux_2_17_x86_64\", \"win_amd64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_invalid_filename_checked_first(self):\n        \"\"\"Invalid filename errors are raised before platform check.\"\"\"\n        with pytest.raises(InvalidWheelFilename, match=\"extension\"):\n            parse_wheel_filename(\n                \"foo-1.0-py3-none-any.tar.gz\",\n                platforms=[\"any\"],\n            )\n\n    def test_platforms_validate_order_compatible(self):\n        \"\"\"platforms works alongside validate_order.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            validate_order=False,\n            platforms=[\"any\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_build_number_compatible(self):\n        \"\"\"platforms works with wheels that have a build number.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-1000-py3-none-any.whl\",\n            platforms=[\"any\"],\n        )\n        assert name == \"foo\"\n        assert build == (1000, \"\")",
+   "how": "exact"
+  },
+  "ok": false,
+  "out_chars": 55,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_platforms_param.py",
+   "old_chars": 0,
+   "new_chars": 6133,
+   "old_string": "",
+   "new_string": "# Tests for the platforms parameter of parse_wheel_filename\n\nfrom __future__ import annotations\n\nimport pytest\n\nfrom packaging.tags import Tag\nfrom packaging.utils import (\n    InvalidWheelFilename,\n    parse_wheel_filename,\n)\nfrom packaging.version import Version\n\n\nclass TestParseWheelFilenamePlatforms:\n    \"\"\"Tests for the platforms keyword-only argument of parse_wheel_filename.\"\"\"\n\n    def test_platforms_none_default(self):\n        \"\"\"When platforms is None (default), behavior is unchanged.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\"foo-1.0-py3-none-any.whl\")\n        assert name == \"foo\"\n        assert ver == Version(\"1.0\")\n        assert build == ()\n        assert tags == frozenset({Tag(\"py3\", \"none\", \"any\")})\n\n    def test_platforms_str_raises_typeerror(self):\n        \"\"\"Passing a str directly as platforms raises TypeError.\"\"\"\n        with pytest.raises(TypeError, match=\"platforms must be an iterable of strings\"):\n            parse_wheel_filename(\"foo-1.0-py3-none-any.whl\", platforms=\"linux_x86_64\")\n\n    def test_platforms_list_match(self):\n        \"\"\"A list of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=[\"linux_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_list_no_match(self):\n        \"\"\"A list of platform names that doesn't match raises InvalidWheelFilename.\"\"\"\n        with pytest.raises(InvalidWheelFilename):\n            parse_wheel_filename(\n                \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n                platforms=[\"macosx_10_15_x86_64\"],\n            )\n\n    def test_platforms_tuple_match(self):\n        \"\"\"A tuple of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=(\"linux_x86_64\", \"manylinux1_x86_64\"),\n        )\n        assert name == \"foo\"\n\n    def test_platforms_set_match(self):\n        \"\"\"A set of platform names that matches passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms={\"linux_x86_64\", \"manylinux1_x86_64\"},\n        )\n        assert name == \"foo\"\n\n    def test_platforms_generator_match(self):\n        \"\"\"A generator of platform names that matches passes.\"\"\"\n        def gen():\n            yield \"linux_x86_64\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n            platforms=gen(),\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_dots(self):\n        \"\"\"Platform names with dots are normalized (dots -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-macosx_11_0_arm64.whl\",\n            platforms=[\"macosx-11.0-arm64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_dashes(self):\n        \"\"\"Platform names with dashes are normalized (dashes -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-win_amd64.whl\",\n            platforms=[\"WIN-AMD64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_normalization_spaces(self):\n        \"\"\"Platform names with spaces are normalized (spaces -> underscores).\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-cp310-cp310-win_amd64.whl\",\n            platforms=[\"WIN AMD64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_any_always_passes(self):\n        \"\"\"A wheel with platform 'any' passes regardless of platforms value.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            platforms=[\"linux_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_any_passes_empty_iterable(self):\n        \"\"\"A wheel with platform 'any' passes even with an empty platforms iterable.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            platforms=[],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_no_any_no_match(self):\n        \"\"\"A wheel without platform 'any' fails with empty platforms.\"\"\"\n        with pytest.raises(InvalidWheelFilename):\n            parse_wheel_filename(\n                \"foo-1.0-cp310-cp310-linux_x86_64.whl\",\n                platforms=[],\n            )\n\n    def test_platforms_compressed_tags(self):\n        \"\"\"Platform matching works with compressed tag sets.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-2-py2.py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl\",\n            platforms=[\"manylinux2014_x86_64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_one_of_many_matches(self):\n        \"\"\"If any platform tag matches, the wheel passes.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-2-py2.py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl\",\n            platforms=[\"manylinux_2_17_x86_64\", \"win_amd64\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_invalid_filename_checked_first(self):\n        \"\"\"Invalid filename errors are raised before platform check.\"\"\"\n        with pytest.raises(InvalidWheelFilename, match=\"extension\"):\n            parse_wheel_filename(\n                \"foo-1.0-py3-none-any.tar.gz\",\n                platforms=[\"any\"],\n            )\n\n    def test_platforms_validate_order_compatible(self):\n        \"\"\"platforms works alongside validate_order.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-py3-none-any.whl\",\n            validate_order=False,\n            platforms=[\"any\"],\n        )\n        assert name == \"foo\"\n\n    def test_platforms_build_number_compatible(self):\n        \"\"\"platforms works with wheels that have a build number.\"\"\"\n        name, ver, build, tags = parse_wheel_filename(\n            \"foo-1.0-1000-py3-none-any.whl\",\n            platforms=[\"any\"],\n        )\n        assert name == \"foo\"\n        assert build == (1000, \"\")",
+   "how": "exact"
+  },
+  "ok": false,
+  "out_chars": 65,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_platforms*.py"
+  },
+  "ok": true,
+  "out_chars": 4,
+  "truncated": 0
+ },
+ {
+  "step": 17,
+  "tool": "grep",
+  "args": {
+   "pattern": "run_tests",
+   "path_glob": "**/*"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 18,
+  "tool": "list_files",
+  "args": {
+   "pattern": "*"
+  },
+  "ok": true,
+  "out_chars": 4016,
+  "truncated": 0
+ }
+]

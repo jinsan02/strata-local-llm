@@ -1,0 +1,1 @@
+Now I have a thorough understanding of the `Package._from_dict` method. Let me write the test file:

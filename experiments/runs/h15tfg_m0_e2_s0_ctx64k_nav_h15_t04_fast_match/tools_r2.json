@@ -1,0 +1,259 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/packaging/specifiers.py"
+  },
+  "ok": true,
+  "out_chars": 27,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/*.py"
+  },
+  "ok": true,
+  "out_chars": 1252,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "end_line": 100,
+   "path": "src/packaging/specifiers.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 3554,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "end_line": 180,
+   "path": "src/packaging/specifiers.py",
+   "start_line": 85
+  },
+  "ok": true,
+  "out_chars": 4061,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/specifiers.py",
+   "pattern": "_fast_match"
+  },
+  "ok": true,
+  "out_chars": 485,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "read_file",
+  "args": {
+   "end_line": 780,
+   "path": "src/packaging/specifiers.py",
+   "start_line": 730
+  },
+  "ok": true,
+  "out_chars": 2200,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/property/test_specifier_fast_match.py"
+  },
+  "ok": true,
+  "out_chars": 2611,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/version.py",
+   "pattern": "def _key"
+  },
+  "ok": true,
+  "out_chars": 136,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/packaging/specifiers.py",
+   "pattern": "class Specifier"
+  },
+  "ok": true,
+  "out_chars": 132,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/property/strategies.py"
+  },
+  "ok": true,
+  "out_chars": 16095,
+  "truncated": 4095
+ },
+ {
+  "step": 7,
+  "tool": "read_file",
+  "args": {
+   "end_line": 350,
+   "path": "src/packaging/specifiers.py",
+   "start_line": 235
+  },
+  "ok": true,
+  "out_chars": 5644,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "read_file",
+  "args": {
+   "end_line": 100,
+   "path": "tests/test_specifiers.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 3363,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "read_file",
+  "args": {
+   "end_line": 500,
+   "path": "src/packaging/specifiers.py",
+   "start_line": 350
+  },
+  "ok": true,
+  "out_chars": 6364,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "read_file",
+  "args": {
+   "end_line": 1430,
+   "path": "src/packaging/specifiers.py",
+   "start_line": 1390
+  },
+  "ok": true,
+  "out_chars": 1770,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "read_file",
+  "args": {
+   "end_line": 650,
+   "path": "src/packaging/version.py",
+   "start_line": 580
+  },
+  "ok": true,
+  "out_chars": 2794,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/test_specifiers.py",
+   "pattern": "_fast_match"
+  },
+  "ok": true,
+  "out_chars": 552,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "read_file",
+  "args": {
+   "end_line": 1000,
+   "path": "tests/test_specifiers.py",
+   "start_line": 905
+  },
+  "ok": true,
+  "out_chars": 4364,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t04_fast_match.py",
+   "old_chars": 0,
+   "new_chars": 22920,
+   "old_string": "",
+   "new_string": "# This file is dual licensed under the terms of the Apache License, Version\n# 2.0, and the BSD License. See the LICENSE file in the root of this repository\n# for complete details.\n\n\"\"\"Tests for _fast_match that capture its current behaviour.\n\nThese tests should all pass against the *current* implementation.\nIf someone breaks _fast_match later, these tests will fail and alert them.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport pytest\n\nfrom packaging.specifiers import Specifier, _fast_match\nfrom packaging.version import Version\n\n\n# ---------------------------------------------------------------------------\n# Deferral (return None) cases\n# ---------------------------------------------------------------------------\n\n\nclass TestDeferral:\n    \"\"\"Cases where _fast_match must return None and defer to range path.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec\",\n        [\n            \"===1.0\",\n            \"===anything_goes\",\n            \"~=1.0\",\n            \"~=2.7.18\",\n            \"==1.*\",\n            \"==1.0.*\",\n            \"==1.0.0.*\",\n            \"!=1.*\",\n            \"!=2.0.*\",\n        ],\n    )\n    def test_defers_for_special_ops_and_wildcards(self, spec: str) -> None:\n        \"\"\"===, ~=, and wildcard specs always defer to range path.\"\"\"\n        result = _fast_match(Specifier(spec), Version(\"1.0\"))\n        assert result is None\n\n    @pytest.mark.parametrize(\n        \"spec\",\n        [\">=1.0\", \"<=1.0\", \"==1.0\", \"!=1.0\", \">1.0\", \"<1.0\"],\n    )\n    def test_defers_when_parsed_has_local(self, spec: str) -> None:\n        \"\"\"If the parsed version has a local segment, defer.\"\"\"\n        result = _fast_match(Specifier(spec), Version(\"1.0+local\"))\n        assert result is None\n\n    @pytest.mark.parametrize(\n        \"spec\",\n        [\">=1.0\", \"<=1.0\", \"==1.0\", \"!=1.0\", \">1.0\", \"<1.0\"],\n    )\n    def test_defers_when_parsed_has_complex_local(self, spec: str) -> None:\n        \"\"\"Local segments of various forms all cause deferral.\"\"\"\n        for local in [\"abc\", \"ubuntu\", \"1.0+abc.def\", \"1!1.0+local\"]:\n            result = _fast_match(Specifier(spec), Version(local))\n            assert result is None\n\n\n# ---------------------------------------------------------------------------\n# >= operator\n# ---------------------------------------------------------------------------\n\n\nclass TestGe:\n    \"\"\"Tests for the >= operator in _fast_match.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            (\">=1.0\", \"1.0\", True),\n            (\">=1.0\", \"1.1\", True),\n            (\">=1.0\", \"2.0\", True),\n            (\">=1.0\", \"0.9\", False),\n            (\">=1.0\", \"0.99\", False),\n            (\">=2.0\", \"1.0\", False),\n            (\">=1.0\", \"1.0.0\", True),\n            (\">=1.0\", \"1.0.1\", True),\n            (\">=1.0\", \"0.10.0\", False),\n            # Epoch\n            (\">=1!1.0\", \"1!1.0\", True),\n            (\">=1!1.0\", \"1!1.1\", True),\n            (\">=1!1.0\", \"1!0.9\", False),\n            (\">=1!1.0\", \"1.0\", False),\n            (\">=1.0\", \"1!1.0\", True),\n            # Pre-release\n            (\">=1.0a1\", \"1.0a1\", True),\n            (\">=1.0a1\", \"1.0a2\", True),\n            (\">=1.0a1\", \"1.0b1\", True),\n            (\">=1.0a1\", \"1.0\", True),\n            (\">=1.0a1\", \"1.0.dev0\", True),\n            (\">=1.0a1\", \"1.0a0\", False),\n            # Post-release\n            (\">=1.0.post1\", \"1.0.post1\", True),\n            (\">=1.0.post1\", \"1.0.post2\", True),\n            (\">=1.0.post1\", \"1.0\", False),\n            (\">=1.0.post1\", \"1.0.post0\", False),\n            # Dev-release\n            (\">=1.0.dev1\", \"1.0.dev1\", True),\n            (\">=1.0.dev1\", \"1.0.dev2\", True),\n            (\">=1.0.dev1\", \"1.0\", True),\n            (\">=1.0.dev1\", \"1.0.dev0\", False),\n        ],\n    )\n    def test_ge_direct_comparison(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# <= operator\n# ---------------------------------------------------------------------------\n\n\nclass TestLe:\n    \"\"\"Tests for the <= operator in _fast_match.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            (\"<=1.0\", \"1.0\", True),\n            (\"<=1.0\", \"0.9\", True),\n            (\"<=1.0\", \"0.99\", True),\n            (\"<=1.0\", \"1.1\", False),\n            (\"<=1.0\", \"2.0\", False),\n            (\"<=1.0\", \"1.0.0\", True),\n            (\"<=1.0\", \"1.0.1\", False),\n            # Epoch\n            (\"<=1!1.0\", \"1!1.0\", True),\n            (\"<=1!1.0\", \"1!0.9\", True),\n            (\"<=1!1.0\", \"1!1.1\", False),\n            (\"<=1!1.0\", \"1.0\", True),\n            (\"<=1.0\", \"1!1.0\", False),\n            # Pre-release\n            (\"<=1.0a1\", \"1.0a1\", True),\n            (\"<=1.0a1\", \"1.0a0\", True),\n            (\"<=1.0a1\", \"1.0\", False),\n            (\"<=1.0a1\", \"1.0b1\", False),\n            # Post-release\n            (\"<=1.0.post1\", \"1.0.post1\", True),\n            (\"<=1.0.post1\", \"1.0.post0\", True),\n            (\"<=1.0.post1\", \"1.0\", False),\n            # Dev-release\n            (\"<=1.0.dev1\", \"1.0.dev1\", True),\n            (\"<=1.0.dev1\", \"1.0.dev0\", True),\n            (\"<=1.0.dev1\", \"1.0\", False),\n        ],\n    )\n    def test_le_direct_comparison(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# == operator\n# ---------------------------------------------------------------------------\n\n\nclass TestEq:\n    \"\"\"Tests for the == operator in _fast_match.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            (\"==1.0\", \"1.0\", True),\n            (\"==1.0\", \"1.0.0\", True),\n            (\"==1.0\", \"1.0.0.0\", True),\n            (\"==1.0\", \"1.1\", False),\n            (\"==1.0\", \"0.9\", False),\n            (\"==1.0\", \"1.0.1\", False),\n            # Epoch\n            (\"==1!1.0\", \"1!1.0\", True),\n            (\"==1!1.0\", \"1.0\", False),\n            (\"==1.0\", \"1!1.0\", False),\n            # Pre-release\n            (\"==1.0a1\", \"1.0a1\", True),\n            (\"==1.0a1\", \"1.0a2\", False),\n            (\"==1.0a1\", \"1.0\", False),\n            # Post-release\n            (\"==1.0.post1\", \"1.0.post1\", True),\n            (\"==1.0.post1\", \"1.0.post2\", False),\n            (\"==1.0.post1\", \"1.0\", False),\n            # Dev-release\n            (\"==1.0.dev1\", \"1.0.dev1\", True),\n            (\"==1.0.dev1\", \"1.0.dev2\", False),\n            (\"==1.0.dev1\", \"1.0\", False),\n            # Complex\n            (\"==1.0a1.post1.dev1\", \"1.0a1.post1.dev1\", True),\n            (\"==1.0a1.post1.dev1\", \"1.0a1.post1.dev2\", False),\n        ],\n    )\n    def test_eq_exact(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# != operator\n# ---------------------------------------------------------------------------\n\n\nclass TestNe:\n    \"\"\"Tests for the != operator in _fast_match.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            (\"!=1.0\", \"1.0\", False),\n            (\"!=1.0\", \"1.1\", True),\n            (\"!=1.0\", \"0.9\", True),\n            (\"!=1.0\", \"1.0.0\", False),\n            (\"!=1.0\", \"1.0.1\", True),\n            # Epoch\n            (\"!=1!1.0\", \"1!1.0\", False),\n            (\"!=1!1.0\", \"1.0\", True),\n            (\"!=1.0\", \"1!1.0\", True),\n            # Pre-release\n            (\"!=1.0a1\", \"1.0a1\", False),\n            (\"!=1.0a1\", \"1.0a2\", True),\n            (\"!=1.0a1\", \"1.0\", True),\n            # Post-release\n            (\"!=1.0.post1\", \"1.0.post1\", False),\n            (\"!=1.0.post1\", \"1.0.post2\", True),\n            (\"!=1.0.post1\", \"1.0\", True),\n            # Dev-release\n            (\"!=1.0.dev1\", \"1.0.dev1\", False),\n            (\"!=1.0.dev1\", \"1.0.dev2\", True),\n            (\"!=1.0.dev1\", \"1.0\", True),\n        ],\n    )\n    def test_ne_not_equal(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# < operator — different epoch/trimmed release\n# ---------------------------------------------------------------------------\n\n\nclass TestLtDifferentFamily:\n    \"\"\"< when parsed and spec differ in epoch or trimmed release.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            (\"<2.0\", \"1.9\", True),\n            (\"<2.0\", \"2.0\", False),\n            (\"<2.0\", \"2.1\", False),\n            (\"<1.0\", \"0.9\", True),\n            (\"<1.0\", \"1.0\", False),\n            (\"<1.0\", \"1.1\", False),\n            # Epoch differences\n            (\"<1!2.0\", \"1!1.9\", True),\n            (\"<1!2.0\", \"1!2.0\", False),\n            (\"<1!2.0\", \"1!2.1\", False),\n            (\"<1!2.0\", \"1.9\", True),\n            (\"<1!2.0\", \"2.0\", True),\n            (\"<1.0\", \"1!1.0\", False),\n            # Multi-segment release\n            (\"<1.2.3\", \"1.2.2\", True),\n            (\"<1.2.3\", \"1.2.3\", False),\n            (\"<1.2.3\", \"1.2.4\", False),\n            (\"<1.2.3\", \"1.3.0\", False),\n            (\"<1.2.3\", \"2.0.0\", False),\n            # Trailing zeros trimmed\n            (\"<1.0\", \"1.0.0\", False),\n            (\"<1.0\", \"1.0.0.0\", False),\n        ],\n    )\n    def test_lt_different_family(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# < operator — same epoch/trimmed release, spec is final\n# ---------------------------------------------------------------------------\n\n\nclass TestLtSameReleaseFinal:\n    \"\"\"<V where V is a final release and parsed shares V's release.\n\n    Per the docstring: ``<V`` is ``< V.dev0`` unless V is a pre-release.\n    Nothing with V's release sorts below a final V's ``.dev0``.\n    So when parsed shares V's release and V is final (no post), result is False.\n    When V has a post, return None (defer).\n    \"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            # Final V, parsed = V (exact)\n            (\"<1.0\", \"1.0\", False),\n            (\"<1.0\", \"1.0.0\", False),\n            (\"<1.0\", \"1.0.0.0\", False),\n            # Final V, parsed is a pre-release of V\n            (\"<1.0\", \"1.0a1\", False),\n            (\"<1.0\", \"1.0b2\", False),\n            (\"<1.0\", \"1.0rc1\", False),\n            # Final V, parsed is a dev release of V\n            (\"<1.0\", \"1.0.dev0\", False),\n            (\"<1.0\", \"1.0.dev1\", False),\n            # Final V, parsed is a post-release of V\n            (\"<1.0\", \"1.0.post1\", None),  # defer: V has post\n            (\"<1.0\", \"1.0.post0\", None),  # defer: V has post\n        ],\n    )\n    def test_lt_final_release(self, spec: str, version: str, expected: bool | None) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# < operator — same epoch/trimmed release, spec has pre\n# ---------------------------------------------------------------------------\n\n\nclass TestLtSameReleasePre:\n    \"\"\"<V where V is a pre-release and parsed shares V's release.\n\n    When spec has a pre segment, return key < spec_key.\n    \"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            # V = 1.0a1\n            (\"<1.0a1\", \"1.0a1\", False),\n            (\"<1.0a1\", \"1.0a0\", True),\n            (\"<1.0a1\", \"1.0a2\", False),\n            (\"<1.0a1\", \"1.0\", False),\n            (\"<1.0a1\", \"1.0.dev0\", False),\n            # V = 1.0b2\n            (\"<1.0b2\", \"1.0b2\", False),\n            (\"<1.0b2\", \"1.0b1\", True),\n            (\"<1.0b2\", \"1.0a99\", True),\n            (\"<1.0b2\", \"1.0\", False),\n            # V = 1.0rc1\n            (\"<1.0rc1\", \"1.0rc1\", False),\n            (\"<1.0rc1\", \"1.0rc0\", True),\n            (\"<1.0rc1\", \"1.0b99\", True),\n            (\"<1.0rc1\", \"1.0\", False),\n        ],\n    )\n    def test_lt_pre_release(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# < operator — same epoch/trimmed release, spec has dev\n# ---------------------------------------------------------------------------\n\n\nclass TestLtSameReleaseDev:\n    \"\"\"<V where V is a dev release and parsed shares V's release.\n\n    When spec has a dev segment, return key < spec_key.\n    \"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            # V = 1.0.dev0\n            (\"<1.0.dev0\", \"1.0.dev0\", False),\n            (\"<1.0.dev0\", \"1.0.dev1\", False),\n            (\"<1.0.dev0\", \"0.999\", True),\n            (\"<1.0.dev0\", \"1.0\", False),\n            (\"<1.0.dev0\", \"1.0a1\", False),\n            # V = 1.0.dev5\n            (\"<1.0.dev5\", \"1.0.dev5\", False),\n            (\"<1.0.dev5\", \"1.0.dev4\", True),\n            (\"<1.0.dev5\", \"1.0.dev6\", False),\n            (\"<1.0.dev5\", \"1.0\", False),\n        ],\n    )\n    def test_lt_dev_release(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# > operator — different epoch/trimmed release\n# ---------------------------------------------------------------------------\n\n\nclass TestGtDifferentFamily:\n    \"\"\"> when parsed and spec differ in epoch or trimmed release.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            (\">1.0\", \"1.1\", True),\n            (\">1.0\", \"1.0\", False),\n            (\">1.0\", \"0.9\", False),\n            (\">1.0\", \"2.0\", True),\n            (\">1.0\", \"0.99\", False),\n            # Epoch\n            (\">1!1.0\", \"1!1.1\", True),\n            (\">1!1.0\", \"1!1.0\", False),\n            (\">1!1.0\", \"1!0.9\", False),\n            (\">1!1.0\", \"1.0\", False),\n            (\">1!1.0\", \"1!2.0\", True),\n            (\">1.0\", \"1!1.0\", True),\n            # Multi-segment\n            (\">1.2.3\", \"1.2.4\", True),\n            (\">1.2.3\", \"1.2.3\", False),\n            (\">1.2.3\", \"1.2.2\", False),\n            (\">1.2.3\", \"1.3.0\", True),\n            (\">1.2.3\", \"2.0.0\", True),\n            # Trailing zeros trimmed\n            (\">1.0\", \"1.0.0\", False),\n            (\">1.0\", \"1.0.1\", True),\n        ],\n    )\n    def test_gt_different_family(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# > operator — same epoch/trimmed release, spec has dev or post\n# ---------------------------------------------------------------------------\n\n\nclass TestGtSameReleaseDevOrPost:\n    \"\"\">V where V has dev or post segment — direct comparison.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            # V = 1.0.dev0\n            (\">1.0.dev0\", \"1.0.dev0\", False),\n            (\">1.0.dev0\", \"1.0.dev1\", True),\n            (\">1.0.dev0\", \"1.0.dev2\", True),\n            (\">1.0.dev0\", \"1.0\", True),\n            (\">1.0.dev0\", \"1.0a1\", False),\n            # V = 1.0.post0\n            (\">1.0.post0\", \"1.0.post0\", False),\n            (\">1.0.post0\", \"1.0.post1\", True),\n            (\">1.0.post0\", \"1.0\", False),\n            (\">1.0.post0\", \"1.0.dev0\", False),\n            # V = 1.0.post5\n            (\">1.0.post5\", \"1.0.post5\", False),\n            (\">1.0.post5\", \"1.0.post6\", True),\n            (\">1.0.post5\", \"1.0.post4\", False),\n            (\">1.0.post5\", \"1.0\", False),\n        ],\n    )\n    def test_gt_dev_or_post(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# > operator — same epoch/trimmed release, spec is final\n# ---------------------------------------------------------------------------\n\n\nclass TestGtSameReleaseFinal:\n    \"\"\">V where V is a final release and parsed shares V's release.\n\n    Per the docstring: ``>V`` excludes the post-releases of a final V;\n    those are the later versions that share V's pre segment.\n    Returns ``key > spec_key and parsed._pre != spec_v._pre``.\n    Since spec_v._pre is None for a final release, this becomes\n    ``key > spec_key and parsed._pre is not None`` which is always False\n    (a version can't be both > spec_key and have a pre segment when sharing\n    the same release).\n    \"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            # V = 1.0, parsed = 1.0 (exact)\n            (\">1.0\", \"1.0\", False),\n            (\">1.0\", \"1.0.0\", False),\n            # V = 1.0, parsed is a pre-release of V\n            (\">1.0\", \"1.0a1\", False),\n            (\">1.0\", \"1.0b2\", False),\n            (\">1.0\", \"1.0rc1\", False),\n            # V = 1.0, parsed is a dev release of V\n            (\">1.0\", \"1.0.dev0\", False),\n            (\">1.0\", \"1.0.dev1\", False),\n            # V = 1.0, parsed is a post-release of V\n            (\">1.0\", \"1.0.post1\", True),\n            (\">1.0\", \"1.0.post0\", True),\n            # V = 1.0a1, parsed shares release\n            (\">1.0a1\", \"1.0a1\", False),\n            (\">1.0a1\", \"1.0a2\", True),\n            (\">1.0a1\", \"1.0\", True),\n            (\">1.0a1\", \"1.0b1\", True),\n            (\">1.0a1\", \"1.0.dev0\", False),\n        ],\n    )\n    def test_gt_final_release(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# Epoch edge cases\n# ---------------------------------------------------------------------------\n\n\nclass TestEpochEdgeCases:\n    \"\"\"Edge cases involving epochs.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            # Zero epoch is the default\n            (\">=0\", \"0\", True),\n            (\">=0\", \"1\", True),\n            (\">=0\", \"0.0\", True),\n            (\">=1\", \"0\", False),\n            # Epoch 0 vs no epoch\n            (\">=0!1.0\", \"1.0\", True),\n            (\">=0!1.0\", \"0!1.0\", True),\n            (\">=1.0\", \"0!1.0\", True),\n            (\">=0!1.0\", \"0!0.9\", False),\n            # Higher epoch\n            (\">=2!0.1\", \"2!0.1\", True),\n            (\">=2!0.1\", \"2!0.2\", True),\n            (\">=2!0.1\", \"2!0.0\", False),\n            (\">=2!0.1\", \"1!1.0\", False),\n            (\">=1!1.0\", \"2!0.1\", True),\n        ],\n    )\n    def test_epoch_variants(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# Boundary: multi-segment releases with trailing zeros\n# ---------------------------------------------------------------------------\n\n\nclass TestTrailingZeros:\n    \"\"\"Trimmed release comparisons with trailing zeros.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            # 1.0 and 1.0.0 and 1.0.0.0 all share trimmed release (1,)\n            (\"==1.0\", \"1.0.0\", True),\n            (\"==1.0\", \"1.0.0.0\", True),\n            (\"<1.0\", \"1.0.0\", False),\n            (\">1.0\", \"1.0.0\", False),\n            (\"!=1.0\", \"1.0.0\", False),\n            (\">=1.0\", \"1.0.0\", True),\n            (\"<=1.0\", \"1.0.0\", True),\n            # 2.0.0 trimmed is (2,)\n            (\"<2.0\", \"2.0.0\", False),\n            (\">2.0\", \"2.0.0\", False),\n            (\"==2.0\", \"2.0.0\", True),\n            # 0 trimmed is ()\n            (\"<0\", \"0.0\", False),\n            (\">0\", \"0.0\", False),\n            (\"==0\", \"0.0\", True),\n        ],\n    )\n    def test_trailing_zeros(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# Complex version combinations\n# ---------------------------------------------------------------------------\n\n\nclass TestComplexVersions:\n    \"\"\"Complex version strings with multiple segments.\"\"\"\n\n    @pytest.mark.parametrize(\n        \"spec,version,expected\",\n        [\n            # Pre + post + dev\n            (\">=1.0a1.post1.dev1\", \"1.0a1.post1.dev1\", True),\n            (\">=1.0a1.post1.dev1\", \"1.0a1.post1.dev2\", True),\n            (\">=1.0a1.post1.dev1\", \"1.0a1.post2.dev1\", True),\n            (\">=1.0a1.post1.dev1\", \"1.0a1.post1.dev0\", False),\n            # Post + dev\n            (\">=1.0.post1.dev1\", \"1.0.post1.dev1\", True),\n            (\">=1.0.post1.dev1\", \"1.0.post1.dev2\", True),\n            (\">=1.0.post1.dev1\", \"1.0.post2.dev1\", True),\n            (\">=1.0.post1.dev1\", \"1.0.post1.dev0\", False),\n            # Pre + dev\n            (\">=1.0a1.dev1\", \"1.0a1.dev1\", True),\n            (\">=1.0a1.dev1\", \"1.0a1.dev2\", True),\n            (\">=1.0a1.dev1\", \"1.0a2.dev1\", True),\n            (\">=1.0a1.dev1\", \"1.0a1.dev0\", False),\n        ],\n    )\n    def test_complex_versions(self, spec: str, version: str, expected: bool) -> None:\n        result = _fast_match(Specifier(spec), Version(version))\n        assert result is expected\n\n\n# ---------------------------------------------------------------------------\n# Specifier._spec_version parsing\n# ---------------------------------------------------------------------------\n\n\nclass TestSpecVersionParsing:\n    \"\"\"Ensure _fast_match correctly parses the spec version.\"\"\"\n\n    def test_spec_version_without_wildcard(self) -> None:\n        spec = Specifier(\">=1.0\")\n        sv = spec._spec_version or spec._require_spec_version()\n        assert str(sv) == \"1.0\"\n\n    def test_spec_version_with_wildcard_stripped(self) -> None:\n        spec = Specifier(\">=1.0.*\")\n        sv = spec._get_spec_version()\n        assert str(sv) == \"1.0\"\n\n    def test_spec_version_with_pre(self) -> None:\n        spec = Specifier(\">=1.0a1\")\n        sv = spec._spec_version or spec._require_spec_version()\n        assert sv._pre == (\"a\", 1)\n\n    def test_spec_version_with_post(self) -> None:\n        spec = Specifier(\">=1.0.post1\")\n        sv = spec._spec_version or spec._require_spec_version()\n        assert sv._post == 1\n\n    def test_spec_version_with_dev(self) -> None:\n        spec = Specifier(\">=1.0.dev1\")\n        sv = spec._spec_version or spec._require_spec_version()\n        assert sv._dev == 1\n\n    def test_spec_version_with_epoch(self) -> None:\n        spec = Specifier(\">=1!2.0\")\n        sv = spec._spec_version or spec._require_spec_version()\n        assert sv.epoch == 1\n        assert sv.release == (2, 0)",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 51,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t04_fast_match.py"
+  },
+  "ok": true,
+  "out_chars": 594,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t04_fast_match.py",
+   "old_chars": 425,
+   "new_chars": 433,
+   "old_string": "    @pytest.mark.parametrize(\n        \"spec\",\n        [\">=1.0\", \"<=1.0\", \"==1.0\", \"!=1.0\", \">1.0\", \"<1.0\"],\n    )\n    def test_defers_when_parsed_has_complex_local(self, spec: str) -> None:\n        \"\"\"Local segments of various forms all cause deferral.\"\"\"\n        for local in [\"abc\", \"ubuntu\", \"1.0+abc.def\", \"1!1.0+local\"]:\n            result = _fast_match(Specifier(spec), Version(local))\n            assert result is None",
+   "new_string": "    @pytest.mark.parametrize(\n        \"spec\",\n        [\">=1.0\", \"<=1.0\", \"==1.0\", \"!=1.0\", \">1.0\", \"<1.0\"],\n    )\n    def test_defers_when_parsed_has_complex_local(self, spec: str) -> None:\n        \"\"\"Local segments of various forms all cause deferral.\"\"\"\n        for local in [\"1.0+abc\", \"1.0+ubuntu\", \"1.0+abc.def\", \"1!1.0+local\"]:\n            result = _fast_match(Specifier(spec), Version(local))\n            assert result is None",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 48,
+  "truncated": 0
+ },
+ {
+  "step": 17,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t04_fast_match.py"
+  },
+  "ok": true,
+  "out_chars": 357,
+  "truncated": 0
+ },
+ {
+  "step": 18,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t04_fast_match.py",
+   "old_chars": 42,
+   "new_chars": 43,
+   "old_string": "            (\">=1.0a1\", \"1.0.dev0\", True),",
+   "new_string": "            (\">=1.0a1\", \"1.0.dev0\", False),",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 48,
+  "truncated": 0
+ }
+]

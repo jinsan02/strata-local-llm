@@ -1,0 +1,1 @@
+수정을 완료했습니다. `src/packaging/specifiers.py`의 `SpecifierSet` 클래스에 `bounds()` 메서드를 추가하고, 접두사 다음 버전을 계산하는 `_next_prefix()` 유틸리티 함수를 구현했습니다. 지정된 모든 연산자 매핑, 경계 병합 로직(최댓값/최솟값 및 동점 시 `inclusive=False` 우선), `===` 예외 처리, 빈 `SpecifierSet` 반환 조건을 정확히 반영하였습니다.

@@ -1,0 +1,328 @@
+[
+ {
+  "step": 0,
+  "tool": "read_file",
+  "args": {
+   "end_line": 100,
+   "path": "src/flask/scaffold.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 4334,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/flask/scaffold.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 126,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "end_line": 920,
+   "path": "src/flask/scaffold.py",
+   "start_line": 810
+  },
+  "ok": true,
+  "out_chars": 4089,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "find_package_path"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/flask/**/*.py",
+   "pattern": "find_package\\("
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "end_line": 130,
+   "path": "src/flask/scaffold.py",
+   "start_line": 110
+  },
+  "ok": true,
+  "out_chars": 1176,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/flask/**/*.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*test*.py"
+  },
+  "ok": true,
+  "out_chars": 47,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 728,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/*.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_*.py"
+  },
+  "ok": true,
+  "out_chars": 1116,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/flask/**/*.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/flask/**/*.py",
+   "pattern": "_find_package_path"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "grep",
+  "args": {
+   "path_glob": "**/*.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 364,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "read_file",
+  "args": {
+   "end_line": 660,
+   "path": "src/flask/app.py",
+   "start_line": 635
+  },
+  "ok": true,
+  "out_chars": 1402,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "read_file",
+  "args": {
+   "end_line": 570,
+   "path": "src/flask/helpers.py",
+   "start_line": 560
+  },
+  "ok": true,
+  "out_chars": 383,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "auto_find_instance_path"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "instance_path"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "find_package"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "prefix.*package_path|package_path.*prefix"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/flask/**/*.py",
+   "pattern": "sys\\.prefix"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "edit_file",
+  "args": {
+   "path": "src/flask/scaffold.py",
+   "old_chars": 618,
+   "new_chars": 1070,
+   "old_string": "def find_package(import_name: str):\n    \"\"\"Find the prefix that a package is installed under, and the path\n    that it would be imported from.\n\n    The prefix is the directory containing the standard directory\n    hierarchy (lib, bin, etc.). If the package is not installed to the\n    system (:attr:`sys.prefix`) or a virtualenv (``site-packages``),\n    ``None`` is returned.\n\n    The path is the entry in :attr:`sys.path` that contains the package\n    for import. If the package is not installed, it's assumed that the\n    package was imported from the current working directory.\n    \"\"\"\n    raise NotImplementedError",
+   "new_string": "def find_package(import_name: str):\n    \"\"\"Find the prefix that a package is installed under, and the path\n    that it would be imported from.\n\n    The prefix is the directory containing the standard directory\n    hierarchy (lib, bin, etc.). If the package is not installed to the\n    system (:attr:`sys.prefix`) or a virtualenv (``site-packages``),\n    ``None`` is returned.\n\n    The path is the entry in :attr:`sys.path` that contains the package\n    for import. If the package is not installed, it's assumed that the\n    package was imported from the current working directory.\n    \"\"\"\n\n    def _inside_dir(link: str, directory: str) -> bool:\n        \"\"\"Check whether the path is linked to something inside that\n        directory.\n        \"\"\"\n        link = os.path.abspath(link)\n        directory = os.path.abspath(directory)\n        return link.startswith(directory + os.sep) or link == directory\n\n    app_root = _find_package_path(import_name)\n    prefix = sys.prefix\n\n    if _inside_dir(app_root, prefix):\n        return prefix, app_root\n    return None, app_root",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 39,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "read_file",
+  "args": {
+   "end_line": 920,
+   "path": "src/flask/scaffold.py",
+   "start_line": 883
+  },
+  "ok": true,
+  "out_chars": 1266,
+  "truncated": 0
+ },
+ {
+  "step": 17,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "auto_find_instance_path"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ },
+ {
+  "step": 18,
+  "tool": "grep",
+  "args": {
+   "path_glob": "tests/**/*.py",
+   "pattern": "instance"
+  },
+  "ok": true,
+  "out_chars": 7,
+  "truncated": 0
+ }
+]

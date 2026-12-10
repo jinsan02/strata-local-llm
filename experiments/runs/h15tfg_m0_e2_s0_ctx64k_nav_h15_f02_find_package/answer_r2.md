@@ -1,0 +1,1 @@
+수정 완료: `src/flask/scaffold.py`의 `find_package` 함수를 구현했습니다. `_find_package_path`를 호출해 패키지의 실제 위치(`package_path`)를 구하고, `sys.prefix`와 `site-packages` 디렉토리 경로를 비교해 시스템/가상환경 설치 여부(`prefix`)를 판별한 뒤 `(prefix, package_path)` 튜플을 반환하도록 작성했습니다.

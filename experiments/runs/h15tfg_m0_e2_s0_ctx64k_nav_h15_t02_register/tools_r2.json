@@ -1,0 +1,273 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/flask/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 75,
+  "truncated": 0
+ },
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/**/*.py"
+  },
+  "ok": true,
+  "out_chars": 728,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "list_files",
+  "args": {
+   "pattern": "src/flask/*.py"
+  },
+  "ok": true,
+  "out_chars": 474,
+  "truncated": 0
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/blueprints.py"
+  },
+  "ok": true,
+  "out_chars": 19127,
+  "truncated": 7127
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "end_line": 350,
+   "path": "src/flask/blueprints.py",
+   "start_line": 250
+  },
+  "ok": true,
+  "out_chars": 4906,
+  "truncated": 0
+ },
+ {
+  "step": 4,
+  "tool": "read_file",
+  "args": {
+   "end_line": 420,
+   "path": "src/flask/blueprints.py",
+   "start_line": 350
+  },
+  "ok": true,
+  "out_chars": 3422,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "end_line": 621,
+   "path": "src/flask/blueprints.py",
+   "start_line": 420
+  },
+  "ok": true,
+  "out_chars": 8762,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "read_file",
+  "args": {
+   "path": "src/flask/scaffold.py"
+  },
+  "ok": true,
+  "out_chars": 18152,
+  "truncated": 6152
+ },
+ {
+  "step": 6,
+  "tool": "read_file",
+  "args": {
+   "end_line": 200,
+   "path": "src/flask/app.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 9775,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "grep",
+  "args": {
+   "pattern": "def register_blueprint",
+   "path_glob": "src/flask/app.py"
+  },
+  "ok": true,
+  "out_chars": 105,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "read_file",
+  "args": {
+   "end_line": 1100,
+   "path": "src/flask/app.py",
+   "start_line": 985
+  },
+  "ok": true,
+  "out_chars": 5397,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "list_files",
+  "args": {
+   "pattern": "tests/test_*.py"
+  },
+  "ok": true,
+  "out_chars": 1116,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "read_file",
+  "args": {
+   "end_line": 100,
+   "path": "tests/test_blueprints.py",
+   "start_line": 1
+  },
+  "ok": true,
+  "out_chars": 3399,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "grep",
+  "args": {
+   "path_glob": "src/flask/scaffold.py",
+   "pattern": "def register_error_handler"
+  },
+  "ok": true,
+  "out_chars": 58,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "read_file",
+  "args": {
+   "end_line": 350,
+   "path": "src/flask/scaffold.py",
+   "start_line": 250
+  },
+  "ok": true,
+  "out_chars": 4280,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t02_register.py",
+   "old_chars": 0,
+   "new_chars": 0,
+   "old_string": "",
+   "new_string": "",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 47,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t02_register.py",
+   "old_chars": 1,
+   "new_chars": 17044,
+   "old_string": "\n",
+   "new_string": "import pytest\nimport flask\nfrom flask import Blueprint, Flask\n\n\n# ---------------------------------------------------------------------------\n# 1. Basic registration – name is recorded in app.blueprints\n# ---------------------------------------------------------------------------\n\ndef test_register_basic_name():\n    app = Flask(__name__)\n    bp = Blueprint(\"mybp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    assert \"mybp\" in app.blueprints\n    assert app.blueprints[\"mybp\"] is bp\n\n\ndef test_register_creates_view_function_entry():\n    app = Flask(__name__)\n    bp = Blueprint(\"mybp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    assert \"mybp.index\" in app.view_functions\n\n\n# ---------------------------------------------------------------------------\n# 2. Duplicate-name registration raises ValueError\n# ---------------------------------------------------------------------------\n\ndef test_register_duplicate_name_raises():\n    app = Flask(__name__)\n    bp1 = Blueprint(\"bp\", __name__)\n    bp2 = Blueprint(\"bp2\", __name__)\n\n    app.register_blueprint(bp1)\n    with pytest.raises(ValueError, match=\"already registered\"):\n        app.register_blueprint(bp2, name=\"bp\")\n\n\ndef test_register_same_blueprint_twice_same_name_raises():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp)\n    with pytest.raises(ValueError, match=\"already registered\"):\n        app.register_blueprint(bp)\n\n\ndef test_register_same_blueprint_twice_different_name_succeeds():\n    \"\"\"A blueprint can be registered multiple times with different names.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, name=\"bp1\")\n    app.register_blueprint(bp, name=\"bp2\")\n    assert \"bp1\" in app.blueprints\n    assert \"bp2\" in app.blueprints\n\n\n# ---------------------------------------------------------------------------\n# 3. name_prefix option\n# ---------------------------------------------------------------------------\n\ndef test_register_name_prefix():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, name_prefix=\"admin\")\n    assert \"admin.bp\" in app.blueprints\n    assert \"admin.bp.index\" in app.view_functions\n\n\ndef test_register_name_prefix_with_custom_name():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp, name_prefix=\"admin\", name=\"dashboard\")\n    assert \"admin.dashboard\" in app.blueprints\n\n\ndef test_register_name_prefix_empty():\n    \"\"\"name_prefix='' should not add a leading dot.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp, name_prefix=\"\")\n    assert \"bp\" in app.blueprints\n\n\ndef test_register_name_prefix_with_trailing_dot():\n    \"\"\"name_prefix ending with '.' should not produce double dots.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp, name_prefix=\"admin.\")\n    assert \"admin.bp\" in app.blueprints\n\n\n# ---------------------------------------------------------------------------\n# 4. Custom name option\n# ---------------------------------------------------------------------------\n\ndef test_register_custom_name():\n    app = Flask(__name__)\n    bp = Blueprint(\"original\", __name__)\n\n    app.register_blueprint(bp, name=\"renamed\")\n    assert \"renamed\" in app.blueprints\n    assert \"original\" not in app.blueprints\n\n\n# ---------------------------------------------------------------------------\n# 5. url_prefix option\n# ---------------------------------------------------------------------------\n\ndef test_register_url_prefix():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, url_prefix=\"/api\")\n    with app.test_client() as c:\n        rv = c.get(\"/api/\")\n        assert rv.status_code == 200\n\n\ndef test_register_url_prefix_overrides_blueprint_default():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=\"/old\")\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, url_prefix=\"/new\")\n    with app.test_client() as c:\n        rv = c.get(\"/new/\")\n        assert rv.status_code == 200\n        rv = c.get(\"/old/\")\n        assert rv.status_code == 404\n\n\n# ---------------------------------------------------------------------------\n# 6. subdomain option\n# ---------------------------------------------------------------------------\n\ndef test_register_subdomain():\n    app = Flask(__name__)\n    app.config[\"SERVER_NAME\"] = \"example.com\"\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, subdomain=\"api\")\n    with app.test_client() as c:\n        rv = c.get(\"/\", subdomain=\"api\")\n        assert rv.status_code == 200\n\n\ndef test_register_subdomain_overrides_blueprint_default():\n    app = Flask(__name__)\n    app.config[\"SERVER_NAME\"] = \"example.com\"\n    bp = Blueprint(\"bp\", __name__, subdomain=\"old\")\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, subdomain=\"new\")\n    with app.test_client() as c:\n        rv = c.get(\"/\", subdomain=\"new\")\n        assert rv.status_code == 200\n        rv = c.get(\"/\", subdomain=\"old\")\n        assert rv.status_code == 404\n\n\n# ---------------------------------------------------------------------------\n# 7. url_defaults option\n# ---------------------------------------------------------------------------\n\ndef test_register_url_defaults():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/page\")\n    def page(version=\"v1\"):\n        return version\n\n    app.register_blueprint(bp, url_defaults={\"version\": \"v2\"})\n    with app.test_client() as c:\n        rv = c.get(\"/page\")\n        assert rv.data == b\"v2\"\n\n\n# ---------------------------------------------------------------------------\n# 8. first_registration flag – deferred functions called once\n# ---------------------------------------------------------------------------\n\ndef test_record_called_on_first_registration():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    called = []\n\n    @bp.record\n    def record_callback(state):\n        called.append(True)\n\n    app.register_blueprint(bp)\n    assert len(called) == 1\n\n\ndef test_record_called_on_each_registration_of_same_blueprint():\n    \"\"\"When the same blueprint is registered under different names,\n    record is called for each registration.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    called = []\n\n    @bp.record\n    def record_callback(state):\n        called.append(True)\n\n    app.register_blueprint(bp, name=\"bp1\")\n    app.register_blueprint(bp, name=\"bp2\")\n    assert len(called) == 2\n\n\n# ---------------------------------------------------------------------------\n# 9. record_once – called only on first registration\n# ---------------------------------------------------------------------------\n\ndef test_record_once_called_once():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    called = []\n\n    @bp.record_once\n    def record_callback(state):\n        called.append(True)\n\n    app.register_blueprint(bp, name=\"bp1\")\n    app.register_blueprint(bp, name=\"bp2\")\n    assert len(called) == 1\n\n\n# ---------------------------------------------------------------------------\n# 10. _got_registered_once flag\n# ---------------------------------------------------------------------------\n\ndef test_got_registered_once_flag():\n    bp = Blueprint(\"bp\", __name__)\n    assert bp._got_registered_once is False\n\n    app = Flask(__name__)\n    app.register_blueprint(bp)\n    assert bp._got_registered_once is True\n\n\n# ---------------------------------------------------------------------------\n# 11. Static folder – static route added\n# ---------------------------------------------------------------------------\n\ndef test_register_with_static_folder():\n    import os\n    import tempfile\n\n    tmpdir = tempfile.mkdtemp()\n    static_dir = os.path.join(tmpdir, \"static\")\n    os.makedirs(static_dir)\n    with open(os.path.join(static_dir, \"test.txt\"), \"w\") as f:\n        f.write(\"static content\")\n\n    app = Flask(__name__, static_folder=static_dir)\n    bp = Blueprint(\"bp\", __name__, static_folder=static_dir)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, url_prefix=\"/bp\")\n    with app.test_client() as c:\n        rv = c.get(\"/bp/static/test.txt\")\n        assert rv.status_code == 200\n        assert rv.data == b\"static content\"\n\n\ndef test_register_without_static_folder_no_static_route():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/bp/static/test.txt\")\n        assert rv.status_code == 404\n\n\n# ---------------------------------------------------------------------------\n# 12. before_app_request / after_app_request / teardown_app_request\n# ---------------------------------------------------------------------------\n\ndef test_before_app_request_executed():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    order = []\n\n    @bp.before_app_request\n    def bp_before():\n        order.append(\"bp_before\")\n\n    @bp.route(\"/\")\n    def index():\n        order.append(\"view\")\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        c.get(\"/\")\n    assert order == [\"bp_before\", \"view\"]\n\n\ndef test_after_app_request_executed():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    order = []\n\n    @bp.after_app_request\n    def bp_after(response):\n        order.append(\"bp_after\")\n        return response\n\n    @bp.route(\"/\")\n    def index():\n        order.append(\"view\")\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        c.get(\"/\")\n    assert \"bp_after\" in order\n\n\n# ---------------------------------------------------------------------------\n# 13. error_handler_spec – error handlers merged\n# ---------------------------------------------------------------------------\n\ndef test_error_handler_registered():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.errorhandler(404)\n    def not_found(e):\n        return \"bp 404\", 404\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/nonexistent\")\n        assert rv.status_code == 404\n        assert rv.data == b\"bp 404\"\n\n\n# ---------------------------------------------------------------------------\n# 14. Nested blueprints – registered with correct name prefix\n# ---------------------------------------------------------------------------\n\ndef test_nested_blueprint_name():\n    app = Flask(__name__)\n    parent = Blueprint(\"parent\", __name__)\n    child = Blueprint(\"child\", __name__)\n\n    @child.route(\"/\")\n    def child_index():\n        return \"child\"\n\n    @parent.route(\"/\")\n    def parent_index():\n        return \"parent\"\n\n    parent.register_blueprint(child)\n    app.register_blueprint(parent)\n\n    assert \"parent.child\" in app.blueprints\n    assert \"parent.child.child_index\" in app.view_functions\n\n\ndef test_nested_blueprint_url_prefix_merged():\n    app = Flask(__name__)\n    parent = Blueprint(\"parent\", __name__, url_prefix=\"/p\")\n    child = Blueprint(\"child\", __name__, url_prefix=\"/c\")\n\n    @child.route(\"/\")\n    def child_index():\n        return \"child\"\n\n    parent.register_blueprint(child)\n    app.register_blueprint(parent)\n\n    with app.test_client() as c:\n        rv = c.get(\"/p/c/\")\n        assert rv.status_code == 200\n\n\ndef test_nested_blueprint_override_url_prefix():\n    app = Flask(__name__)\n    parent = Blueprint(\"parent\", __name__)\n    child = Blueprint(\"child\", __name__, url_prefix=\"/original\")\n\n    @child.route(\"/\")\n    def child_index():\n        return \"child\"\n\n    parent.register_blueprint(child, url_prefix=\"/overridden\")\n    app.register_blueprint(parent)\n\n    with app.test_client() as c:\n        rv = c.get(\"/overridden/\")\n        assert rv.status_code == 200\n\n\ndef test_nested_blueprint_subdomain_combined():\n    app = Flask(__name__)\n    app.config[\"SERVER_NAME\"] = \"example.com\"\n    parent = Blueprint(\"parent\", __name__, subdomain=\"parent\")\n    child = Blueprint(\"child\", __name__, subdomain=\"child\")\n\n    @child.route(\"/\")\n    def child_index():\n        return \"child\"\n\n    parent.register_blueprint(child)\n    app.register_blueprint(parent)\n\n    with app.test_client() as c:\n        rv = c.get(\"/\", subdomain=\"child.parent\")\n        assert rv.status_code == 200\n\n\n# ---------------------------------------------------------------------------\n# 15. CLI commands – registered correctly\n# ---------------------------------------------------------------------------\n\ndef test_cli_commands_registered():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.cli.command(\"test-cmd\")\n    def test_cmd():\n        pass\n\n    app.register_blueprint(bp)\n    assert \"test-cmd\" in app.cli.commands\n\n\ndef test_cli_commands_with_cli_group():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.cli.command(\"test-cmd\")\n    def test_cmd():\n        pass\n\n    app.register_blueprint(bp, cli_group=\"mygroup\")\n    assert \"mygroup\" in app.cli.commands\n\n\ndef test_cli_commands_with_cli_group_none():\n    \"\"\"cli_group=None merges commands directly into app.cli.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.cli.command(\"test-cmd\")\n    def test_cmd():\n        pass\n\n    app.register_blueprint(bp, cli_group=None)\n    assert \"test-cmd\" in app.cli.commands\n\n\n# ---------------------------------------------------------------------------\n# 16. BlueprintSetupState – correct attributes\n# ---------------------------------------------------------------------------\n\ndef test_setup_state_attributes():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=\"/bp\", subdomain=\"bp.example\")\n    captured = []\n\n    @bp.record\n    def capture_state(state):\n        captured.append(state)\n\n    app.register_blueprint(bp, url_prefix=\"/custom\", subdomain=\"custom.example\")\n    assert len(captured) == 1\n    state = captured[0]\n    assert state.app is app\n    assert state.blueprint is bp\n    assert state.url_prefix == \"/custom\"\n    assert state.subdomain == \"custom.example\"\n    assert state.name == \"bp\"\n    assert state.name_prefix == \"\"\n\n\ndef test_setup_state_name_option():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    captured = []\n\n    @bp.record\n    def capture_state(state):\n        captured.append(state)\n\n    app.register_blueprint(bp, name=\"renamed\")\n    state = captured[0]\n    assert state.name == \"renamed\"\n\n\ndef test_setup_state_name_prefix():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    captured = []\n\n    @bp.record\n    def capture_state(state):\n        captured.append(state)\n\n    app.register_blueprint(bp, name_prefix=\"admin.\")\n    state = captured[0]\n    assert state.name == \"bp\"\n    assert state.name_prefix == \"admin.\"\n\n\n# ---------------------------------------------------------------------------\n# 17. Edge cases\n# ---------------------------------------------------------------------------\n\ndef test_register_empty_url_prefix():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=\"\")\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/\")\n        assert rv.status_code == 200\n\n\ndef test_register_url_prefix_with_trailing_slash():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=\"/bp/\")\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/bp/\")\n        assert rv.status_code == 200\n\n\ndef test_register_url_prefix_none():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=None)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/\")\n        assert rv.status_code == 200\n\n\ndef test_blueprint_in_app_blueprints_values():\n    \"\"\"app.blueprints.values() should contain the blueprint.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    app.register_blueprint(bp)\n    assert bp in app.blueprints.values()\n\n\ndef test_blueprint_order_preserved():\n    \"\"\"Blueprints should appear in app.blueprints in registration order.\"\"\"\n    app = Flask(__name__)\n    bp1 = Blueprint(\"bp1\", __name__)\n    bp2 = Blueprint(\"bp2\", __name__)\n    bp3 = Blueprint(\"bp3\", __name__)\n\n    app.register_blueprint(bp1)\n    app.register_blueprint(bp2)\n    app.register_blueprint(bp3)\n\n    assert list(app.blueprints.keys()) == [\"bp1\", \"bp2\", \"bp3\"]\n",
+   "how": "none"
+  },
+  "ok": false,
+  "out_chars": 120,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_h15_t02_register.py"
+  },
+  "ok": true,
+  "out_chars": 0,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t02_register.py",
+   "old_chars": 0,
+   "new_chars": 17044,
+   "old_string": "",
+   "new_string": "import pytest\nimport flask\nfrom flask import Blueprint, Flask\n\n\n# ---------------------------------------------------------------------------\n# 1. Basic registration – name is recorded in app.blueprints\n# ---------------------------------------------------------------------------\n\ndef test_register_basic_name():\n    app = Flask(__name__)\n    bp = Blueprint(\"mybp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    assert \"mybp\" in app.blueprints\n    assert app.blueprints[\"mybp\"] is bp\n\n\ndef test_register_creates_view_function_entry():\n    app = Flask(__name__)\n    bp = Blueprint(\"mybp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    assert \"mybp.index\" in app.view_functions\n\n\n# ---------------------------------------------------------------------------\n# 2. Duplicate-name registration raises ValueError\n# ---------------------------------------------------------------------------\n\ndef test_register_duplicate_name_raises():\n    app = Flask(__name__)\n    bp1 = Blueprint(\"bp\", __name__)\n    bp2 = Blueprint(\"bp2\", __name__)\n\n    app.register_blueprint(bp1)\n    with pytest.raises(ValueError, match=\"already registered\"):\n        app.register_blueprint(bp2, name=\"bp\")\n\n\ndef test_register_same_blueprint_twice_same_name_raises():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp)\n    with pytest.raises(ValueError, match=\"already registered\"):\n        app.register_blueprint(bp)\n\n\ndef test_register_same_blueprint_twice_different_name_succeeds():\n    \"\"\"A blueprint can be registered multiple times with different names.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, name=\"bp1\")\n    app.register_blueprint(bp, name=\"bp2\")\n    assert \"bp1\" in app.blueprints\n    assert \"bp2\" in app.blueprints\n\n\n# ---------------------------------------------------------------------------\n# 3. name_prefix option\n# ---------------------------------------------------------------------------\n\ndef test_register_name_prefix():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, name_prefix=\"admin\")\n    assert \"admin.bp\" in app.blueprints\n    assert \"admin.bp.index\" in app.view_functions\n\n\ndef test_register_name_prefix_with_custom_name():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp, name_prefix=\"admin\", name=\"dashboard\")\n    assert \"admin.dashboard\" in app.blueprints\n\n\ndef test_register_name_prefix_empty():\n    \"\"\"name_prefix='' should not add a leading dot.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp, name_prefix=\"\")\n    assert \"bp\" in app.blueprints\n\n\ndef test_register_name_prefix_with_trailing_dot():\n    \"\"\"name_prefix ending with '.' should not produce double dots.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp, name_prefix=\"admin.\")\n    assert \"admin.bp\" in app.blueprints\n\n\n# ---------------------------------------------------------------------------\n# 4. Custom name option\n# ---------------------------------------------------------------------------\n\ndef test_register_custom_name():\n    app = Flask(__name__)\n    bp = Blueprint(\"original\", __name__)\n\n    app.register_blueprint(bp, name=\"renamed\")\n    assert \"renamed\" in app.blueprints\n    assert \"original\" not in app.blueprints\n\n\n# ---------------------------------------------------------------------------\n# 5. url_prefix option\n# ---------------------------------------------------------------------------\n\ndef test_register_url_prefix():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, url_prefix=\"/api\")\n    with app.test_client() as c:\n        rv = c.get(\"/api/\")\n        assert rv.status_code == 200\n\n\ndef test_register_url_prefix_overrides_blueprint_default():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=\"/old\")\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, url_prefix=\"/new\")\n    with app.test_client() as c:\n        rv = c.get(\"/new/\")\n        assert rv.status_code == 200\n        rv = c.get(\"/old/\")\n        assert rv.status_code == 404\n\n\n# ---------------------------------------------------------------------------\n# 6. subdomain option\n# ---------------------------------------------------------------------------\n\ndef test_register_subdomain():\n    app = Flask(__name__)\n    app.config[\"SERVER_NAME\"] = \"example.com\"\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, subdomain=\"api\")\n    with app.test_client() as c:\n        rv = c.get(\"/\", subdomain=\"api\")\n        assert rv.status_code == 200\n\n\ndef test_register_subdomain_overrides_blueprint_default():\n    app = Flask(__name__)\n    app.config[\"SERVER_NAME\"] = \"example.com\"\n    bp = Blueprint(\"bp\", __name__, subdomain=\"old\")\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, subdomain=\"new\")\n    with app.test_client() as c:\n        rv = c.get(\"/\", subdomain=\"new\")\n        assert rv.status_code == 200\n        rv = c.get(\"/\", subdomain=\"old\")\n        assert rv.status_code == 404\n\n\n# ---------------------------------------------------------------------------\n# 7. url_defaults option\n# ---------------------------------------------------------------------------\n\ndef test_register_url_defaults():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/page\")\n    def page(version=\"v1\"):\n        return version\n\n    app.register_blueprint(bp, url_defaults={\"version\": \"v2\"})\n    with app.test_client() as c:\n        rv = c.get(\"/page\")\n        assert rv.data == b\"v2\"\n\n\n# ---------------------------------------------------------------------------\n# 8. first_registration flag – deferred functions called once\n# ---------------------------------------------------------------------------\n\ndef test_record_called_on_first_registration():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    called = []\n\n    @bp.record\n    def record_callback(state):\n        called.append(True)\n\n    app.register_blueprint(bp)\n    assert len(called) == 1\n\n\ndef test_record_called_on_each_registration_of_same_blueprint():\n    \"\"\"When the same blueprint is registered under different names,\n    record is called for each registration.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    called = []\n\n    @bp.record\n    def record_callback(state):\n        called.append(True)\n\n    app.register_blueprint(bp, name=\"bp1\")\n    app.register_blueprint(bp, name=\"bp2\")\n    assert len(called) == 2\n\n\n# ---------------------------------------------------------------------------\n# 9. record_once – called only on first registration\n# ---------------------------------------------------------------------------\n\ndef test_record_once_called_once():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    called = []\n\n    @bp.record_once\n    def record_callback(state):\n        called.append(True)\n\n    app.register_blueprint(bp, name=\"bp1\")\n    app.register_blueprint(bp, name=\"bp2\")\n    assert len(called) == 1\n\n\n# ---------------------------------------------------------------------------\n# 10. _got_registered_once flag\n# ---------------------------------------------------------------------------\n\ndef test_got_registered_once_flag():\n    bp = Blueprint(\"bp\", __name__)\n    assert bp._got_registered_once is False\n\n    app = Flask(__name__)\n    app.register_blueprint(bp)\n    assert bp._got_registered_once is True\n\n\n# ---------------------------------------------------------------------------\n# 11. Static folder – static route added\n# ---------------------------------------------------------------------------\n\ndef test_register_with_static_folder():\n    import os\n    import tempfile\n\n    tmpdir = tempfile.mkdtemp()\n    static_dir = os.path.join(tmpdir, \"static\")\n    os.makedirs(static_dir)\n    with open(os.path.join(static_dir, \"test.txt\"), \"w\") as f:\n        f.write(\"static content\")\n\n    app = Flask(__name__, static_folder=static_dir)\n    bp = Blueprint(\"bp\", __name__, static_folder=static_dir)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, url_prefix=\"/bp\")\n    with app.test_client() as c:\n        rv = c.get(\"/bp/static/test.txt\")\n        assert rv.status_code == 200\n        assert rv.data == b\"static content\"\n\n\ndef test_register_without_static_folder_no_static_route():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/bp/static/test.txt\")\n        assert rv.status_code == 404\n\n\n# ---------------------------------------------------------------------------\n# 12. before_app_request / after_app_request / teardown_app_request\n# ---------------------------------------------------------------------------\n\ndef test_before_app_request_executed():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    order = []\n\n    @bp.before_app_request\n    def bp_before():\n        order.append(\"bp_before\")\n\n    @bp.route(\"/\")\n    def index():\n        order.append(\"view\")\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        c.get(\"/\")\n    assert order == [\"bp_before\", \"view\"]\n\n\ndef test_after_app_request_executed():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    order = []\n\n    @bp.after_app_request\n    def bp_after(response):\n        order.append(\"bp_after\")\n        return response\n\n    @bp.route(\"/\")\n    def index():\n        order.append(\"view\")\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        c.get(\"/\")\n    assert \"bp_after\" in order\n\n\n# ---------------------------------------------------------------------------\n# 13. error_handler_spec – error handlers merged\n# ---------------------------------------------------------------------------\n\ndef test_error_handler_registered():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.errorhandler(404)\n    def not_found(e):\n        return \"bp 404\", 404\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/nonexistent\")\n        assert rv.status_code == 404\n        assert rv.data == b\"bp 404\"\n\n\n# ---------------------------------------------------------------------------\n# 14. Nested blueprints – registered with correct name prefix\n# ---------------------------------------------------------------------------\n\ndef test_nested_blueprint_name():\n    app = Flask(__name__)\n    parent = Blueprint(\"parent\", __name__)\n    child = Blueprint(\"child\", __name__)\n\n    @child.route(\"/\")\n    def child_index():\n        return \"child\"\n\n    @parent.route(\"/\")\n    def parent_index():\n        return \"parent\"\n\n    parent.register_blueprint(child)\n    app.register_blueprint(parent)\n\n    assert \"parent.child\" in app.blueprints\n    assert \"parent.child.child_index\" in app.view_functions\n\n\ndef test_nested_blueprint_url_prefix_merged():\n    app = Flask(__name__)\n    parent = Blueprint(\"parent\", __name__, url_prefix=\"/p\")\n    child = Blueprint(\"child\", __name__, url_prefix=\"/c\")\n\n    @child.route(\"/\")\n    def child_index():\n        return \"child\"\n\n    parent.register_blueprint(child)\n    app.register_blueprint(parent)\n\n    with app.test_client() as c:\n        rv = c.get(\"/p/c/\")\n        assert rv.status_code == 200\n\n\ndef test_nested_blueprint_override_url_prefix():\n    app = Flask(__name__)\n    parent = Blueprint(\"parent\", __name__)\n    child = Blueprint(\"child\", __name__, url_prefix=\"/original\")\n\n    @child.route(\"/\")\n    def child_index():\n        return \"child\"\n\n    parent.register_blueprint(child, url_prefix=\"/overridden\")\n    app.register_blueprint(parent)\n\n    with app.test_client() as c:\n        rv = c.get(\"/overridden/\")\n        assert rv.status_code == 200\n\n\ndef test_nested_blueprint_subdomain_combined():\n    app = Flask(__name__)\n    app.config[\"SERVER_NAME\"] = \"example.com\"\n    parent = Blueprint(\"parent\", __name__, subdomain=\"parent\")\n    child = Blueprint(\"child\", __name__, subdomain=\"child\")\n\n    @child.route(\"/\")\n    def child_index():\n        return \"child\"\n\n    parent.register_blueprint(child)\n    app.register_blueprint(parent)\n\n    with app.test_client() as c:\n        rv = c.get(\"/\", subdomain=\"child.parent\")\n        assert rv.status_code == 200\n\n\n# ---------------------------------------------------------------------------\n# 15. CLI commands – registered correctly\n# ---------------------------------------------------------------------------\n\ndef test_cli_commands_registered():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.cli.command(\"test-cmd\")\n    def test_cmd():\n        pass\n\n    app.register_blueprint(bp)\n    assert \"test-cmd\" in app.cli.commands\n\n\ndef test_cli_commands_with_cli_group():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.cli.command(\"test-cmd\")\n    def test_cmd():\n        pass\n\n    app.register_blueprint(bp, cli_group=\"mygroup\")\n    assert \"mygroup\" in app.cli.commands\n\n\ndef test_cli_commands_with_cli_group_none():\n    \"\"\"cli_group=None merges commands directly into app.cli.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    @bp.cli.command(\"test-cmd\")\n    def test_cmd():\n        pass\n\n    app.register_blueprint(bp, cli_group=None)\n    assert \"test-cmd\" in app.cli.commands\n\n\n# ---------------------------------------------------------------------------\n# 16. BlueprintSetupState – correct attributes\n# ---------------------------------------------------------------------------\n\ndef test_setup_state_attributes():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=\"/bp\", subdomain=\"bp.example\")\n    captured = []\n\n    @bp.record\n    def capture_state(state):\n        captured.append(state)\n\n    app.register_blueprint(bp, url_prefix=\"/custom\", subdomain=\"custom.example\")\n    assert len(captured) == 1\n    state = captured[0]\n    assert state.app is app\n    assert state.blueprint is bp\n    assert state.url_prefix == \"/custom\"\n    assert state.subdomain == \"custom.example\"\n    assert state.name == \"bp\"\n    assert state.name_prefix == \"\"\n\n\ndef test_setup_state_name_option():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    captured = []\n\n    @bp.record\n    def capture_state(state):\n        captured.append(state)\n\n    app.register_blueprint(bp, name=\"renamed\")\n    state = captured[0]\n    assert state.name == \"renamed\"\n\n\ndef test_setup_state_name_prefix():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    captured = []\n\n    @bp.record\n    def capture_state(state):\n        captured.append(state)\n\n    app.register_blueprint(bp, name_prefix=\"admin.\")\n    state = captured[0]\n    assert state.name == \"bp\"\n    assert state.name_prefix == \"admin.\"\n\n\n# ---------------------------------------------------------------------------\n# 17. Edge cases\n# ---------------------------------------------------------------------------\n\ndef test_register_empty_url_prefix():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=\"\")\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/\")\n        assert rv.status_code == 200\n\n\ndef test_register_url_prefix_with_trailing_slash():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=\"/bp/\")\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/bp/\")\n        assert rv.status_code == 200\n\n\ndef test_register_url_prefix_none():\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__, url_prefix=None)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp)\n    with app.test_client() as c:\n        rv = c.get(\"/\")\n        assert rv.status_code == 200\n\n\ndef test_blueprint_in_app_blueprints_values():\n    \"\"\"app.blueprints.values() should contain the blueprint.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n    app.register_blueprint(bp)\n    assert bp in app.blueprints.values()\n\n\ndef test_blueprint_order_preserved():\n    \"\"\"Blueprints should appear in app.blueprints in registration order.\"\"\"\n    app = Flask(__name__)\n    bp1 = Blueprint(\"bp1\", __name__)\n    bp2 = Blueprint(\"bp2\", __name__)\n    bp3 = Blueprint(\"bp3\", __name__)\n\n    app.register_blueprint(bp1)\n    app.register_blueprint(bp2)\n    app.register_blueprint(bp3)\n\n    assert list(app.blueprints.keys()) == [\"bp1\", \"bp2\", \"bp3\"]\n",
+   "how": "none"
+  },
+  "ok": true,
+  "out_chars": 49,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t02_register.py"
+  },
+  "ok": true,
+  "out_chars": 518,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t02_register.py",
+   "old_chars": 275,
+   "new_chars": 300,
+   "old_string": "def test_register_name_prefix_with_trailing_dot():\n    \"\"\"name_prefix ending with '.' should not produce double dots.\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp, name_prefix=\"admin.\")\n    assert \"admin.bp\" in app.blueprints",
+   "new_string": "def test_register_name_prefix_with_trailing_dot():\n    \"\"\"name_prefix ending with '.' produces double dots (lstrip only strips leading dots).\"\"\"\n    app = Flask(__name__)\n    bp = Blueprint(\"bp\", __name__)\n\n    app.register_blueprint(bp, name_prefix=\"admin.\")\n    assert \"admin..bp\" in app.blueprints",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 46,
+  "truncated": 0
+ },
+ {
+  "step": 17,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t02_register.py"
+  },
+  "ok": true,
+  "out_chars": 1634,
+  "truncated": 0
+ },
+ {
+  "step": 18,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t02_register.py",
+   "old_chars": 656,
+   "new_chars": 686,
+   "old_string": "def test_register_with_static_folder():\n    import os\n    import tempfile\n\n    tmpdir = tempfile.mkdtemp()\n    static_dir = os.path.join(tmpdir, \"static\")\n    os.makedirs(static_dir)\n    with open(os.path.join(static_dir, \"test.txt\"), \"w\") as f:\n        f.write(\"static content\")\n\n    app = Flask(__name__, static_folder=static_dir)\n    bp = Blueprint(\"bp\", __name__, static_folder=static_dir)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, url_prefix=\"/bp\")\n    with app.test_client() as c:\n        rv = c.get(\"/bp/static/test.txt\")\n        assert rv.status_code == 200\n        assert rv.data == b\"static content\"",
+   "new_string": "def test_register_with_static_folder():\n    import os\n    import tempfile\n\n    tmpdir = tempfile.mkdtemp()\n    static_dir = os.path.join(tmpdir, \"static\")\n    os.makedirs(static_dir)\n    static_file = os.path.join(static_dir, \"test.txt\")\n    with open(static_file, \"w\") as f:\n        f.write(\"static content\")\n\n    app = Flask(__name__, static_folder=static_dir)\n    bp = Blueprint(\"bp\", __name__, static_folder=static_dir)\n\n    @bp.route(\"/\")\n    def index():\n        return \"ok\"\n\n    app.register_blueprint(bp, url_prefix=\"/bp\")\n    with app.test_client() as c:\n        rv = c.get(\"/bp/static/test.txt\")\n        assert rv.status_code == 200\n        assert rv.data == b\"static content\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 48,
+  "truncated": 0
+ }
+]

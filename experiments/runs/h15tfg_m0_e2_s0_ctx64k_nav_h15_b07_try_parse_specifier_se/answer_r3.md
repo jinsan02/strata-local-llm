@@ -1,0 +1,1 @@
+수정 완료: `src/packaging/_parser.py`의 `_try_parse_specifier_set` 함수에서 빈 specifier 항목을 검증하는 조건식을 고쳤다. 기존에는 `or token.text.rstrip(" \t").endswith(",")`로 끝콤마 허용 조건이 너무 관대해 `>=1.0,,` 같은 여러 빈 항목이 있는 경우에도 통과했다. 이를 `len(specifiers) not in (commas + 1, commas)`로 명확히 하고, `len(specifiers) == commas`일 때에만 끝콤마를 허용하도록 조건을 교정했다.

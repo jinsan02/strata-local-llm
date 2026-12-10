@@ -1,0 +1,212 @@
+[
+ {
+  "step": 0,
+  "tool": "list_files",
+  "args": {
+   "pattern": "**/*.py"
+  },
+  "ok": true,
+  "out_chars": 2293,
+  "truncated": 0
+ },
+ {
+  "step": 1,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/pylock.py"
+  },
+  "ok": true,
+  "out_chars": 14801,
+  "truncated": 2801
+ },
+ {
+  "step": 2,
+  "tool": "read_file",
+  "args": {
+   "path": "src/packaging/pylock.py",
+   "start_line": 324
+  },
+  "ok": true,
+  "out_chars": 17967,
+  "truncated": 5967
+ },
+ {
+  "step": 3,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_pylock.py"
+  },
+  "ok": true,
+  "out_chars": 13222,
+  "truncated": 1222
+ },
+ {
+  "step": 4,
+  "tool": "read_file",
+  "args": {
+   "path": "tests/test_pylock.py",
+   "start_line": 367
+  },
+  "ok": true,
+  "out_chars": 7953,
+  "truncated": 0
+ },
+ {
+  "step": 5,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py",
+   "old_chars": 0,
+   "new_chars": 23008,
+   "old_string": "",
+   "new_string": "from __future__ import annotations\n\nimport datetime\nfrom typing import Any\n\nimport pytest\n\nfrom packaging.markers import Marker\nfrom packaging.pylock import (\n    Package,\n    PackageArchive,\n    PackageDirectory,\n    PackageSdist,\n    PackageVcs,\n    PackageWheel,\n    PylockValidationError,\n)\nfrom packaging.specifiers import SpecifierSet\nfrom packaging.utils import NormalizedName\nfrom packaging.version import Version\n\n\n# ── Required fields ──────────────────────────────────────────────────────────\n\nclass TestRequiredFields:\n    def test_name_required(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({})\n        assert str(exc_info.value) == \"Missing required value in 'name'\"\n\n    def test_name_must_be_normalized(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\"name\": \"Example\"})\n        assert str(exc_info.value) == \"Name 'Example' is not normalized in 'name'\"\n\n    def test_name_normalized_ok(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.name == NormalizedName(\"example\")\n\n\n# ── Optional scalar fields ───────────────────────────────────────────────────\n\nclass TestOptionalScalars:\n    def test_version_str_converted_to_version(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\", \"version\": \"1.2.3\"})\n        assert pkg.version == Version(\"1.2.3\")\n\n    def test_version_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.version is None\n\n    def test_version_wrong_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\"name\": \"example\", \"version\": 1})\n        assert \"Unexpected type int (expected str)\" in str(exc_info.value)\n\n    def test_requires_python_converted(self) -> None:\n        pkg = Package._from_dict(\n            {\"name\": \"example\", \"requires-python\": \">=3.8\"}\n        )\n        assert pkg.requires_python == SpecifierSet(\">=3.8\")\n\n    def test_requires_python_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.requires_python is None\n\n    def test_marker_converted(self) -> None:\n        pkg = Package._from_dict(\n            {\"name\": \"example\", \"marker\": \"python_version >= '3.8'\"}\n        )\n        assert pkg.marker == Marker(\"python_version >= '3.8'\")\n\n    def test_marker_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.marker is None\n\n    def test_index_string(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\", \"index\": \"https://pypi.org/simple\"})\n        assert pkg.index == \"https://pypi.org/simple\"\n\n    def test_index_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.index is None\n\n    def test_dependencies_raw_mapping_sequence(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"dependencies\": [{\"name\": \"dep1\"}, {\"name\": \"dep2\"}],\n        })\n        assert pkg.dependencies == [{\"name\": \"dep1\"}, {\"name\": \"dep2\"}]\n\n    def test_dependencies_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.dependencies is None\n\n    def test_tool_raw_mapping(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\", \"tool\": {\"custom\": \"value\"}})\n        assert pkg.tool == {\"custom\": \"value\"}\n\n    def test_tool_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.tool is None\n\n\n# ── VCS source ───────────────────────────────────────────────────────────────\n\nclass TestVcs:\n    def test_valid_vcs(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"vcs\": {\n                \"type\": \"git\",\n                \"url\": \"https://github.com/example/repo.git\",\n                \"commit-id\": \"a\" * 40,\n            },\n        })\n        assert isinstance(pkg.vcs, PackageVcs)\n        assert pkg.vcs.type == \"git\"\n        assert pkg.vcs.url == \"https://github.com/example/repo.git\"\n        assert pkg.vcs.commit_id == \"a\" * 40\n        assert pkg.vcs.path is None\n        assert pkg.vcs.requested_revision is None\n        assert pkg.vcs.subdirectory is None\n\n    def test_vcs_with_all_fields(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"vcs\": {\n                \"type\": \"git\",\n                \"url\": \"https://github.com/example/repo.git\",\n                \"path\": \"subdir\",\n                \"requested-revision\": \"v1.0\",\n                \"commit-id\": \"b\" * 40,\n                \"subdirectory\": \"pkg\",\n            },\n        })\n        assert pkg.vcs.path == \"subdir\"\n        assert pkg.vcs.requested_revision == \"v1.0\"\n        assert pkg.vcs.subdirectory == \"pkg\"\n\n    def test_vcs_missing_required_type(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"vcs\": {\"commit-id\": \"a\" * 40},\n            })\n        assert str(exc_info.value) == \"Missing required value in 'vcs.type'\"\n\n    def test_vcs_missing_required_commit_id(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"vcs\": {\"type\": \"git\"},\n            })\n        assert str(exc_info.value) == \"Missing required value in 'vcs.commit-id'\"\n\n    def test_vcs_needs_path_or_url(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"vcs\": {\"type\": \"git\", \"commit-id\": \"a\" * 40},\n            })\n        assert str(exc_info.value) == \"path or url must be provided in 'vcs'\"\n\n    def test_vcs_wrong_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"vcs\": {\"type\": 123, \"commit-id\": \"a\" * 40},\n            })\n        assert \"Unexpected type int (expected str)\" in str(exc_info.value)\n\n\n# ── Directory source ─────────────────────────────────────────────────────────\n\nclass TestDirectory:\n    def test_valid_directory(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert isinstance(pkg.directory, PackageDirectory)\n        assert pkg.directory.path == \"./local\"\n        assert pkg.directory.editable is None\n        assert pkg.directory.subdirectory is None\n\n    def test_directory_with_editable(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\", \"editable\": True},\n        })\n        assert pkg.directory.editable is True\n\n    def test_directory_missing_path_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\"name\": \"example\", \"directory\": {}})\n        assert str(exc_info.value) == \"Missing required value in 'directory.path'\"\n\n    def test_directory_wrong_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\"name\": \"example\", \"directory\": 42})\n        assert \"Unexpected type int (expected Mapping)\" in str(exc_info.value)\n\n\n# ── Archive source ───────────────────────────────────────────────────────────\n\nclass TestArchive:\n    def test_valid_archive(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"archive\": {\n                \"url\": \"https://example.com/pkg.zip\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n        })\n        assert isinstance(pkg.archive, PackageArchive)\n        assert pkg.archive.url == \"https://example.com/pkg.zip\"\n        assert pkg.archive.path is None\n        assert pkg.archive.size is None\n        assert pkg.archive.upload_time is None\n        assert pkg.archive.subdirectory is None\n\n    def test_archive_with_path(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"archive\": {\n                \"path\": \"./pkg.zip\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n        })\n        assert pkg.archive.path == \"./pkg.zip\"\n\n    def test_archive_with_size(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"archive\": {\n                \"url\": \"https://example.com/pkg.zip\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n                \"size\": 12345,\n            },\n        })\n        assert pkg.archive.size == 12345\n\n    def test_archive_with_upload_time(self) -> None:\n        dt = datetime.datetime(2024, 1, 1, 12, 0, 0)\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"archive\": {\n                \"url\": \"https://example.com/pkg.zip\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n                \"upload-time\": dt,\n            },\n        })\n        assert pkg.archive.upload_time == dt\n\n    def test_archive_missing_hashes_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"archive\": {\"url\": \"https://example.com/pkg.zip\"},\n            })\n        assert str(exc_info.value) == \"Missing required value in 'archive.hashes'\"\n\n    def test_archive_needs_path_or_url(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"archive\": {\"hashes\": {\"sha256\": \"f\" * 64}},\n            })\n        assert str(exc_info.value) == \"path or url must be provided in 'archive'\"\n\n    def test_archive_wrong_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\"name\": \"example\", \"archive\": \"not-a-map\"})\n        assert \"Unexpected type str (expected Mapping)\" in str(exc_info.value)\n\n\n# ── Sdist ────────────────────────────────────────────────────────────────────\n\nclass TestSdist:\n    def test_valid_sdist(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"sdist\": {\n                \"url\": \"https://example.com/example-1.0.tar.gz\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n        })\n        assert isinstance(pkg.sdist, PackageSdist)\n        assert pkg.sdist.url == \"https://example.com/example-1.0.tar.gz\"\n        assert pkg.sdist.name is None\n        assert pkg.sdist.path is None\n        assert pkg.sdist.size is None\n        assert pkg.sdist.upload_time is None\n\n    def test_sdist_with_name(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"sdist\": {\n                \"name\": \"example-1.0.tar.gz\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n        })\n        assert pkg.sdist.name == \"example-1.0.tar.gz\"\n\n    def test_sdist_missing_hashes_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"sdist\": {\"url\": \"https://example.com/example-1.0.tar.gz\"},\n            })\n        assert str(exc_info.value) == \"Missing required value in 'sdist.hashes'\"\n\n    def test_sdist_needs_path_or_url(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"sdist\": {\"hashes\": {\"sha256\": \"f\" * 64}},\n            })\n        assert str(exc_info.value) == \"path or url must be provided in 'sdist'\"\n\n    def test_sdist_wrong_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\"name\": \"example\", \"sdist\": \"bad\"})\n        assert \"Unexpected type str (expected Mapping)\" in str(exc_info.value)\n\n\n# ── Wheels ───────────────────────────────────────────────────────────────────\n\nclass TestWheels:\n    def test_valid_wheels(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"wheels\": [\n                {\n                    \"url\": \"https://example.com/example-1.0-py3-none-any.whl\",\n                    \"hashes\": {\"sha256\": \"f\" * 64},\n                }\n            ],\n        })\n        assert len(pkg.wheels) == 1\n        assert isinstance(pkg.wheels[0], PackageWheel)\n\n    def test_multiple_wheels(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"wheels\": [\n                {\n                    \"url\": \"https://example.com/example-1.0-py3-none-any.whl\",\n                    \"hashes\": {\"sha256\": \"f\" * 64},\n                },\n                {\n                    \"url\": \"https://example.com/example-1.0-cp311-cp311-manylinux.whl\",\n                    \"hashes\": {\"sha256\": \"e\" * 64},\n                },\n            ],\n        })\n        assert len(pkg.wheels) == 2\n\n    def test_wheels_missing_hashes_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"wheels\": [\n                    {\n                        \"url\": \"https://example.com/example-1.0-py3-none-any.whl\",\n                    }\n                ],\n            })\n        assert str(exc_info.value) == \"Missing required value in 'wheels[0].hashes'\"\n\n    def test_wheels_wrong_item_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"wheels\": [\"not-a-wheel\"],\n            })\n        assert \"Unexpected type str (expected Mapping)\" in str(exc_info.value)\n\n    def test_wheel_filename_name_mismatch_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"wheels\": [\n                    {\n                        \"url\": \"https://example.com/other-1.0-py3-none-any.whl\",\n                        \"hashes\": {\"sha256\": \"f\" * 64},\n                    }\n                ],\n            })\n        assert \"Name in\" in str(exc_info.value)\n        assert \"other-1.0-py3-none-any.whl\" in str(exc_info.value)\n        assert \"example\" in str(exc_info.value)\n\n    def test_wheel_filename_version_mismatch_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"version\": \"2.0\",\n                \"wheels\": [\n                    {\n                        \"url\": \"https://example.com/example-1.0-py3-none-any.whl\",\n                        \"hashes\": {\"sha256\": \"f\" * 64},\n                    }\n                ],\n            })\n        assert \"Version in\" in str(exc_info.value)\n        assert \"1.0\" in str(exc_info.value)\n        assert \"2.0\" in str(exc_info.value)\n\n    def test_wheel_filename_invalid_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"wheels\": [\n                    {\n                        \"url\": \"https://example.com/not-a-wheel.txt\",\n                        \"hashes\": {\"sha256\": \"f\" * 64},\n                    }\n                ],\n            })\n        assert \"Invalid wheel filename\" in str(exc_info.value)\n\n\n# ── Attestation identities ───────────────────────────────────────────────────\n\nclass TestAttestationIdentities:\n    def test_valid_attestation_identities(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"attestation-identities\": [\n                {\"kind\": \"slsa\", \"subject\": \"sha256:abc\"},\n            ],\n        })\n        assert len(pkg.attestation_identities) == 1\n        assert pkg.attestation_identities[0] == {\"kind\": \"slsa\", \"subject\": \"sha256:abc\"}\n\n    def test_attestation_identities_missing_kind_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"subject\": \"sha256:abc\"}],\n            })\n        assert str(exc_info.value) == \"Missing required value in 'attestation-identities[0].kind'\"\n\n    def test_attestation_identities_missing_kind_context(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"kind\": \"slsa\"}],\n            })\n        # \"kind\" is present and valid, so no error for first item\n        # Test with wrong type for kind\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"kind\": 123}],\n            })\n        assert str(exc_info.value) == \"Missing required value in 'attestation-identities[0].kind'\"\n\n\n# ── Source mixing validation ─────────────────────────────────────────────────\n\nclass TestSourceMixing:\n    def test_sdist_and_vcs_together_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"sdist\": {\n                    \"url\": \"https://example.com/example-1.0.tar.gz\",\n                    \"hashes\": {\"sha256\": \"f\" * 64},\n                },\n                \"vcs\": {\n                    \"type\": \"git\",\n                    \"url\": \"https://github.com/example/repo.git\",\n                    \"commit-id\": \"a\" * 40,\n                },\n            })\n        assert \"None of vcs, directory, archive must be set\" in str(exc_info.value)\n\n    def test_wheels_and_directory_together_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"wheels\": [\n                    {\n                        \"url\": \"https://example.com/example-1.0-py3-none-any.whl\",\n                        \"hashes\": {\"sha256\": \"f\" * 64},\n                    }\n                ],\n                \"directory\": {\"path\": \"./local\"},\n            })\n        assert \"None of vcs, directory, archive must be set\" in str(exc_info.value)\n\n    def test_no_source_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\"name\": \"example\"})\n        assert \"Exactly one of vcs, directory, archive must be set\" in str(exc_info.value)\n\n    def test_multiple_direct_sources_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"vcs\": {\n                    \"type\": \"git\",\n                    \"url\": \"https://github.com/example/repo.git\",\n                    \"commit-id\": \"a\" * 40,\n                },\n                \"directory\": {\"path\": \"./local\"},\n            })\n        assert \"Exactly one of vcs, directory, archive must be set\" in str(exc_info.value)\n\n\n# ── Direct source property ───────────────────────────────────────────────────\n\nclass TestIsDirect:\n    def test_vcs_is_direct(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"vcs\": {\n                \"type\": \"git\",\n                \"url\": \"https://github.com/example/repo.git\",\n                \"commit-id\": \"a\" * 40,\n            },\n        })\n        assert pkg.is_direct is True\n\n    def test_directory_is_direct(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.is_direct is True\n\n    def test_archive_is_direct(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"archive\": {\n                \"url\": \"https://example.com/pkg.zip\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n        })\n        assert pkg.is_direct is True\n\n    def test_sdist_not_direct(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"sdist\": {\n                \"url\": \"https://example.com/example-1.0.tar.gz\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n        })\n        assert pkg.is_direct is False\n\n    def test_wheels_not_direct(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"wheels\": [\n                {\n                    \"url\": \"https://example.com/example-1.0-py3-none-any.whl\",\n                    \"hashes\": {\"sha256\": \"f\" * 64},\n                }\n            ],\n        })\n        assert pkg.is_direct is False\n\n\n# ── Full combined test ───────────────────────────────────────────────────────\n\nclass TestFullPackage:\n    def test_package_with_all_optional_fields(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"version\": \"1.2.3\",\n            \"requires-python\": \">=3.8\",\n            \"marker\": \"python_version >= '3.8'\",\n            \"index\": \"https://pypi.org/simple\",\n            \"dependencies\": [{\"name\": \"dep1\"}],\n            \"attestation-identities\": [{\"kind\": \"slsa\"}],\n            \"tool\": {\"custom\": \"data\"},\n            \"wheels\": [\n                {\n                    \"url\": \"https://example.com/example-1.2.3-py3-none-any.whl\",\n                    \"hashes\": {\"sha256\": \"f\" * 64},\n                }\n            ],\n            \"sdist\": {\n                \"url\": \"https://example.com/example-1.2.3.tar.gz\",\n                \"hashes\": {\"sha256\": \"e\" * 64},\n            },\n        })\n        # This should raise because sdist and wheels together with no direct source\n        # is valid, but having both sdist and wheels is fine.\n        assert pkg.version == Version(\"1.2.3\")\n        assert pkg.requires_python == SpecifierSet(\">=3.8\")\n        assert pkg.marker == Marker(\"python_version >= '3.8'\")\n        assert pkg.index == \"https://pypi.org/simple\"\n        assert pkg.dependencies == [{\"name\": \"dep1\"}]\n        assert pkg.attestation_identities == [{\"kind\": \"slsa\"}]\n        assert pkg.tool == {\"custom\": \"data\"}\n\n    def test_sdist_and_wheels_together_is_valid(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"sdist\": {\n                \"url\": \"https://example.com/example-1.0.tar.gz\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n            \"wheels\": [\n                {\n                    \"url\": \"https://example.com/example-1.0-py3-none-any.whl\",\n                    \"hashes\": {\"sha256\": \"e\" * 64},\n                }\n            ],\n        })\n        assert pkg.sdist is not None\n        assert pkg.wheels is not None\n        assert pkg.is_direct is False",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 50,
+  "truncated": 0
+ },
+ {
+  "step": 6,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py"
+  },
+  "ok": true,
+  "out_chars": 600,
+  "truncated": 0
+ },
+ {
+  "step": 7,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py",
+   "old_chars": 2387,
+   "new_chars": 3381,
+   "old_string": "    def test_version_str_converted_to_version(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\", \"version\": \"1.2.3\"})\n        assert pkg.version == Version(\"1.2.3\")\n\n    def test_version_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.version is None\n\n    def test_version_wrong_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\"name\": \"example\", \"version\": 1})\n        assert \"Unexpected type int (expected str)\" in str(exc_info.value)\n\n    def test_requires_python_converted(self) -> None:\n        pkg = Package._from_dict(\n            {\"name\": \"example\", \"requires-python\": \">=3.8\"}\n        )\n        assert pkg.requires_python == SpecifierSet(\">=3.8\")\n\n    def test_requires_python_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.requires_python is None\n\n    def test_marker_converted(self) -> None:\n        pkg = Package._from_dict(\n            {\"name\": \"example\", \"marker\": \"python_version >= '3.8'\"}\n        )\n        assert pkg.marker == Marker(\"python_version >= '3.8'\")\n\n    def test_marker_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.marker is None\n\n    def test_index_string(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\", \"index\": \"https://pypi.org/simple\"})\n        assert pkg.index == \"https://pypi.org/simple\"\n\n    def test_index_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.index is None\n\n    def test_dependencies_raw_mapping_sequence(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"dependencies\": [{\"name\": \"dep1\"}, {\"name\": \"dep2\"}],\n        })\n        assert pkg.dependencies == [{\"name\": \"dep1\"}, {\"name\": \"dep2\"}]\n\n    def test_dependencies_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.dependencies is None\n\n    def test_tool_raw_mapping(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\", \"tool\": {\"custom\": \"value\"}})\n        assert pkg.tool == {\"custom\": \"value\"}\n\n    def test_tool_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.tool is None",
+   "new_string": "    def test_version_str_converted_to_version(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"version\": \"1.2.3\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.version == Version(\"1.2.3\")\n\n    def test_version_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.version is None\n\n    def test_version_wrong_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"version\": 1,\n                \"directory\": {\"path\": \"./local\"},\n            })\n        assert \"Unexpected type int (expected str)\" in str(exc_info.value)\n\n    def test_requires_python_converted(self) -> None:\n        pkg = Package._from_dict(\n            {\n                \"name\": \"example\",\n                \"requires-python\": \">=3.8\",\n                \"directory\": {\"path\": \"./local\"},\n            }\n        )\n        assert pkg.requires_python == SpecifierSet(\">=3.8\")\n\n    def test_requires_python_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.requires_python is None\n\n    def test_marker_converted(self) -> None:\n        pkg = Package._from_dict(\n            {\n                \"name\": \"example\",\n                \"marker\": \"python_version >= '3.8'\",\n                \"directory\": {\"path\": \"./local\"},\n            }\n        )\n        assert pkg.marker == Marker(\"python_version >= '3.8'\")\n\n    def test_marker_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.marker is None\n\n    def test_index_string(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"index\": \"https://pypi.org/simple\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.index == \"https://pypi.org/simple\"\n\n    def test_index_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.index is None\n\n    def test_dependencies_raw_mapping_sequence(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"dependencies\": [{\"name\": \"dep1\"}, {\"name\": \"dep2\"}],\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.dependencies == [{\"name\": \"dep1\"}, {\"name\": \"dep2\"}]\n\n    def test_dependencies_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.dependencies is None\n\n    def test_tool_raw_mapping(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"tool\": {\"custom\": \"value\"},\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.tool == {\"custom\": \"value\"}\n\n    def test_tool_missing_is_none(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert pkg.tool is None",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 50,
+  "truncated": 0
+ },
+ {
+  "step": 8,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py"
+  },
+  "ok": true,
+  "out_chars": 598,
+  "truncated": 0
+ },
+ {
+  "step": 9,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py",
+   "old_chars": 153,
+   "new_chars": 187,
+   "old_string": "    def test_name_normalized_ok(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\"})\n        assert pkg.name == NormalizedName(\"example\")",
+   "new_string": "    def test_name_normalized_ok(self) -> None:\n        pkg = Package._from_dict({\"name\": \"example\", \"directory\": {\"path\": \"./local\"}})\n        assert pkg.name == NormalizedName(\"example\")",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 47,
+  "truncated": 0
+ },
+ {
+  "step": 10,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py"
+  },
+  "ok": true,
+  "out_chars": 1136,
+  "truncated": 0
+ },
+ {
+  "step": 11,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py",
+   "old_chars": 306,
+   "new_chars": 371,
+   "old_string": "    def test_sdist_with_name(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"sdist\": {\n                \"name\": \"example-1.0.tar.gz\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n        })\n        assert pkg.sdist.name == \"example-1.0.tar.gz\"",
+   "new_string": "    def test_sdist_with_name(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"sdist\": {\n                \"name\": \"example-1.0.tar.gz\",\n                \"url\": \"https://example.com/example-1.0.tar.gz\",\n                \"hashes\": {\"sha256\": \"f\" * 64},\n            },\n        })\n        assert pkg.sdist.name == \"example-1.0.tar.gz\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 48,
+  "truncated": 0
+ },
+ {
+  "step": 12,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py"
+  },
+  "ok": true,
+  "out_chars": 1549,
+  "truncated": 0
+ },
+ {
+  "step": 13,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py",
+   "old_chars": 1501,
+   "new_chars": 1335,
+   "old_string": "class TestAttestationIdentities:\n    def test_valid_attestation_identities(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"attestation-identities\": [\n                {\"kind\": \"slsa\", \"subject\": \"sha256:abc\"},\n            ],\n        })\n        assert len(pkg.attestation_identities) == 1\n        assert pkg.attestation_identities[0] == {\"kind\": \"slsa\", \"subject\": \"sha256:abc\"}\n\n    def test_attestation_identities_missing_kind_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"subject\": \"sha256:abc\"}],\n            })\n        assert str(exc_info.value) == \"Missing required value in 'attestation-identities[0].kind'\"\n\n    def test_attestation_identities_missing_kind_context(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"kind\": \"slsa\"}],\n            })\n        # \"kind\" is present and valid, so no error for first item\n        # Test with wrong type for kind\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"kind\": 123}],\n            })\n        assert str(exc_info.value) == \"Missing required value in 'attestation-identities[0].kind'\"",
+   "new_string": "class TestAttestationIdentities:\n    def test_valid_attestation_identities(self) -> None:\n        pkg = Package._from_dict({\n            \"name\": \"example\",\n            \"attestation-identities\": [\n                {\"kind\": \"slsa\", \"subject\": \"sha256:abc\"},\n            ],\n            \"directory\": {\"path\": \"./local\"},\n        })\n        assert len(pkg.attestation_identities) == 1\n        assert pkg.attestation_identities[0] == {\"kind\": \"slsa\", \"subject\": \"sha256:abc\"}\n\n    def test_attestation_identities_missing_kind_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"subject\": \"sha256:abc\"}],\n                \"directory\": {\"path\": \"./local\"},\n            })\n        assert str(exc_info.value) == \"Missing required value in 'attestation-identities[0].kind'\"\n\n    def test_attestation_identities_wrong_kind_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"kind\": 123}],\n                \"directory\": {\"path\": \"./local\"},\n            })\n        assert str(exc_info.value) == \"Missing required value in 'attestation-identities[0].kind'\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 49,
+  "truncated": 0
+ },
+ {
+  "step": 14,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py"
+  },
+  "ok": true,
+  "out_chars": 499,
+  "truncated": 0
+ },
+ {
+  "step": 15,
+  "tool": "edit_file",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py",
+   "old_chars": 427,
+   "new_chars": 439,
+   "old_string": "    def test_attestation_identities_wrong_kind_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"kind\": 123}],\n                \"directory\": {\"path\": \"./local\"},\n            })\n        assert str(exc_info.value) == \"Missing required value in 'attestation-identities[0].kind'\"",
+   "new_string": "    def test_attestation_identities_wrong_kind_type_raises(self) -> None:\n        with pytest.raises(PylockValidationError) as exc_info:\n            Package._from_dict({\n                \"name\": \"example\",\n                \"attestation-identities\": [{\"kind\": 123}],\n                \"directory\": {\"path\": \"./local\"},\n            })\n        assert str(exc_info.value) == \"Unexpected type int (expected str) in 'attestation-identities[0].kind'\"",
+   "how": "exact"
+  },
+  "ok": true,
+  "out_chars": 47,
+  "truncated": 0
+ },
+ {
+  "step": 16,
+  "tool": "run_tests",
+  "args": {
+   "path": "tests/test_h15_t03_from_dict.py"
+  },
+  "ok": true,
+  "out_chars": 135,
+  "truncated": 0
+ },
+ {
+  "step": 17,
+  "tool": "run_tests",
+  "args": {},
+  "ok": true,
+  "out_chars": 157,
+  "truncated": 0
+ }
+]

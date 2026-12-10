@@ -1,0 +1,1 @@
+`src/packaging/_parser.py`의 `_try_parse_specifier_set` 함수에서 빈 specifier 항목(예: `,>=1.0`, `>=1.0,,<2`, `>=1.0, ,<2`, `>=1.0,,`)을 허용하지 않도록 조건을 수정했다. 기존에는 `len(specifiers) == commas`인 경우 후행 콤마 여부만 확인했는데, 이 경우에도 빈 항목이 포함된 것이므로 `len(specifiers) < commas`로 명확히 구분하고, `==`인 경우 후행 콤마가 아니면 무효로 처리하도록 바꿨다.
